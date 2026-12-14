@@ -1,0 +1,9 @@
+[Unit]
+Description=任务页准实时：每 60 秒看本机任务文件和 GitHub 分支头，变了就重生成（Hark 2026-12-12）
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/python3 /root/infra-page/watch.py
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=编译排队实况 ci-state.json（Hark 2026-12-13，页面 AI 工作流「现在卡在哪」）
+[Service]
+Type=oneshot
+Nice=10
+TimeoutStartSec=110
+ExecStart=/usr/bin/python3 /root/infra-page/cistat.py

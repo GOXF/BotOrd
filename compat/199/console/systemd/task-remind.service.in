@@ -1,0 +1,5 @@
+[Unit]
+Description=任务提醒推送（ops 任务页设置的提醒时间）
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /root/infra-page/task_remind.py

@@ -1,0 +1,9 @@
+[Unit]
+Description=机器全貌页「更新」按钮后端 127.0.0.1:18795（Hark 2026-12-09）
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/python3 /root/infra-page/refresh.py
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=自问提醒推送（Hark 2026-12-10，Dan Koe 一日协议 6 问）
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /root/infra-page/reflect_push.py

@@ -1,0 +1,7 @@
+[Unit]
+Description=每天北京 10:00 检查快到期
+[Timer]
+OnCalendar=*-*-* 10:00:00 Asia/Shanghai
+Persistent=true
+[Install]
+WantedBy=timers.target

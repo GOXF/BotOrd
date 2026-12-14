@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>有序 · 今日计划定位测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#173b35}
+html,body{height:100%}body{display:flex;flex-direction:column}main{flex:1;min-height:0;overflow:auto}main>.sheet,header>div{width:min(980px,94%)}header>div{margin:auto}header{flex:none;background:#103e35;color:white;padding:14px 0}
+header>div,.line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header b{letter-spacing:1px}#stamp,#step{font-size:13px;color:#c4ded4}#prompt{font-size:19px;font-weight:650;margin-top:3px}
+.sheet{margin:7vh auto;padding:clamp(18px,4vw,38px);background:white;border:1px solid #dae3df;border-radius:16px;max-width:700px}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.3;margin:8px 0 14px}p{margin:8px 0}ol{padding-left:22px}li{margin:9px 0}
+small{display:block;color:#526e66;margin:12px 0}button{color:#fff;background:#146654;border:1px solid transparent;border-radius:8px;cursor:pointer;padding:10px 20px;font:inherit}
+button:focus-visible,summary:focus-visible{outline:3px solid #ec9232;outline-offset:3px}button:hover{filter:brightness(1.08)}
+#choices{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}#choices:not(:empty){margin-top:8px}#choices button{padding:6px 12px;background:#fff;color:#164d40;font-size:14px}
+#skip{background:none;border-color:#91bcad;font-size:13px;padding:5px 12px}#clock{font:600 17px ui-monospace,monospace}
+#answers{width:100%;min-height:190px;resize:vertical;white-space:pre;font:14px/1.7 ui-monospace,monospace;padding:10px;border:1px solid #a9c0b8}
+#desk{width:100%;height:100%;border:0;display:block}#desk[hidden]{display:none}
+header{max-height:47vh;overflow:auto}#step,#clock{font-variant-numeric:tabular-nums}#choices button{min-height:32px}
+#choices button:focus-visible{outline-offset:2px}
+@media(max-width:600px){header{padding:9px 0}#prompt{font-size:16px}#choices button{font-size:13px;padding:4px 8px}.sheet{margin:4vh auto}}
+</style></head>
+<body><header><div><div><b>RunNorm · 有序</b>　<span id="stamp">W09 / 离线测试 · 未发布</span></div><span id="step">未开始</span></div>
+<div><div aria-live="polite" id="prompt">今日计划 · 找到阻塞证据</div><div class="line"><span id="clock" aria-live="off"></span><button id="skip" hidden>跳过本题</button></div></div>
+<div id="choices"></div></header>
+<main><section class="sheet" id="intro">
+<h1>哪一项卡住了？</h1>
+<p>请由没看过题目的同事独立操作。无需登录；任务、日期和凭证都是虚构的。</p>
+<ol><li>点「开始」后，顶部会出现一个任务名。</li>
+<li>在原日程首页的「今日计划」里找到这项任务，展开「查看证据」。滚动不计点击。</li>
+<li>按证据选出对应的等待原因和凭证，再点下一题。完成后统一显示得分。</li></ol>
+<p>共 10 题。每题从显示任务名计时，到首次展开正确证据为止；选答案不计时。10 秒内、最多 2 次点击且答对，才算通过。目标至少 9 题。</p>
+<small>本页加载离线工作台，每题从首页开始。隐藏页面、跳过或超时均不计通过。不联网，不保存结果，刷新即清空。</small>
+<button id="start">开始第 1 题</button></section>
+<section class="sheet" id="pause" hidden><h1 id="done"></h1><p>准备好再开始下一题。</p><button id="next">下一题</button></section>
+<template id="source"><iframe id="desk" title="有序 · 离线工作台" srcdoc="@@DASHBOARD@@"></iframe></template>
+<section class="sheet" id="report" hidden><h1 id="score"></h1><p>请保留下面的匿名结果，交由负责人复核。只记录题号、用时、点击和选项，不记录姓名，不会自动写文件或提交。</p>
+<textarea autocomplete="off" readonly id="answers" aria-label="匿名测试结果"></textarea><small>本地演练不代表线上验收。请注明是否由未见过题目的人独立完成。</small>
+<button id="select">选取结果</button></section></main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), main=document.querySelector('main');
+ const shuffle=list=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list};
+ const order=shuffle(Array.from({length:10},(_,i)=>i)), answers=[];
+ let phase='ready', frame, question, start, clicks, ms, timer;
+ function tick(){ $('clock').textContent=((performance.now()-start)/1000).toFixed(1)+' 秒 · '+clicks+' 次' }
+ function run(){
+  if(phase!=='ready')return;
+  phase='loading';$('intro').hidden=$('pause').hidden=true;$('prompt').textContent='正在准备离线工作台…';
+  frame=$('source').content.firstElementChild.cloneNode(true);
+  frame.style.visibility='hidden';
+  frame.onload=()=>{
+   if(phase!=='loading')return;
+   const doc=frame.contentDocument;
+   const cases=[...doc.querySelectorAll('#rn-today li[data-task]')].map((card,id)=>{
+    const pairs=Object.fromEntries([...card.querySelectorAll('dl>div')].map(d=>[d.firstElementChild.textContent,d.lastElementChild.textContent]));
+    return {card,id,title:card.querySelector('strong').textContent,wait:pairs['等待'],proof:pairs['凭证']};
+   });
+   if(cases.length!==10||cases.some(c=>!c.wait||!c.proof)){
+    $('prompt').textContent='试题不完整，请重新生成页面';return
+   }
+   question=cases[order[answers.length]];clicks=0;ms=null;
+   doc.addEventListener('click',e=>{
+    if(phase!=='find')return;
+    clicks++;
+    if(!e.target.closest('summary')||e.target.closest('li[data-task]')!==question.card)return;
+    ms=Math.ceil(performance.now()-start);clearInterval(timer);tick();phase='choose';
+    $('prompt').textContent='哪一组与「'+question.title+'」的证据一致？';
+    const other=shuffle(cases.filter(c=>c!==question));
+    for(const [why,proof] of shuffle([[question,question],[question,other[0]],[other[1],question],[other[1],other[0]]])){
+     const b=document.createElement('button');b.textContent=why.wait+' · '+proof.proof;
+     b.onclick=()=>finish(why.id,proof.id);$('choices').append(b)
+    }
+    requestAnimationFrame(()=>question.card.querySelector('details').scrollIntoView({block:'start'}));
+   },true);
+   requestAnimationFrame(()=>{
+    phase='find';frame.style.visibility='visible';$('step').textContent='第 '+(answers.length+1)+' / 10 题';
+    $('skip').hidden=false;$('prompt').textContent='请找到：'+question.title;
+    start=performance.now();tick();timer=setInterval(tick,100)
+   })
+  };
+  main.append(frame)
+ }
+ function finish(wait=null,proof=null){
+  if(!['find','choose'].includes(phase))return;
+  clearInterval(timer);answers.push([question.id,ms,clicks,wait,proof]);
+  frame.remove();$('skip').hidden=true;$('choices').replaceChildren();$('clock').textContent='';main.scrollTop=0;
+  if(answers.length<10){phase='ready';$('pause').hidden=false;$('done').textContent='已记录第 '+answers.length+' 题';$('prompt').textContent='计时已暂停';$('next').focus();return}
+  phase='done';$('report').hidden=false;$('prompt').textContent='测试结束';$('step').textContent='10 / 10';
+  const n=answers.filter(([id,t,c,w,p])=>t!==null&&t<=10000&&c>=1&&c<=2&&w===id&&p===id).length;
+  $('score').textContent=n+' / 10 题通过 · '+(n>=9?'达到本轮门槛':'尚未达到门槛');
+  $('answers').value=JSON.stringify({page:'@@PAGE@@',answers})
+ }
+ $('start').onclick=$('next').onclick=run;$('skip').onclick=()=>finish();$('select').onclick=()=>$('answers').select();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()})
+})()
+</script></body></html>

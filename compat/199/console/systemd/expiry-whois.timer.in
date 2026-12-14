@@ -1,0 +1,7 @@
+[Unit]
+Description=每天北京 09:30 核对域名到期日
+[Timer]
+OnCalendar=*-*-* 09:30:00 Asia/Shanghai
+Persistent=true
+[Install]
+WantedBy=timers.target

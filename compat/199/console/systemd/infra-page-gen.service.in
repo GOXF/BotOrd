@@ -1,0 +1,6 @@
+[Unit]
+Description=机器全貌页生成并推到东京 A1（Hark 2026-12-09）
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -w 170 /run/infra-gen.lock /usr/bin/python3 /root/infra-page/gen.py
+TimeoutStartSec=180

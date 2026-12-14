@@ -1,0 +1,112 @@
+<article class="rn" id="rn-notices" aria-labelledby="rn-notice-title">
+<style>
+#rn-notices {--line:#dce8e4;--ink:#124b40;--accent:#096b57;padding:clamp(14px,2vw,24px);font-variant-numeric:tabular-nums}
+#rn-notices .nh,#rn-notices .nq,#rn-notices .na{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#rn-notices .nh{justify-content:space-between;margin-bottom:6px}
+#rn-notices h3{margin:0;font-size:19px}
+#rn-notices .nb{font-size:12px;border-radius:14px;padding:4px 10px;background:#e7f4ef;color:var(--ink)}
+#rn-notices fieldset{min-width:0;border:none;margin:0;padding:0}
+#rn-notices .ne{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin:16px 0}
+#rn-notices .ne label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);font-weight:600}
+#rn-notices select{width:61%;max-width:185px;font-weight:400}
+#rn-notices input,#rn-notices select,#rn-notices button{min-height:40px;box-sizing:border-box}
+#rn-notices input[type=checkbox]{accent-color:var(--accent);min-height:18px;width:18px;vertical-align:middle;margin:0 7px 2px 0}
+#rn-notices .nq{padding:14px 0 10px;border-top:1px solid var(--line)}
+#rn-notices .nq label{white-space:nowrap}
+#rn-notices .nq input[type=time]{max-width:135px;margin-left:5px}
+#rn-notices .na{margin:14px 0}
+#rn-notices button{padding:6px 14px;border-radius:8px}
+#rn-notices button[type=submit]{background:var(--accent);border-color:var(--accent);color:white;font-weight:600}
+#rn-notices :disabled{opacity:.65;cursor:not-allowed}
+#rn-notices :focus-visible{outline:3px solid #067864;outline-offset:2px}
+#rn-notices .nr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;list-style:none;padding:0;margin:8px 0 0;max-height:300px;overflow:auto}
+#rn-notices .nr li{background:#f5f9f8;border:1px solid var(--line);padding:11px 14px;border-radius:9px}
+#rn-notices .nr small{font-size:12px;color:#526764;display:block;margin-top:4px}
+#rn-notices .nr strong{float:right}
+@media(max-width:900px){#rn-notices .ne{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:630px){#rn-notices .ne{grid-template-columns:1fr;gap:8px}#rn-notices .nq label:first-child{width:100%}#rn-notices select,#rn-notices button{min-height:44px}#rn-notices .nq{gap:6px 10px}}
+</style>
+<div class="nh"><h3 id="rn-notice-title">通知订阅</h3><span class="nb" id="rn-mode">正在读取</span></div>
+<p>按事件选择接收渠道。沿用原通道会保留原发送顺序；指定渠道不可用时不转发。</p>
+<form id="rn-preferences">
+<fieldset disabled aria-label="项目通知偏好">
+<div class="ne"></div>
+<div class="nq"><label><input type="checkbox" name="quiet">免打扰 · 北京时间</label>
+<label>开始<input type="time" name="from" value="22:00" required></label>
+<label>结束<input type="time" name="until" value="08:00" required></label></div>
+<p>可跨午夜。结束后仅发送仍有效且获准的通知。</p>
+</fieldset>
+<div class="na"><button type="submit" disabled>保存订阅</button><button type="button">重新读取</button>
+<span role="status" aria-live="polite"></span></div>
+</form>
+<div class="nh"><b>发送记录</b><span class="meta">最近 50 条 · 待发不等于送达</span></div>
+<ul class="nr" aria-label="发送记录"></ul>
+<script>
+(()=>{
+ const root=document.getElementById('rn-notices'), $=s=>root.querySelector(s);
+ const events=@@EVENTS@@, channels=@@CHANNELS@@, example=@@EXAMPLE@@;
+ const state={confirmed:'已确认',unknown:'待核对',queued:'待发',failed:'失败',blocked:'已拦截',manual:'待人工核对'};
+ const form=$('form'), fields=$('fieldset'), button=$('[type=submit]'), refresh=$('[type=button]'), msg=$('[role=status]');
+ const quiet=form.elements.quiet, start=form.elements.from, end=form.elements.until;
+ const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
+ let revision, editable=false;
+ for(const [key,label] of Object.entries(events)){
+   const row=el('label',label), select=el('select','');select.name=key;
+   for(const [value,name] of Object.entries(channels))select.add(new Option(name,value));
+   row.append(select);$('.ne').append(row);
+ }
+ function times(){start.disabled=end.disabled=!quiet.checked}
+ function render(data){
+   const s=data.settings;revision=s.revision;editable=data.editable;fields.hidden=false;
+   for(const key in events)form.elements[key].value=s.routes[key];
+   quiet.checked=!!s.quiet;[start.value,end.value]=s.quiet||['22:00','08:00'];times();
+   $('#rn-mode').textContent=(example?'离线预览':editable?'项目设置':'只读')+' · '+(data.quiet_now?'免打扰中':s.quiet?'已设免打扰':'未设免打扰');
+   const list=$('.nr');list.replaceChildren();
+   for(const r of data.history){
+     const li=el('li',''), badge=el('strong',state[r.status]||'待核对');
+     badge.className=r.status==='confirmed'?'ok':'warn';
+     const time=new Date(r.at*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+     li.append(badge,el('b',events[r.event]+' · '+channels[r.route]),el('small',time+' 北京 · '+r.tries+' 次尝试 · '+r.ref));
+     list.append(li);
+   }
+   if(!data.history.length)list.append(el('li','暂无发送记录'));
+ }
+ async function update(cfg){
+   fields.disabled=button.disabled=refresh.disabled=true;msg.textContent='';editable=false;
+   try{
+     if(example){
+       render(example);button.textContent='预览设置';refresh.textContent='重置';
+       msg.textContent='仅供试选，不保存、不发送';return;
+     }
+     const res=await @@REQUEST@@;
+     if(!res.ok){
+       msg.textContent=res.status===409?'设置已更新，请重新读取后再修改':res.status===403?'没有管理权限，请重新读取':'操作未确认，请重新读取';
+       $('#rn-mode').textContent='状态待核对';
+       if(res.status===401||res.status===403){
+         $('.nr').replaceChildren();form.reset();fields.hidden=true;
+         msg.textContent=res.status===401?'请重新登录':'没有权限，请重新读取';
+       }
+       return;
+     }
+     render(await res.json());msg.textContent=cfg?'订阅已保存':editable?'':'仅有查看权限';
+   }catch{$('#rn-mode').textContent='状态待核对';msg.textContent='连接中断，结果未知，请重新读取'}
+   finally{fields.disabled=button.disabled=!editable;refresh.disabled=false}
+ }
+ quiet.onchange=times;
+ form.oninput=()=>{msg.textContent=example?'仅供试选，不保存、不发送':'尚未保存'};
+ form.onsubmit=e=>{
+   e.preventDefault();if(button.disabled)return;
+   if(quiet.checked&&start.value===end.value){msg.textContent='开始和结束不能相同';return}
+   const routes={};for(const key in events)routes[key]=form.elements[key].value;
+   const q=quiet.checked?[start.value,end.value]:null;
+   if(example){
+     msg.textContent='预览：已开 '+Object.values(routes).filter(x=>x!=='off').length+' 类'+(q?'，免打扰 '+q.join('–'):'，未设免打扰')+'；不保存、不发送';
+     return;
+   }
+   update({revision,routes,quiet:q});
+ };
+ refresh.onclick=()=>update();
+ update();
+})();
+</script>
+</article>

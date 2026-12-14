@@ -1,0 +1,23 @@
+{
+ "ACCOUNT": "example-account",
+ "DOMAIN": "example-domain",
+ "D_BOT": "example-d_bot",
+ "D_SHOP": "example-d_shop",
+ "HOST_DEV": "example-host_dev",
+ "HOST_PROD": "example-host_prod",
+ "INBOUND_DIR": "example-inbound_dir",
+ "IP_A1": "example-ip_a1",
+ "IP_AMD": "example-ip_amd",
+ "IP_AWS_SYD": "example-ip_aws_syd",
+ "IP_CIYUN": "example-ip_ciyun",
+ "IP_GB_HOME3": "example-ip_gb_home3",
+ "IP_GB_HOME7": "example-ip_gb_home7",
+ "IP_GB_MINI": "example-ip_gb_mini",
+ "IP_GB_PRO6": "example-ip_gb_pro6",
+ "IP_GB_PRO8": "example-ip_gb_pro8",
+ "IP_OLD": "example-ip_old",
+ "KEY_A1": "example-key_a1",
+ "KEY_AMD": "example-key_amd",
+ "SSLIP": "example-sslip",
+ "WWW_BOT": "example-www_bot"
+}

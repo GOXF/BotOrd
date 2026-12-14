@@ -1,0 +1,9 @@
+[Unit]
+Description=机器全貌页隧道：本机 127.0.0.1:18794 -> 东京 A1 127.0.0.1:18794（2026-12-09 Hark 加）
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i @@KEY_A1@@ -L 127.0.0.1:18794:127.0.0.1:18794 ubuntu@@@IP_A1@@
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=自问提醒 北京 11:00 13:30 15:15 17:00 19:30 21:00
+[Timer]
+OnCalendar=*-*-* 11:00:00 Asia/Shanghai
+OnCalendar=*-*-* 13:30:00 Asia/Shanghai
+OnCalendar=*-*-* 15:15:00 Asia/Shanghai
+OnCalendar=*-*-* 17:00:00 Asia/Shanghai
+OnCalendar=*-*-* 19:30:00 Asia/Shanghai
+OnCalendar=*-*-* 21:00:00 Asia/Shanghai
+AccuracySec=30s
+[Install]
+WantedBy=timers.target

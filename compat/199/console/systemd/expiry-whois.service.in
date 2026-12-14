@@ -1,0 +1,6 @@
+[Unit]
+Description=域名到期日 whois 核对（expiry.json）
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /root/infra-page/expiry_whois.py
+TimeoutStartSec=300

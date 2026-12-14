@@ -1,0 +1,7 @@
+[Unit]
+Description=每 2 分钟刷新编译排队实况
+[Timer]
+OnCalendar=*:0/2
+AccuracySec=10s
+[Install]
+WantedBy=timers.target
