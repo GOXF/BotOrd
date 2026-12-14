@@ -86,10 +86,11 @@ def report_diagnostics(lab, report):
     issued, html = render()
     assert (issued, html) == render() and issued["page"] == W09_PAGE
     assert W09_PAGE in html and "独立本地版" in html
-    old = "b4bf596b5c64703bc67f9151c682e101766f28d22d42bf7cffc9791a999ec475"
-    mixed = deepcopy(report)
-    mixed["trial"]["result"]["page"] = mixed["trial"]["page"] = old
-    refused(request, lab.plan, "rev", mixed, lab.now)
+    for old in ("b4bf596b5c64703bc67f9151c682e101766f28d22d42bf7cffc9791a999ec475",
+                "71cfd71a783b934652aa2e3e16b1edc7cd3f7ef8e93f569ed4afc33a4b09d5d4"):
+        mixed = deepcopy(report)
+        mixed["trial"]["result"]["page"] = mixed["trial"]["page"] = old
+        refused(request, lab.plan, "rev", mixed, lab.now)
     for rev in ("", " ", "rev ", None, True):
         refused(request, lab.plan, rev, dict(report, revision=rev), lab.now)
     reused = deepcopy(report)

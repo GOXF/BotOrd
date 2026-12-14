@@ -16,20 +16,23 @@ from runnorm.store import open_store
 from runnorm.tasks import Book
 from runnorm.today import confirm, draft, evidence_link, panel, join_items
 
-from runnorm.trial import TODAY, NOW, sample, grade
+from runnorm.trial import TODAY, NOW, W09_PAGE, sample, grade
 
 
 def grading():
-    page = "f"*64
+    page = W09_PAGE
     answers = [[i, 10000, 2, i, i] for i in range(10)]
     data = dict(page=page, answers=answers)
     assert grade(data, page) == dict(passed=10, threshold=True, independent_review="required")
 
-    def score(raw):
-        return subprocess.run([sys.executable, "-B", "-X", "utf8", "-m", "runnorm.trial", page],
+    def score(raw, expected=page):
+        return subprocess.run([sys.executable, "-B", "-X", "utf8", "-m", "runnorm.trial", expected],
                               input=raw, capture_output=True, cwd=ROOT, timeout=15)
 
     body = json.dumps(data).encode()
+    other = "f"*64
+    unissued = score(json.dumps(dict(data, page=other)).encode(), other)
+    assert unissued.returncode == 1 and not unissued.stdout and b"Traceback" not in unissued.stderr
     scored = score(body)
     assert scored.returncode == 0 and not scored.stderr and json.loads(scored.stdout) == grade(data, page)
     for invalid in (b'{"page":"other",'+body[1:], b'{"answers":[], '+body[1:],
@@ -94,6 +97,38 @@ def planning(tmp):
         assert "已取消" in html and "上次送达" in html and "下次触发" not in html
 
 
+def interrupted_source(tmp):
+    with closing(open_store(tmp / "sources.db")) as db:
+        book = Book(db)
+        rem = Reminders(book)
+        task = book.ingest("p", "a", "todo:1", "核对", fields=dict(plan=TODAY, confirmed=True, due=TODAY))["id"]
+        key = "p", task
+        seen = dict(at=NOW-300, progress="有进展", receipt="已执行", link="https://github.com/example/tasks")
+        before = db.total_changes
+
+        def read(facts):
+            view = draft(book, rem, {"p"}, TODAY, 30, facts, NOW)
+            row, = view["rows"]
+            assert row["id"] == task and row["original_due"] == row["suggest"] == TODAY
+            return row, panel(view)
+
+        current, good_page = read({key: seen})
+        assert not current["stale"] and "已执行" in good_page and "查看作业" in good_page
+        bad_clocks = [{key: dict(seen, at=v)} for v in (None, True, -1, 0, NOW+1, 10**30)]
+        for raw in (None, [], {key: None}, {key: []}, *bad_clocks):
+            row, html = read(raw)
+            assert row["stale"] and row["risk"] and "未知" in row["block"] and row["at"] is None
+            assert "无回执" in html and "已执行" not in html and "查看作业" not in html
+        for updates in (dict(at=NOW-301), dict(error="private-sample"), dict(err="offline"), dict(link=[1])):
+            row, html = read({key: dict(seen, **updates)})
+            assert row["stale"] and row["at"] == updates.get("at", NOW-300)
+            assert all(word not in html for word in ("已执行", "有进展", "查看作业", "private-sample"))
+            assert ("09:24 北京" if "at" in updates else "09:25 北京") in html
+        assert read({key: seen}) == (current, good_page)
+        assert db.total_changes == before
+    print("W09: lost/late/failed sources retain manual plan, not stale receipts; recovery is read-only")
+
+
 def renamed_source(tmp):
     from runnorm.legacy import import_row
     with closing(open_store(tmp / "renamed.db")) as db:
@@ -151,6 +186,7 @@ def exercise(db, book, reminders, facts):
     assert overlay(updated + old, sync=[]).endswith(old)
     assert "实况未知" in page and "原期限" in page and "凭据 104" in page
     refused(overlay, page, today=view)
+    refused(overlay, html.replace("function load(){if(!box)return;", "function changed(){"), today=view)
     assert page.count("if(DT!==t.id)return;w.classList.add('open')") == 2
     refused(overlay, html.replace("w.classList.add('open')", "changed()", 1), today=view)
     refused(overlay, "<html></html>", today=view)
@@ -349,6 +385,7 @@ if __name__ == "__main__":
             exercise(db, book, reminders, facts)
         grading()
         planning(Path(td))
+        interrupted_source(Path(td))
         consistent_snapshot(Path(td))
         reminder_views(Path(td))
         print("W09: one read snapshot, two SELECTs per project, concurrent completion only on next refresh")

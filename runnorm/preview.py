@@ -194,7 +194,7 @@ def _offline(html, now):
 function rnLocal(url,options){
  const data=options?.method==='POST'?{ok:false,msg:'离线预览不会保存'}:
    url==='/__tasks/state'?{assign:{},showdone:true}:url==='/__ci/state'?{err:'offline'}:{};
- return Promise.resolve({json:()=>Promise.resolve(data),headers:{get:()=>null}})}
+ return Promise.resolve({ok:true,json:()=>Promise.resolve(data),headers:{get:()=>null}})}
 document.addEventListener('click',function(e){
  const a=e.target.closest('a[href]');if(a&&!a.getAttribute('href').startsWith('#'))e.preventDefault()},true);
 </script>"""

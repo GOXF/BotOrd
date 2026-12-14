@@ -68,6 +68,8 @@ class Monitor:
         def stamp(value):
             return value if type(value) is int and 0 <= value <= now else None
 
+        ci = ci if isinstance(ci, dict) else {}
+        signals = signals if isinstance(signals, dict) else {}
         key = digest([project, worker])
         with writing(self.db):
             row = self.db.execute("SELECT * FROM checks WHERE subject=?", (key,)).fetchone()
@@ -88,7 +90,7 @@ class Monitor:
             sched = ci.get("sched")
             step = stamp(signals.get("loop_step", sched.get("at") if isinstance(sched, dict) else None))
             pressure, computing = signals.get("pressure"), signals.get("computing")
-            facts = dict(now=now, collected=stamp(ci.get("at")), error=bool(ci.get("err")),
+            facts = dict(now=now, collected=stamp(ci.get("at")), error=bool(ci.get("err") or ci.get("error")),
                          loop_step=step, direct_loop="loop_step" in signals, heartbeat=stamp(signals.get("heartbeat")),
                          executor=stamp(signals.get("executor")), progress=stamp(signals.get("progress")),
                          pressure=pressure if type(pressure) is bool else None,
@@ -146,18 +148,31 @@ def panel(health):
 def main(argv):
     if len(argv) not in (1, 2) or not all(Path(arg).is_absolute() for arg in argv):
         raise SystemExit("usage: python -m runnorm.health ABSOLUTE_PRIVATE_DB [ABSOLUTE_DISPATCH_STATUS] < observation.json")
-    payload = json.load(sys.stdin)
+    from .actions import guardstate
+    try:
+        payload = json.load(sys.stdin.buffer, object_pairs_hook=guardstate.unique)
+        if (not isinstance(payload, dict) or type(payload.get("maximum", 1)) is not int
+                or not 0 < payload.get("maximum", 1) < 2**32
+                or not all(isinstance(payload.get(k), str) and payload[k].strip() for k in ("project", "worker"))):
+            raise ValueError
+    except (ValueError, RecursionError):
+        print("需要有效的巡检对象和并发上限，字段不可重复", file=sys.stderr)
+        return 2
+    signals = payload.get("signals")
+    if not isinstance(signals, dict):
+        signals = {}
     if len(argv) == 2:
         # Read dispatch.write_status directly. A failed independent read must not use cached success.
         path = Path(argv[1])
         try:
-            status = json.loads(path.read_bytes()) if path.is_file() and not path.is_symlink() else None
-        except (OSError, ValueError):
+            status = (json.loads(path.read_bytes(), object_pairs_hook=guardstate.unique)
+                      if path.is_file() and not path.is_symlink() else None)
+        except (OSError, ValueError, RecursionError):
             status = None
-        payload["signals"]["loop_step"] = status.get("at") if isinstance(status, dict) else None
+        signals["loop_step"] = status.get("at") if isinstance(status, dict) else None
     db = open_store(argv[0])
     try:
-        report = Monitor(db).check(payload["project"], payload["worker"], payload["ci"], payload["signals"],
+        report = Monitor(db).check(payload["project"], payload["worker"], payload.get("ci"), signals,
                                    int(time.time()), payload.get("maximum", 1))
         print(encode(report))
         return 1 if report["alert"] else 0

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from runnorm.console import overlay
 from runnorm.preview import original
-from runnorm.scheduling import Shadow, collect, fair, metrics
+from runnorm.scheduling import Shadow, collect, fair, metrics, panel
 from runnorm.store import open_store
 
 NOW = 1767403800
@@ -56,7 +56,8 @@ def scenarios(tmp):
     for job in [dict(mem=6), dict(tmp=3), dict(disk=5), dict(arch="arm64"), dict(os="windows"),
                 dict(labels=["self-hosted", "windows"])]:
         assert compare(job=job)["choices"][0]["suggested"] is None
-    assert not compare({"MEM": "8"})["choices"][0]["suggested"]
+    for value in ("8", 10**400, float("inf"), True):
+        assert not compare({"MEM": value})["choices"][0]["suggested"]
     assert compare(job={"mem": -1})["state"] == "unknown"
     assert compare({"BUSY": 1})["choices"][0]["suggested"] == "ci"
     assert shadow.release("a", 41, 2)
@@ -177,6 +178,17 @@ def overlap(tmp):
                         dict(machines=SNAP["machines"] * 2)):
             snap = collect(dict(SNAP, **partial), {"ci": PROBE})
             assert shadow.compare(snap, [MACHINE], {"a": POLICY}, NOW)["state"] == "unknown"
+        for raw, probes in ((None, {}), ([], {}), (SNAP, None), (SNAP, [])):
+            report = shadow.compare(collect(raw, probes), [MACHINE], {"a": POLICY}, NOW)
+            assert report["state"] == "unknown" and "暂停建议" in panel(report)
+        for stamp in (NOW+1, 10**30, True, None, 0, -1):
+            report = shadow.compare(collect(dict(SNAP, at=stamp), {"ci": PROBE}), [MACHINE], {"a": POLICY}, NOW)
+            assert report["at"] is None and "无回执" in panel(report)
+        for bad in ("false", None, 1):
+            raw = dict(SNAP, machines=[dict(name="ci", ok=bad)])
+            assert shadow.compare(collect(raw, {"ci": PROBE}), [MACHINE], {"a": POLICY}, NOW)["state"] == "unknown"
+        cases += [(JOB, dict(other, created=NOW+1)), (dict(JOB, created=0),),
+                  (JOB, dict(other, repo="outside")), (JOB, dict(other, mem=10**400))]
         for jobs in cases:
             view = scan(*jobs)
             assert view["state"] == "unknown" and not view["choices"], jobs
@@ -188,7 +200,8 @@ def overlap(tmp):
         row, = scan(JOB, dict(reversed(list(JOB.items()))), dict(JOB, id=41))["choices"]
         assert row["suggested"] == "ci" and row["generation"] == 1
         saved = ledger()
-        assert scan(JOB, running)["state"] == "unknown" and ledger() == saved
+        for invalid in ((JOB, running), (other, dict(JOB, created=NOW+1)), (dict(other, repo="outside"),)):
+            assert scan(*invalid)["state"] == "unknown" and ledger() == saved
         for status in ("waiting", "pending", "in_progress"):
             job = dict(JOB, status=status)
             row, = scan(job, job, receipt="desk")["choices"]

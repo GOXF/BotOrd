@@ -15,7 +15,7 @@ from .tasks import Book
 from .today import draft
 
 # Hash of the standalone exercise with its page placeholder, before inserting the identifier.
-W09_PAGE = "71cfd71a783b934652aa2e3e16b1edc7cd3f7ef8e93f569ed4afc33a4b09d5d4"
+W09_PAGE = "d5b1ef5b79d64d20912a5cf450ddadb4bf873b9d3801868096b63c75b84e4834"
 TODAY, NOW = "2026-01-03", 1767403800
 
 
@@ -99,9 +99,9 @@ if __name__ == "__main__":
     from .actions import guardstate
 
     try:
-        if len(sys.argv) != 2:
+        if len(sys.argv) != 2 or sys.argv[1] != W09_PAGE:
             raise ValueError
         result = json.load(sys.stdin.buffer, object_pairs_hook=guardstate.unique)
         print(encode(grade(result, sys.argv[1])))
     except (ValueError, TypeError, RecursionError, OSError):
-        sys.exit("需要生成时的页面摘要及对应的十题匿名结果")
+        sys.exit("需要本版试卷的卷号及对应的十题匿名结果；旧卷请用原版本复算")

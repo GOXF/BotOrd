@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from urllib.parse import urlsplit
 import re
 
-from .console import text, time_label
+from .console import observed_at, text, time_label
 from .legacy import legacy_row
 from .store import reading
 from .tasks import FINAL
@@ -44,16 +44,23 @@ def draft(book, reminders, projects, day, capacity, facts, now):
     when = date.fromisoformat(day)
     if type(capacity) is not int or capacity < 0:
         raise ValueError("capacity in minutes required")
+    facts = facts if isinstance(facts, dict) else {}
     items, upcoming = _snapshot(book, reminders, projects, now)
     states = {(x["project"], x["id"]): x["state"]["phase"] for x in items}
     rows = []
     for item in items:
         a = item["attrs"]
         p, tid = item["project"], item["id"]
-        fact = facts.get((p, tid), {})
-        at = fact.get("at")
-        stale = (type(at) is not int or at <= 0 or not 0 <= now-at <= 300 or fact.get("error")
-                 or not item["visible"])
+        fact = facts.get((p, tid))
+        if not isinstance(fact, dict):
+            fact = {}
+        at = observed_at(fact.get("at"), now)
+        stale = (at is None or now-at > 300 or fact.get("error") or fact.get("err") or not item["visible"]
+                 or any(not isinstance(fact.get(k, ""), str) for k in
+                        ("waiting", "next", "progress", "link", "resource", "check", "receipt")))
+        if stale:
+            # Keep the source timestamp and manual plan, not an obsolete receipt or next action.
+            fact = {}
         block = str(a.get("blocked") or fact.get("waiting") or "")
         if any(states.get((p, dep)) != "done" for dep in a.get("depends", [])):
             block = "依赖未完成"
@@ -77,11 +84,11 @@ def draft(book, reminders, projects, day, capacity, facts, now):
                          commitment=a.get("commitment", ""), confirmed=confirm, manual=manual,
                          minutes=a.get("minutes", 0), priority=a.get("priority", 4), urgent=urgent,
                          block=block, risk=risk, final=final, phase=item["state"]["phase"],
-                         at=at if type(at) is int else None, stale=bool(stale), evidence=a.get("evidence", ""),
+                         at=at, stale=bool(stale), evidence=a.get("evidence", ""),
                          reason=a.get("deferral", ""), next=a.get("next") or fact.get("next", "核对任务"),
                          progress=fact.get("progress", "未知"), link=fact.get("link", ""),
                          resource=fact.get("resource", "未知"), check=fact.get("check", "未知"),
-                         pr=fact.get("pr", "未关联"), receipt=fact.get("receipt", "未知"), reminders=upcoming.get((p, tid), [])))
+                         pr=fact.get("pr", "未知" if stale else "未关联"), receipt=fact.get("receipt", "未知"), reminders=upcoming.get((p, tid), [])))
     rows.sort(key=lambda r: (r["final"], not r["risk"], not r["urgent"], r["priority"], r["order"],
                              r["due"] or "9999", r["project"], r["id"]))
     left = capacity - sum(r["minutes"] for r in rows if r["manual"] and not r["final"] and r["prior"] == day)

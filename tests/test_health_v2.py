@@ -86,6 +86,20 @@ def exercise(tmp):
         observed = json.loads(proc.stdout)
         assert observed["reason"] == expected and observed["direct_loop"] and not observed["limit"]
         assert status.read_text(encoding="utf-8") == data
+    for i, packet in enumerate((dict(project="a", worker="local"), dict(payload, ci=None, signals=None))):
+        args = [sys.executable, "-B", "-m", "runnorm.health", str(tmp / f"lost{i}.db")]
+        if i:
+            args.append(str(status))
+        proc = subprocess.run(args, cwd=ROOT, input=encode(packet).encode(), capture_output=True, timeout=60)
+        assert proc.returncode == 0 and not proc.stderr
+        result = json.loads(proc.stdout)
+        assert not result["limit"] and result["reason"] == "stale" and result["direct_loop"] == bool(i)
+    bad_db = tmp / "invalid.db"
+    for raw in (b"null", b'{"worker":"demo"}', b'{"worker":"demo","project":"p","maximum":true}',
+                b'{"worker":"demo","project":"p","ci":{},"ci":{}}'):
+        proc = subprocess.run([sys.executable, "-B", "-m", "runnorm.health", str(bad_db)],
+                              cwd=ROOT, input=raw, capture_output=True, timeout=60)
+        assert proc.returncode == 2 and not proc.stdout and b"Traceback" not in proc.stderr and not bad_db.exists()
     print("W16: separate monitor; D01–D06 + stale + A11; zero termination; pressure recovery 0/1/2/3")
 
 
@@ -111,6 +125,13 @@ def clocks(db):
     for i, change in enumerate((dict(heartbeat=True), dict(executor="now"), dict(pressure=0), dict(loop_step=-1))):
         assert check(f"invalid-{i}", **change)["reason"] == "unknown"
     assert check("corrupt-ci", ci=dict(frozen, at=10**30))["reason"] == "stale"
+    for i, unavailable in enumerate((None, [], "not a snapshot")):
+        row = check(f"missing-ci-{i}", ci=unavailable)
+        assert row["reason"] == "stale" and not row["limit"] and row["collected"] is None
+        assert "采集已过期" in panel([row])
+        missing = monitor.check("a", f"missing-signals-{i}", frozen, unavailable, NOW)
+        assert missing["reason"] == "unknown" and not missing["limit"]
+    assert check("failed-ci", ci=dict(frozen, error="unavailable"))["reason"] == "stale"
     assert check("ramp", pressure=True)["limit"] == 0
     assert check("ramp", 1, ci=dict(at=NOW+1, sched=dict(at=NOW+1)), approval="PR", remind=NOW+2)["limit"] == 0
     assert check("ramp", 2, ci=dict(at=NOW+2, sched=dict(at=NOW+2)))["limit"] == 0

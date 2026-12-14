@@ -18,6 +18,11 @@ def time_label(at):
     return datetime.fromtimestamp(at, timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M 北京")
 
 
+def observed_at(at, now):
+    """A failed or future source clock must not become the page's refresh time."""
+    return at if type(at) is int and 0 < at <= now else None
+
+
 def _progress(db, project):
     if db.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('work','reports')").fetchone()[0] != 2:
         return {}
@@ -183,9 +188,9 @@ def overlay(html, *, sync=None, today=None, shadow=None, runs=None, health=None,
         from .scheduling import panel as schedule_panel
         html = insert(html, '<div class="wpane" data-p="live">', schedule_panel(shadow))
     if live:
-        if html.count(LIVE) != 1:
-            raise ValueError("missing #199 live renderer")
-        html = html.replace(LIVE, LIVE + FRESH, 1)
+        if html.count(LIVE) != 1 or html.count(LOAD) != 1:
+            raise ValueError("missing #199 live renderer or reader")
+        html = html.replace(LIVE, LIVE + FRESH, 1).replace(LOAD, LIVE_READER, 1)
     if today is not None:
         from .today import panel
         if html.count(PUSH) != 1 or html.count("!s.ok?'没在跑'") != 1:
@@ -214,9 +219,9 @@ st.textContent=(unknown?'推送状态未知':P.ok?(P.wx?'推送正常':'微信�
 LIVE = "function render(j){var now=Date.now()/1e3,M={};"
 FRESH = r"""const jobs=new Map(),machines=new Set();
 function unique(x){
- if(!x||typeof x.repo!=='string'||!x.repo.trim()||!Number.isSafeInteger(x.created)||
+ if(!x||!j.repos.includes(x.repo)||!Number.isSafeInteger(x.created)||x.created<=0||x.created>now||
     !Array.isArray(x.labels)||!x.labels.every(l=>typeof l==='string')||
-    !['mem','disk','tmp'].every(k=>!(k in x)||(Number.isFinite(x[k])&&x[k]>=0))||
+    !['mem','disk','tmp'].every(k=>!(k in x)||(Number.isFinite(x[k])&&x[k]>=0&&x[k]<2**53))||
     !['queued','in_progress','waiting','pending'].includes(x.status))return false;
  const url=x.url===undefined?'':x.url;
  if(typeof url!=='string')return false;
@@ -227,11 +232,51 @@ function unique(x){
  if(prior)return JSON.stringify(prior,Object.keys(prior).sort())===JSON.stringify(row,Object.keys(row).sort());
  jobs.set(key,row);return true;
 }
-if(!j||j.err||!Number.isSafeInteger(j.at)||j.at>now||now-j.at>300||
+if(!j||j.err||j.error||!Number.isSafeInteger(j.at)||j.at<=0||j.at>now||j.at<lastSeen||now-j.at>300||
  !Array.isArray(j.repos)||!j.repos.length||!j.repos.every(r=>typeof r==='string'&&r.trim())||
  !Array.isArray(j.jobs)||!j.jobs.every(unique)||!Array.isArray(j.machines)||!j.machines.length||
- !j.machines.every(m=>m&&typeof m.name==='string'&&m.name.trim()&&!machines.has(m.name)&&machines.add(m.name))){
- box.textContent="实况未知 · 最近采集："+(j&&Number.isFinite(j.at)&&j.at>0?
- new Date(j.at*1000).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})+" 北京":"无回执");
+ !j.machines.every(m=>m&&typeof m.name==='string'&&m.name.trim()&&typeof m.ok==='boolean'&&
+    !machines.has(m.name)&&machines.add(m.name))){
+ const at=j&&j.at, valid=Number.isSafeInteger(at)&&at>0&&at<=now;
+ unknown(valid&&now-at>300?'采集过期':'采集结果不完整',valid?at:0);
  return;}
+lastSeen=j.at;
+box.removeAttribute('role');
+clearTimeout(expiry);
+expiry=setTimeout(()=>unknown('采集过期'),300001-(Date.now()-j.at*1000));
 j={...j,jobs:Array.from(jobs.values())};"""
+
+LOAD = """function load(){if(!box)return;fetch('/__ci/state',{cache:'no-store'}).then(function(r){return r.json()}).then(render).catch(function(){box.textContent='排队实况读不到（服务器没响应），稍后自动再试'})}"""
+LIVE_READER = """let pending,expiry,lastSeen=0;
+function unknown(reason,at=0){
+ clearTimeout(expiry);
+ const stamp=Math.max(at,lastSeen);
+ box.className='meta';
+ box.setAttribute('role','status');
+ box.textContent='实况未知 · '+reason+' · 最近采集：'+(stamp?
+  new Date(stamp*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京':'无回执');
+}
+async function load(){
+ if(!box)return;
+ if(pending)pending.abort();
+ const request=pending=new AbortController();
+ const timer=setTimeout(()=>{
+  if(pending===request){request.abort();unknown('读取超时')}
+ },10000);
+ try{
+  const response=await fetch('/__ci/state',{cache:'no-store',signal:request.signal});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(request.signal.aborted)return;
+  try{render(data)}catch{unknown('工作台显示异常')}
+ }catch{if(!request.signal.aborted)unknown('读取失败')}
+ finally{clearTimeout(timer);if(pending===request)pending=null}
+}
+function resumeLive(){
+ if(P!=='live'||document.hidden||location.hash!=='#workflow')return;
+ if(lastSeen&&Date.now()-lastSeen*1000>300000)unknown('采集过期');
+ load();
+}
+document.addEventListener('visibilitychange',resumeLive);
+window.addEventListener('hashchange',resumeLive);
+window.addEventListener('pageshow',event=>{if(event.persisted)resumeLive()});"""

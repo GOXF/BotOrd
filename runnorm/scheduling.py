@@ -8,7 +8,7 @@ import re
 import sys
 
 from .agent import caps
-from .console import text, time_label
+from .console import observed_at, text, time_label
 from .engine import decide
 from .health import dispatch_limit
 from .store import encode, writing
@@ -31,6 +31,8 @@ REASONS = dict(eligible="满足", policy="身份、项目、时段或能力不�
 
 def collect(raw, probes):
     """Enrich #199 ci-state; retain observation times, never substitute the page refresh time."""
+    raw = raw if isinstance(raw, dict) else {}
+    probes = probes if isinstance(probes, dict) else {}
     snap = dict(raw, source="ci-state", jobs=[], machines=[])
     if (not isinstance(raw.get("repos"), list) or not raw["repos"]
             or not all(isinstance(repo, str) and repo.strip() for repo in raw["repos"])
@@ -41,7 +43,7 @@ def collect(raw, probes):
     jobs = {}
     for job in raw["jobs"]:
         repo, url = job.get("repo"), job.get("url", "")
-        if not isinstance(url, str) or not isinstance(repo, str) or not repo.strip():
+        if not isinstance(url, str) or not isinstance(repo, str) or repo not in raw["repos"]:
             return dict(snap, err="missing job identity")
         match = re.fullmatch(r"https://[^?#\s]+/job/([0-9]{1,16})/*(?:[?#].*)?", url)
         linked = int(match[1]) if match else None
@@ -59,8 +61,8 @@ def collect(raw, probes):
     snap["jobs"] = list(jobs.values())
     for entry in raw["machines"]:
         name = entry.get("name")
-        if not isinstance(name, str) or not name.strip():
-            return dict(snap, err="missing machine identity")
+        if not isinstance(name, str) or not name.strip() or type(entry.get("ok")) is not bool:
+            return dict(snap, err="missing machine observation")
         observed = probes.get(name, {})
         if not isinstance(observed, dict) or observed.get("name") != name:
             return dict(snap, err="missing machine observation")
@@ -85,12 +87,13 @@ def fair(jobs):
 
 
 def fresh(row, now):
-    return (type(row.get("at")) is int and 0 <= now - row["at"] <= 300
-            and not row.get("err") and bool(row.get("source")))
+    at = observed_at(row.get("at"), now)
+    return (at is not None and now-at <= 300 and not row.get("err") and not row.get("error")
+            and isinstance(row.get("source"), str) and bool(row["source"].strip()))
 
 
 def number(v):
-    return v if type(v) in (int, float) and isfinite(v) and v >= 0 else None
+    return v if type(v) in (int, float) and 0 <= v < 2**53 and isfinite(v) else None
 
 
 def budget(machine, metrics, job, policy, held, now, valid, limit):
@@ -141,8 +144,9 @@ class Shadow:
 
     def compare(self, snap, inventory, policies, now, receipts=None):
         # Never fill a failed round with jobs from the last successful one.
-        result = dict(source=snap.get("source"), at=snap.get("at"), state="unknown", choices=[])
+        result = dict(source=snap.get("source"), at=observed_at(snap.get("at"), now), state="unknown", choices=[])
         if (not fresh(snap, now) or not isinstance(snap.get("jobs"), list)
+                or any(observed_at(j.get("created"), now) is None for j in snap["jobs"])
                 or not snap.get("machines") or not inventory):
             return result
         by_name = {r["name"]: r for r in snap["machines"]}
