@@ -127,7 +127,8 @@ const RN = (() => {
       return html + mark;
     }
     el('ag-day').textContent = (now.getUTCMonth()+1)+' 月 '+now.getUTCDate()+' 日 星期'+'日一二三四五六'[now.getUTCDay()];
-    el('ag-sum').textContent = count+' 条未完成，'+reminders+' 个提醒 · 北京时间';
+    el('ag-sum').textContent = stale ? '其他窗口已保存，请刷新核对今天的安排。' :
+      count+' 条未完成，'+reminders+' 个提醒 · 北京时间';
     el('ag-n1').textContent = today.length;
     el('ag-n2').textContent = later.length;
     el('ag').innerHTML = rows(today, true);
@@ -140,19 +141,34 @@ const RN = (() => {
     details(today.concat(later));
     el('local-reminders').textContent = reminders+' 个任务提醒 · 只在日程显示，不会发到手机';
   }
-  let calendarDay = day();
+  let calendarDay = day(), refreshing = false;
   async function rollover() {
-    if (!el('ag') || calendarDay === day() || pending || stale) return;
+    if (!el('ag') || pending || stale || refreshing) return;
+    const stamp = new Date(Date.now()+8*36e5).toISOString().slice(0,19);
+    const current = stamp.slice(0,10), previous = calendarDay, rev = data.revision;
+    if (previous === current && !Object.values(data.schedules).some(rows =>
+      rows.some(r => r.upcoming && r.upcoming+':00' < stamp))) return;
+    if (previous !== current) RN.rolloverNotes(previous);
+    refreshing = true;
     try {
       const snapshot=await read('__tasks/state');
-      if (snapshot.revision !== data.revision) {
+      if (pending || rev !== data.revision || current !== day()) return;
+      if (snapshot.revision !== rev) {
+        stale = true;
         el('ag-sum').textContent='其他窗口已保存，请刷新核对今天的安排。';
         return;
       }
       data.schedules=snapshot.schedules;
-      calendarDay=day();
-      RN.redraw();RN.planChanged();
-    } catch { el('ag-sum').textContent='跨日读取失败，请重新打开本机版。'; }
+      calendarDay=current;
+      RN.redraw();
+      if (previous !== current) {
+        const review=el('review-day');
+        review.max=current;
+        if (review.value===previous) review.value=current;
+        RN.planChanged();
+      }
+    } catch { el('ag-sum').textContent='提醒时间读取失败，请刷新核对。'; }
+    finally { refreshing=false; }
   }
   addEventListener('DOMContentLoaded', () => {
     el('rf').onclick = async () => {

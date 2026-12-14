@@ -75,7 +75,8 @@ def draft(book, reminders, projects, day, capacity, facts, now, *, ordering=None
         confirm = a.get("confirmed", False)
         manual = bool(a.get("plan") and (confirm or a.get("deferral")))
         date_choice = original if final or original >= day else day
-        risk = (not final and bool(stale or block or fact.get("needs_me") or (due and due < day)))
+        deviation = confirm and carry
+        risk = not final and bool(stale or block or fact.get("needs_me") or (due and due < day) or deviation)
         view = legacy_row(item)
         rows.append(dict(id=tid, legacy=view["id"], project=p, title=view["text"], rev=item["rev"],
                          aliases=[s[7:] for s in item["sources"] if s.startswith("legacy:")],
@@ -84,7 +85,7 @@ def draft(book, reminders, projects, day, capacity, facts, now, *, ordering=None
                          original_due=item["original_due"], plan=date_choice, prior=original, carry=carry,
                          commitment=a.get("commitment", ""), confirmed=confirm, manual=manual,
                          minutes=a.get("minutes", 0), priority=a.get("priority", 4), urgent=urgent,
-                         block=block, risk=risk, final=final, phase=item["state"]["phase"],
+                         block=block, risk=risk, deviation=deviation, final=final, phase=item["state"]["phase"],
                          at=at, stale=bool(stale), evidence=a.get("evidence", ""),
                          reason=a.get("deferral", ""), next=a.get("next") or fact.get("next", "核对任务"),
                          progress=fact.get("progress", "未知"), link=fact.get("link", ""),
@@ -101,7 +102,6 @@ def draft(book, reminders, projects, day, capacity, facts, now, *, ordering=None
                 r["reason"] = r["reason"] or r["block"] or "容量不足"
             else:
                 left -= r["minutes"]
-        r["deviation"] = (r["confirmed"] and not r["final"] and r["prior"] < day)
     return dict(day=day, capacity=capacity, left=left, rows=rows)
 
 

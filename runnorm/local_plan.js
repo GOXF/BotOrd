@@ -39,17 +39,32 @@
     RN.redraw();
     RN.planChanged();
   }
+  // Refresh only time labels: replacing a drawer or draft would discard unsaved input.
+  function clockText(node, value) {
+    node.classList.add('lp-clock');
+    node.showTime = () => {
+      const text = value();
+      if (node.textContent !== text) node.textContent = text;
+    };
+    node.showTime();
+  }
+  RN.refreshTimes = () => document.querySelectorAll('.lp-clock').forEach(n=>n.showTime());
+  function nextReminder(id) {
+    const times = (data.schedules[id] || []).filter(t=>!t.paused);
+    const next = times.map(t=>t.upcoming).filter(Boolean).sort()[0];
+    if (!next) return times.length?'提醒已到时间':'未设提醒';
+    return Date.parse(next+':00+08:00') < Date.now() ? '提醒时间待更新' : '下次提醒 '+next.replace('T',' ');
+  }
   function reminders(pane, task, kv) {
     const times = data.schedules[task.id] || [];
     const names = {once:'一次', daily:'每天', weekly:'每周'};
-    const cycles = times.filter(r=>r.period!=='once' && !r.paused);
-    if (cycles.length) kv('周期提醒',cycles.map(r=>names[r.period]+' · '+r.at.replace('T',' ')).join('、'));
+    const cycles = () => (data.schedules[task.id] || []).filter(r=>r.period!=='once' && !r.paused);
+    if (cycles().length) clockText(kv('周期提醒',''),()=>cycles().map(r=>names[r.period]+' · '+r.at.replace('T',' ')).join('、'));
     if (times.some(r=>r.paused)) kv('已暂停',times.filter(r=>r.paused).length+' 个提醒');
     const box = part(pane,'details','lp lp-times','');
     part(box,'summary','','管理提醒');
     box.ontoggle = () => {
       if (!box.open || box.childElementCount>1) return;
-      const at = new Date(Date.now()+8*36e5).toISOString().slice(0,16);
       part(box,'p','meta','仅预览，未安排发送。显示北京时间；周期按所选时区计算。');
       async function adjust(payload) {
         const reply = await write('__tasks/reminder',{id:task.id,...payload});
@@ -65,14 +80,20 @@
       }
       for (const r of times) {
         const line = part(box,'div','lp-row','');
-        part(line,'b','',names[r.period]+' · '+r.at.replace('T',' ')+(r.paused?' · 已暂停':r.deferred?' · 已稍后':''));
-        if (r.period!=='once') part(line,'p','meta',r.zone+' · 起始 '+r.local.replace('T',' ')+
-          (r.upcoming && r.upcoming!==r.at?' · 下次 '+r.upcoming.replace('T',' '):''));
+        const current = () => (data.schedules[task.id] || []).find(t=>t.name===r.name) || r;
+        clockText(part(line,'b','',''),()=>names[r.period]+' · '+current().at.replace('T',' ')+
+          (r.paused?' · 已暂停':current().deferred?' · 已稍后':''));
+        if (r.period!=='once') clockText(part(line,'p','meta',''),()=>{
+          const t = current();
+          return t.zone+' · 起始 '+t.local.replace('T',' ')+
+            (t.upcoming && t.upcoming!==t.at?' · 下次 '+t.upcoming.replace('T',' '):'');
+        });
         const bar=part(line,'div','lp-tools','');
         const act=action=>adjust({action,name:r.name,revision:r.revision});
         if (r.paused) {
-          const late = r.period==='once' && r.at<=at;
-          button(bar,late?'10 分钟后恢复':'恢复',()=>act(late?'resume_later':'resume'));
+          const late = () => r.period==='once' && Date.parse(r.at+':00+08:00')<=Date.now();
+          const resume = button(bar,'恢复',()=>act(late()?'resume_later':'resume'));
+          clockText(resume,()=>late()?'10 分钟后恢复':'恢复');
         } else {
           button(bar,'暂停',()=>act('pause'));
           button(bar,'稍后 10 分钟',()=>act('later'));
@@ -179,16 +200,16 @@
       const draft = edits.get(r.id) || {date:r.suggest, reason:r.suggest===r.prior ? r.reason : ''};
       const box = part(root,'div','lp-row','');
       Object.assign(box.dataset,{date:draft.date,project:r.project,owner:r.owner,minutes:r.minutes});
+      if (edits.has(r.id)) box.dataset.dirty='true';
       link(box,r.id,r.title);
       const state = part(box,'span','lp-title','');
       const flags = [r.block, r.deviation?'确认计划未完成':r.carry?'此前未完（'+r.prior+'）':'',
         r.due && r.due<view.day?'已逾期':r.due===view.day?'今天截止':'',r.commitment && '承诺：'+r.commitment];
       if (flags.some(Boolean)) part(box,'div','warn',flags.filter(Boolean).join(' · '));
-      const times = (data.schedules[r.id] || []).filter(t=>!t.paused);
-      const next = times.map(r=>r.upcoming).filter(Boolean).sort()[0];
       if (r.suggest!==r.prior && r.reason) part(box,'p','meta','建议调整：'+r.reason);
-      part(box,'p','meta',[r.project,r.owner,'P'+r.priority,r.minutes?r.minutes+' 分钟':'未估时',
-        '原截止 '+(r.original_due||'未设'),'现截止 '+(r.due||'未设'),next?'下次提醒 '+next.replace('T',' '):times.length?'提醒已到时间':'未设提醒'].join(' · '));
+      const info = part(box,'p','meta',[r.project,r.owner,'P'+r.priority,r.minutes?r.minutes+' 分钟':'未估时',
+        '原截止 '+(r.original_due||'未设'),'现截止 '+(r.due||'未设')].join(' · ')+' · ');
+      clockText(part(info,'span','',''),()=>nextReminder(r.id));
       if (r.confirmed) part(box,'p','meta','已确认 '+r.prior+(data.plans[r.id].deferral?' · '+data.plans[r.id].deferral:''));
       const bar = part(box,'div','lp-tools','');
       const chosen = input(bar,'计划日','date',draft.date);

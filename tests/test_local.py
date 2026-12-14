@@ -249,7 +249,7 @@ def planning(path):
         desk = Desk(db)
         tomorrow_view = desk.preview({}, 7, tomorrow)
         row, = [r for r in tomorrow_view["rows"] if not r["final"]]
-        assert row["deviation"] and row["carry"] and row["confirmed"] and tomorrow_view["capacity"] == 480
+        assert row["risk"] and row["deviation"] and row["carry"] and row["confirmed"] and tomorrow_view["capacity"] == 480
         move = dict(id=a, action="confirm", plan="2026-12-17", reason="等资料")
         expect_error(Stale, desk.set_plan, dict(move, day="2026-12-14"), 7, tomorrow)
         expect_error(ValueError, desk.set_plan, dict(move, reason=""), 7, tomorrow)
@@ -269,11 +269,18 @@ def planning(path):
         assert not desk.read()["plans"][a]["confirmed"] and not desk.read()["plans"][a]["plan"]
         old, = review.read(dict(day="2026-12-14"), 9, tomorrow)["rows"]
         assert old["moved"] == "已取消计划" and not old["planned"]
+        assert "2026-12-17" in old["deferred"] and "等资料" in old["deferred"]
         state = desk.read()["state"]
         state["remind"] = {}
         desk.save(state, 9, tomorrow)
         desk.set_plan(move, 10, tomorrow)
+        desk.set_plan(dict(move, plan="2026-12-18", reason="等复核"), 11, tomorrow)
         desk.book.rebuild(PROJECT)
+        later = tomorrow + timedelta(days=3)
+        old, = review.read(dict(day="2026-12-14"), 12, later)["rows"]
+        recent, = review.read(dict(day="2026-12-17"), 12, later)["rows"]
+        assert old["moved"] == "已改至 2026-12-18"
+        assert old["deferred"] == "当时改至 2026-12-17：等资料" and recent["deferred"] == "等复核"
         assert not desk.read()["state"]["remind"] and desk.read()["plans"][a]["depends"] == [b]
         assert all(t["project"] == PROJECT for t in desk.book.all(PROJECT))
 

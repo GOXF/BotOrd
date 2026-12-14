@@ -73,11 +73,16 @@ class ProjectReview:
             tasks = {t["id"]: t for t in self.desk.book.all(PROJECT)}
             indexed = {r["task"]: r for r in view["rows"]}
             # A later move or cancellation must not erase the original confirmed plan from review.
+            previous, moves = {}, {}
             for event in self.desk.book.history(PROJECT):
-                a = event["attrs"]
-                if not a.get("confirmed") or a.get("plan") != data["day"]:
-                    continue
                 tid = event["id"]
+                a = event["attrs"]
+                plan = a.get("plan") if a.get("confirmed") else None
+                if previous.get(tid) == data["day"] and plan and plan != data["day"]:
+                    moves.setdefault(tid, []).append((plan, a.get("deferral") or "原因未记录"))
+                previous[tid] = plan
+                if plan != data["day"]:
+                    continue
                 task = tasks[tid]
                 old = legacy_row(task)
                 if tid not in indexed:
@@ -88,9 +93,15 @@ class ProjectReview:
                 if not indexed[tid]["planned"]:
                     saved = task["attrs"]
                     indexed[tid]["moved"] = ("已改至 "+saved["plan"] if saved.get("confirmed") else "已取消计划")
-                    indexed[tid]["deferred"] = saved.get("deferral", "")
+                    indexed[tid]["deferred"] = ""
             for row in view["rows"]:
                 t = tasks[row.pop("task")]
+                changes = moves.get(t["id"])
+                if changes:
+                    if len(changes) == 1 and previous[t["id"]] == changes[0][0]:
+                        row["deferred"] = changes[0][1]
+                    else:
+                        row["deferred"] = "；".join(f"当时改至 {date}：{reason}" for date, reason in changes)
                 row["completed"] = t["attrs"].get("evidence", "") if t["state"]["phase"] == "done" else ""
                 if row["adopted"]:
                     row["adopted"] = tasks[row["adopted"]]["legacy"]

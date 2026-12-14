@@ -116,7 +116,7 @@ return {render:render,refresh:function(){rq();render()},extend:function(snapshot
     # Keep the original agenda rows, tabs, drawer, task list, four quadrants and editor.
     until("var d=new Date(Date.now()+8*36e5),hm=", "function row(time,s,sub,cls)", "")
     until("var h='',put=false;", "document.querySelectorAll('.ag-tabs .tab').forEach(function(b)", """
-RN.redraw=()=>{RN.agenda(row);RN.rollover()};RN.redraw();
+RN.redraw=()=>{RN.agenda(row);RN.refreshTimes();RN.rollover()};RN.redraw();
 setInterval(RN.redraw,30000);document.addEventListener('visibilitychange',RN.redraw);
 """)
     until("document.getElementById('ag-up').innerHTML=U.length?", "})();", "")
@@ -151,13 +151,29 @@ setInterval(RN.redraw,30000);document.addEventListener('visibilitychange',RN.red
     swap("var day=document.getElementById('rf-day').value,st=", "var answer=t.value,day=document.getElementById('rf-day').value,st=")
     swap("if(t.value.trim())L.reflect[day][t.dataset.s]={a:t.value,t:r.saved};else delete L.reflect[day][t.dataset.s];",
          "if(answer.trim())L.reflect[day][t.dataset.s]={a:answer,t:r.saved};else delete L.reflect[day][t.dataset.s];"
-         "var key=RN.el('rf-day').value;days();RN.el('rf-day').value=key;an();if(t.value!==answer)return;")
+         "var key=RN.el('rf-day').value;days();RN.el('rf-day').value=key;an();if(t.value!==answer)return;delete t.dataset.dirty;")
     swap("b.textContent='保存';alert(r.msg||'没保存上')", "b.textContent='保存'")
     swap('<textarea data-k="', '<textarea maxlength="2000" aria-label="\'+f[1]+\'" data-k="')
     swap('<textarea rows="2" data-s="', '<textarea rows="2" maxlength="4000" aria-label="\'+E(q.q)+\'" data-s="')
     until("function an(){document.getElementById('ran')", "</script>\n<style>html{scrollbar-width", """
 function an(){RN.el('ran').textContent=[0,1,2].map(i=>bj(-i)+' · '+Object.keys(L.reflect[bj(-i)]||{}).length+' 条').join('　')}
 const loaded=new Set();
+RN.el('rq').addEventListener('input',e=>{e.target.dataset.dirty='true'});
+RN.rolloverNotes=previous=>{
+  const select=RN.el('rf-day'), selected=select.value;
+  if(!L.questions.length||select.options[0]?.value===bj())return;
+  const editing=RN.el('rq').contains(document.activeElement)||RN.el('rq').querySelector('[data-dirty]');
+  days();an();
+  if(editing||selected!==previous){
+    select.value=selected;
+    if(!select.value&&editing){
+      select.add(new Option(selected+' · 已超出七天，请先复制内容',selected));
+      select.value=selected;
+    }
+  }
+  if(!select.value)select.value=bj();
+  if(!editing)rq();
+};
 async function load(kind){
   if(loaded.has(kind))return;
   loaded.add(kind);

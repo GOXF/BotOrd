@@ -253,11 +253,17 @@ def recover(tmp):
         assert {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()} == set(PUBLIC) | {
             "baseline/preview.zip", "ENTRIES.json"}
         assert all((target / p).read_bytes() == data for p, data in approved.items())
+        assert (target / "RunNorm.cmd").is_file() and not (target / "target").exists()
         # Only the disposable test copy gets a binary, after verifying the source-only package.
         core = target / "target" / "release" / executable().name
         core.parent.mkdir(parents=True)
         shutil.copy2(executable(), core)
         assert sha(core.read_bytes()) == sha(executable().read_bytes())
+        # Exercise the packaged, writable #199 desk separately from its read-only HTML preview.
+        local = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "tests/test_local.py"],
+                               cwd=target, capture_output=True, timeout=100)
+        assert local.returncode == 0 and b"zero sends" in local.stdout, (local.stdout, local.stderr)
+        assert not any(target.rglob("*.db"))
         # Keep the synthetic ledger outside the restored source. Both CLI invocations use the unpacked copy.
         with TemporaryDirectory(dir=tmp) as ledger:
             handoff(Path(ledger), cli_root=target)
