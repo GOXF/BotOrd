@@ -30,7 +30,7 @@ const RN = (() => {
         }
         return reply;
       } catch (error) {
-        const msg = (path==='__tasks/history'?'未能读取任务记录：':'未保存：') +
+        const msg = (path==='__tasks/history'?'未能读取任务记录：':path==='__tasks/review'?'未能读取复盘：':'未保存：') +
           (error instanceof TypeError ? '本机版未连接，请重新打开 RunNorm。' : error.message);
         el('tg-hint').textContent = msg;
         alert(msg);

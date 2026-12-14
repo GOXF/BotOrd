@@ -269,12 +269,17 @@
     if (el('local-review').open) review();
   };
   async function review() {
-    const date = el('review-day');
+    const date = el('review-day'), root = el('review-rows'), selected = date.value;
     date.max = day();
+    el('review-mark').hidden = true;
+    root.replaceChildren();
     if (!date.reportValidity()) return;
-    const reply = await write('__tasks/review',{day:date.value});
-    if (!reply.ok) return;
-    const root = el('review-rows'), selected = reply.view.day;
+    const reply = await write('__tasks/review',{day:selected});
+    if (selected !== date.value) return;
+    if (!reply.ok || reply.view.day !== selected) {
+      root.textContent='无法核对当天的任务记录，请重试。';
+      return;
+    }
     root.replaceChildren();
     el('review-mark').hidden = selected!==day() || !data.tasks.length;
     const task = el('review-task'), previous = task.value;
@@ -283,7 +288,8 @@
     for (const row of reply.view.rows) {
       const box = part(root,'div','lp-row','');
       link(box,row.legacy,row.title);
-      part(box,'p','meta',[row.moved?'原计划已确认 · '+row.moved:row.planned?'计划已确认':'计划未确认',row.completed?'本机标完成 '+row.completed:'未标完成',
+      const marks = row.activity.map(m=>(m.done?'本机标完成 ':'取消完成 ')+m.at.slice(11));
+      part(box,'p','meta',[row.moved?'原计划已确认 · '+row.moved:row.planned?'计划已确认':'当天无确认计划',marks.join(' → ')||'当天无完成记录',
         ...row.facts,row.deferred,row.unknown,row.inference].filter(Boolean).join(' · '));
       if (row.proofs.length) part(box,'p','meta','标记凭据：'+row.proofs.map(v=>v.slice(0,12)).join('、'));
       if (row.adopted) link(box,row.adopted,'已采纳 · 查看待办');
@@ -299,7 +305,7 @@
         } catch { root.textContent='采纳已保存，请刷新查看最新任务。'; }
       });
     }
-    if (!root.childElementCount) root.textContent='当天没有确认计划或手动标记。';
+    if (!root.childElementCount) root.textContent='当天没有确认计划、完成变动或复盘标记。';
   }
   addEventListener('DOMContentLoaded',()=>{
     el('local-plan').ontoggle=()=>{

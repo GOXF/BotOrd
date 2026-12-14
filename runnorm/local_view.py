@@ -147,7 +147,7 @@ setInterval(RN.redraw,30000);document.addEventListener('visibilitychange',RN.red
 <div class="lp-tools" id="review-mark"><select id="review-task" aria-label="记录任务"></select>
 <select id="review-marker" aria-label="复盘标记"><option>遗漏</option><option>纠正</option><option>承诺</option><option>延期</option></select>
 <button class="tb" type="button" id="review-save">记录标记</button></div>
-<p class="meta">仅记录你选择的本机任务和标记，不读取聊天。标完成不等于核实交付。</p>
+<p class="meta">按北京时间查看当天的计划、完成变动和手动标记。不读取聊天，标完成不等于核实交付。</p>
 <div id="review-rows" role="status"></div></details>""")
     swap("三天复盘", "近三天自问")
     swap("会出现在「日程」里。", "只作为个人记录，不自动建任务。")

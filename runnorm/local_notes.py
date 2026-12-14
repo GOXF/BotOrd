@@ -72,37 +72,47 @@ class ProjectReview:
             view = self.service.day(PROJECT, PROJECT, data["day"], ZONE)
             tasks = {t["id"]: t for t in self.desk.book.all(PROJECT)}
             indexed = {r["task"]: r for r in view["rows"]}
-            # A later move or cancellation must not erase the original confirmed plan from review.
-            previous, moves = {}, {}
+            # A later edit must not move a local completion or the original plan to another day.
+            previous, moves, activity = {}, {}, {}
             for event in self.desk.book.history(PROJECT):
                 tid = event["id"]
+                require(tid in tasks)
                 a = event["attrs"]
                 plan = a.get("plan") if a.get("confirmed") else None
-                if previous.get(tid) == data["day"] and plan and plan != data["day"]:
+                prior = previous.get(tid)
+                if (prior and prior["attrs"].get("confirmed") and prior["attrs"].get("plan") == data["day"]
+                        and plan and plan != data["day"]):
                     moves.setdefault(tid, []).append((plan, a.get("deferral") or "原因未记录"))
-                previous[tid] = plan
-                if plan != data["day"]:
+                previous[tid] = event
+                done = event["state"]["phase"] == "done"
+                was_done = prior is not None and prior["state"]["phase"] == "done"
+                at = self.desk.mark_time(event) if done != was_done else ""
+                if at.startswith(data["day"]+" "):
+                    activity.setdefault(tid, []).append(dict(at=at, done=done))
+                elif plan != data["day"]:
                     continue
                 task = tasks[tid]
-                old = legacy_row(task)
                 if tid not in indexed:
-                    row = dict(task=tid, legacy=old["id"], title=old["text"], planned=False, proofs=[],
+                    old = legacy_row(task)
+                    row = dict(task=tid, legacy=old["id"], title=old["text"], planned=False, delivered=False, proofs=[],
                                facts=[], suggestion=None, adopted=None, unknown="未核实交付，不判违规")
                     indexed[tid] = row
                     view["rows"].append(row)
-                if not indexed[tid]["planned"]:
+                if plan == data["day"] and not indexed[tid]["planned"]:
                     saved = task["attrs"]
                     indexed[tid]["moved"] = ("已改至 "+saved["plan"] if saved.get("confirmed") else "已取消计划")
                     indexed[tid]["deferred"] = ""
+            require(previous == tasks)
             for row in view["rows"]:
                 t = tasks[row.pop("task")]
                 changes = moves.get(t["id"])
                 if changes:
-                    if len(changes) == 1 and previous[t["id"]] == changes[0][0]:
+                    if len(changes) == 1 and t["attrs"].get("confirmed") and t["attrs"].get("plan") == changes[0][0]:
                         row["deferred"] = changes[0][1]
                     else:
                         row["deferred"] = "；".join(f"当时改至 {date}：{reason}" for date, reason in changes)
-                row["completed"] = t["attrs"].get("evidence", "") if t["state"]["phase"] == "done" else ""
+                marks = row["activity"] = activity.get(t["id"], [])
+                row["completed"] = marks[-1]["at"] if marks and marks[-1]["done"] else ""
                 if row["adopted"]:
                     row["adopted"] = tasks[row["adopted"]]["legacy"]
             return view

@@ -114,17 +114,18 @@ class Handler(BaseHTTPRequestHandler):
                     result = notifications.local_settings(db, PROJECT, int(now.timestamp()), change=data)
                     return self.reply(200, result)
                 rev = int(self.headers.get("If-Match", ""))
-                if route == "__tasks/history":
+                if route in ("__tasks/history", "__tasks/review"):
+                    history = route == "__tasks/history"
                     try:
-                        view = desk.history(data, rev)
+                        view = desk.history(data, rev) if history else ProjectReview(desk).read(data, rev, now)
                     except Stale:
                         raise
                     except (ValueError, LookupError, OverflowError):
-                        return self.reply(400, {"ok": False, "msg": "无法核对这条任务的记录，原数据未改动。"})
+                        label = "这条任务的记录" if history else "当天的复盘记录"
+                        return self.reply(400, {"ok": False, "msg": f"无法核对{label}，原数据未改动。"})
                     return self.reply(200, {"ok": True, "revision": rev, "view": view})
-                if route in ("__tasks/draft", "__tasks/review"):
-                    read = desk.preview if route == "__tasks/draft" else ProjectReview(desk).read
-                    return self.reply(200, {"ok": True, "revision": rev, "view": read(data, rev, now)})
+                if route == "__tasks/draft":
+                    return self.reply(200, {"ok": True, "revision": rev, "view": desk.preview(data, rev, now)})
                 result = {"ok": True, "revision": rev+1}
                 if route in PERSONAL:
                     saved = Personal(desk).save(route.split("/")[1], data, rev, now)

@@ -52,6 +52,17 @@ def minute(t):
     return t
 
 
+def completion_time(value):
+    """Old desks recorded local completion to the minute, not a clock on every revision."""
+    if isinstance(value, str) and len(value) == 16:
+        try:
+            if datetime.fromisoformat(value).isoformat(" ", timespec="minutes") == value:
+                return value
+        except ValueError:
+            pass
+    return ""
+
+
 def validate(s, ids, auto):
     require(isinstance(s, dict) and s.keys() == set(LAYOUT + MAPS) and type(s["showdone"]) is bool)
     for k in MAPS:
@@ -84,8 +95,7 @@ def validate(s, ids, auto):
             minute(t)
         require(len(times) == len(set(times)))
     for stamp in s["done"].values():
-        require(isinstance(stamp, str) and len(stamp) == 16 and
-                datetime.fromisoformat(stamp).isoformat(" ", timespec="minutes") == stamp)
+        require(completion_time(stamp))
 
 
 class Desk:
@@ -113,7 +123,7 @@ class Desk:
         self.db.execute("UPDATE local_page SET revision=revision+1,saved=?,layout=?", (stamp, encode(layout)))
         return stamp
 
-    def _updated(self, item, added):
+    def _updated(self, item, added=""):
         clock = item.get("event_time")
         if isinstance(clock, dict) and clock.get("rev") == item["rev"] and type(clock.get("at")) is int:
             try:
@@ -121,6 +131,12 @@ class Desk:
             except OverflowError:
                 pass
         return added if item["rev"] == 1 else ""
+
+    def mark_time(self, item):
+        at = self._updated(item)
+        if not at and item["state"]["phase"] == "done":
+            return completion_time(item["attrs"].get("evidence"))
+        return at
 
     def read(self, now=None):
         now = now or datetime.now(BJ)
@@ -177,13 +193,12 @@ class Desk:
                     if value != old:
                         change = (old or "未设")+" → "+(value or "未设") if previous else value
                         changes.append(label+"："+change)
-                at = self._updated(item, card["added"])
                 finished = item["state"]["phase"] == "done"
                 if finished != done:
                     changes.append("标完成" if finished else "取消完成")
-                    stamp = a.get("evidence", "")
-                    if not at and finished and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}", stamp):
-                        at = stamp
+                    at = self.mark_time(item)
+                else:
+                    at = self._updated(item, card["added"])
                 if changes:
                     rows.append(dict(rev=item["rev"], at=at, changes=changes))
                 previous, done, last = fields, finished, item

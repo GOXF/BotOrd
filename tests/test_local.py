@@ -210,6 +210,9 @@ def exercise_page(request, key):
         assert "个人笔记" not in raw and "本年方向" not in raw
     row, = fetch("__tasks/review", stamp, 6)["view"]["rows"]
     assert row["planned"] and not row["delivered"] and not row["suggestion"] and row["unknown"]
+    fetch("__tasks/review", stamp, 5, 409)
+    bad = fetch("__tasks/review", dict(stamp, project="别处"), 6, 400)
+    assert "复盘记录" in bad["msg"] and "view" not in bad
     mark = dict(stamp, id=key, marker="遗漏")
     fetch("__tasks/reflect", dict(mark, a=private), 6, 400)
     fetch("__tasks/reflect", mark, 6)
@@ -293,7 +296,14 @@ def planning(path):
         state = desk.read()
         assert state["plans"][a]["deferral"] == "等资料" and state["plans"][a]["confirmed"]
         review = ProjectReview(desk)
-        prior, = review.read(dict(day="2026-12-14"), 8, tomorrow)["rows"]
+
+        def prior_plan(rev, clock):
+            rows = review.read(dict(day="2026-12-14"), rev, clock)["rows"]
+            by_id = {r["legacy"]: r for r in rows}
+            assert len(rows) == 2 and by_id[b]["completed"] == "2026-12-14 23:59"
+            return by_id[a]
+
+        prior = prior_plan(8, tomorrow)
         assert prior["legacy"] == a and prior["moved"] == "已改至 2026-12-17"
         assert prior["deferred"] == "等资料" and not prior["planned"]
         expect_error(ValueError, review.read, dict(day="2026-12-18"), 8, tomorrow)
@@ -302,7 +312,7 @@ def planning(path):
         assert not db.execute("SELECT * FROM slots").fetchall()
         desk.set_plan(dict(id=a, action="clear"), 8, tomorrow)
         assert not desk.read()["plans"][a]["confirmed"] and not desk.read()["plans"][a]["plan"]
-        old, = review.read(dict(day="2026-12-14"), 9, tomorrow)["rows"]
+        old = prior_plan(9, tomorrow)
         assert old["moved"] == "已取消计划" and not old["planned"]
         assert "2026-12-17" in old["deferred"] and "等资料" in old["deferred"]
         state = desk.read()["state"]
@@ -312,7 +322,7 @@ def planning(path):
         desk.set_plan(dict(move, plan="2026-12-18", reason="等复核"), 11, tomorrow)
         desk.book.rebuild(PROJECT)
         later = tomorrow + timedelta(days=3)
-        old, = review.read(dict(day="2026-12-14"), 12, later)["rows"]
+        old = prior_plan(12, later)
         recent, = review.read(dict(day="2026-12-17"), 12, later)["rows"]
         assert old["moved"] == "已改至 2026-12-18"
         assert old["deferred"] == "当时改至 2026-12-17：等资料" and recent["deferred"] == "等复核"
@@ -325,6 +335,54 @@ def planning(path):
         desk.book.ingest(PROJECT, "legacy", "local:"+a, "旧版改名", legacy=a)
         assert not desk.read()["plans"][a]["updated"]
         assert not desk.history({"id": a}, 12)["rows"][0]["at"]
+
+
+def daily_review(path):
+    evening = datetime(2026, 12, 14, 23, 59, tzinfo=BJ)
+    midnight = evening + timedelta(minutes=1)
+    with closing(open_store(path)) as db:
+        d = Desk(db)
+        for i, name in enumerate(("原计划", "临时完成", "其他任务")):
+            d.add(dict(text=name, q=1, group="", due=""), i, evening)
+        other, extra, planned = [t["id"] for t in d.read()["tasks"]]
+        d.set_plan(dict(id=planned, action="confirm", plan="2026-12-14"), 3, evening)
+        for rev, (key, done, at) in enumerate(((extra, True, evening), (extra, False, midnight),
+                                             (planned, True, midnight), (extra, True, midnight)), 4):
+            state = d.read()["state"]
+            if done:
+                state["done"][key] = at.strftime("%Y-%m-%d %H:%M")
+            else:
+                state["done"].pop(key)
+            d.save(state, rev, at)
+        d.book.rebuild(PROJECT)
+
+    with closing(open_store(path)) as db:
+        d = Desk(db)
+        review = ProjectReview(d)
+
+        def rows(day):
+            view = review.read({"day": day}, 8, midnight)
+            assert len(view["rows"]) == 2 and all(not r["delivered"] and r["unknown"] for r in view["rows"])
+            return {r["legacy"]: r for r in view["rows"]}
+
+        yesterday = rows("2026-12-14")
+        assert yesterday[planned]["planned"] and not yesterday[planned]["completed"]
+        assert yesterday[extra]["completed"] == "2026-12-14 23:59" and not yesterday[extra].get("moved")
+        today = rows("2026-12-15")
+        assert set(today) == {planned, extra} and other not in yesterday
+        assert not today[planned]["planned"] and not today[planned].get("moved")
+        assert today[planned]["completed"] == "2026-12-15 00:00"
+        assert [m["done"] for m in today[extra]["activity"]] == [False, True]
+        assert not db.execute("SELECT 1 FROM reflection_index").fetchall()
+        legacy = dict(rev=2, state=dict(phase="done"), attrs=dict(evidence="2026-12-14 23:54"))
+        assert d.mark_time(legacy) == "2026-12-14 23:54"
+        assert not d.mark_time(dict(legacy, state=dict(phase="open")))
+        for value in ("2026-02-29 12:00", "2026-12-14 24:01", "task:internal", None):
+            assert not d.mark_time(dict(legacy, attrs=dict(evidence=value)))
+        # A verified prefix alone cannot establish that no work happened today.
+        db.execute("DELETE FROM task_events WHERE project=? AND task=? AND rev=4",
+                   (PROJECT, d.book.resolve(PROJECT, "local:"+extra)))
+        expect_error(ValueError, review.read, {"day": "2026-12-15"}, 8, midnight)
 
 
 def schedules(path):
@@ -394,6 +452,7 @@ if __name__ == "__main__":
         ledger(path)
         surface(Path(tmp) / "page.db")
         planning(Path(tmp) / "planning.db")
+        daily_review(Path(tmp) / "review.db")
         schedules(Path(tmp) / "schedules.db")
         with closing(open_store(Path(tmp) / "page.db")) as db:
             assert not db.execute("SELECT name FROM sqlite_master WHERE name IN ('effects','pilot','notification_routes')").fetchone()
