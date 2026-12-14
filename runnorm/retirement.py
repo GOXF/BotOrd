@@ -95,14 +95,17 @@ def entry_report(entries, at, history, *, period_floor=0):
     extra = history.keys() - entries.keys()
     if extra:
         gaps["G3"] = len(extra)
-    # Unmatched client rows are evidence of use, never evidence of complete coverage.
-    unmatched = {k for k in extra if isinstance(k, str) and k.partition(":")[0] in CLIENTS
+    # A caller newer than the pinned inventory can prove use, never complete coverage.
+    unmatched = {k for k in extra if isinstance(k, str) and k.partition(":")[0] in CHANNELS
                  and k.partition(":")[2].strip()}
-    unknown = (CLIENTS - channels) | {k.partition(":")[0] for k in unmatched}
+    unknown = (CLIENTS - channels) | (CLIENTS & {k.partition(":")[0] for k in unmatched})
     for name in unmatched:
         row = history[name]
-        if isinstance(row, dict) and type(row.get("period")) is int:
-            longest = max(longest, row["period"])
+        period = row.get("period") if isinstance(row, dict) else None
+        if type(period) is int and period > 0:
+            longest = max(longest, period)
+        else:
+            gaps["G2"] += 1
     for name, entry in entries.items():
         if entry.get("unregistered"):
             unknown.add(entry["channel"])

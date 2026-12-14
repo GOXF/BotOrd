@@ -93,6 +93,25 @@ def exercise(tmp):
         return report
 
     assert not diagnose(data, roster, 0)["gaps"]
+    # Routes added after the pinned console are not approvals, but their calls must still count.
+    observed = deepcopy(data)
+    for kind in ("timer", "service", "callback"):
+        row = deepcopy(data[TARGET])
+        row["intervals"][0].update(calls=3, stop=AT-1)
+        observed[kind+":private-new"] = row
+    flags = diagnose(observed, roster, 1)
+    assert flags["used"] == 3 and flags["entries"] == len(entries)+3 and flags["gaps"] == {"G3": 3}
+    refused(coverage, entries, AT, observed)
+    old = observed["timer:private-new"]
+    old["period"] = 60*DAY
+    old["intervals"][0].update(start=AT-60*DAY, stop=AT-50*DAY)
+    flags = diagnose(observed, roster, 1)
+    assert flags["used"] == 3 and flags["seconds"] == 60*DAY and flags["gaps"] == {"G3": len(observed)}
+    old["period"] = True
+    flags = diagnose(observed, roster, 1)
+    assert flags["used"] == 2 and flags["seconds"] is None and flags["gaps"] == {"G2": 1, "G3": 3}
+    observed["timer: "] = observed["service:private-new"]
+    assert diagnose(observed, roster, 1)["used"] == 2
     # Incomplete client lists cannot turn observed private use into "no calls".
     incomplete = deepcopy(data)
     client_key = "dormant:two"

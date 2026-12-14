@@ -244,7 +244,7 @@ Windows 桥承接前和启动前重新核对，`peak_cpu_pct`、`peak_mem_pct` �
 - G5 核对实际落点，只填已观测值，不能从清单复制生成。普通深链用 `section` 填可见区块 ID（无 #）；#reflect / #ag-reflect 和 #expiry / #ag-expiry 落到 home，`panel` 对应 ag-reflect 或 ag-expiry；#direction 落到 tasks，panel 是 direction。#workflow 的四个页签保留 workflow 区块，panel 用可见页签 live、flow、rules 或 ci，不把方括号当网址。
 - G7 核对六个定时器和三个常驻服务的实际 `active:true`；未激活或未知不能以零访问代替。一次性服务在执行后退出正常，最近触发实例和成功退出仍由 W22 核对。旧观察缺字段时先保留，不能自动补齐。
 
-清单缺失时，`downstream:` 和 `dormant:` 下有具体标识的观测记录也计入入口数；有调用就计入 `used`，不会因为另一组没登记而消失。已知周期只能延长核对窗口。未匹配的记录保留 G3、G6，`seconds` 仍为 null，不能据此判定覆盖完整。只输出汇总，不输出客户名或原始证据。
+清单外的观测也要核对。已知类型且有具体标识的入口计入总数，窗口内有调用就计入 `used`。例如，#199 之后新增的定时器有调用，即使旧页面零访问，也不能报告零使用。清单外记录一律保留 G3；已知周期只能延长窗口，周期不明记 G2；缺失的下游或休眠端清单另记 G6。出现 G2 或 G6 时 `seconds` 为 null。未知类型或空标识不充当有效入口。只输出汇总，不输出客户名或原始证据。
 
 在完整源码目录运行 `node tests/links-browser.cjs` 可离线核对 G5：使用已构建的本机核心、已有的 playwright-core 与 Chromium，在桌面和窄屏逐个打开 26 个原页入口，读回实际显示的区块和页签。另用两条改成同名的任务，验证键盘或触控从提醒返回原任务，展开时才读该任务的记录。可用 `RUNNORM_CHROMIUM`、`RUNNORM_PYTHON` 指定程序。仅使用合成页面和临时账本，不能把结果填作运行现场的调用证据。
 
