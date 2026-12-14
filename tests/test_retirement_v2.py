@@ -93,6 +93,31 @@ def exercise(tmp):
         return report
 
     assert not diagnose(data, roster, 0)["gaps"]
+    # Incomplete client lists cannot turn observed private use into "no calls".
+    incomplete = deepcopy(data)
+    client_key = "dormant:two"
+    head = incomplete[client_key]["intervals"][0]
+    incomplete[client_key]["intervals"] = [
+        dict(head, stop=AT-38*DAY, calls=2), dict(head, start=AT-38*DAY, proof="recent")]
+    incomplete["downstream:repo"]["intervals"][0]["calls"] = 1
+    for partial in ({}, dict(roster, downstream={}), dict(roster, dormant={"two": dict(client, owner="")})):
+        flags = diagnose(incomplete, partial, 1)
+        assert flags["used"] == 2 and flags["gaps"]["G6"] == 2 and flags["seconds"] is None
+        assert flags["entries"] == len(entries) and flags["gaps"]["G3"] >= 3
+    incomplete[client_key]["period"] = None
+    # The independent roster still supplies the 45-day lower bound.
+    assert diagnose(incomplete, dict(roster, downstream={}), 1)["used"] == 2
+    flags = diagnose(incomplete, dict(roster, dormant={"one": client}), 1)
+    assert flags["gaps"]["G6"] == 1 and flags["seconds"] is None
+    incomplete[client_key]["period"] = 45*DAY
+    assert diagnose(incomplete, dict(roster, dormant={"one": client}), 1)["used"] == 2
+    incomplete["unlisted:private-extra"] = incomplete["downstream:repo"]
+    assert diagnose(incomplete, {}, 1)["used"] == 2
+    assert all(k not in public for k in (client_key, "downstream:repo"))
+    refused(coverage, public, AT, incomplete)
+    incomplete[client_key]["intervals"][0].update(start=AT-46*DAY, stop=AT-45*DAY)
+    incomplete["downstream:repo"]["intervals"][0]["calls"] = True
+    assert diagnose(incomplete, {}, 1)["used"] == 0
     # Missing evidence never shortens the registered 45-day horizon or erases earlier calls.
     incomplete = deepcopy(data)
     incomplete[TARGET]["intervals"][0].update(stop=AT-1, calls=1)

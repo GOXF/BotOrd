@@ -84,21 +84,28 @@ def _window(segments, at, longest):
     return complete and cursor <= at-longest, used
 
 
-def entry_report(entries, at, history):
+def entry_report(entries, at, history, *, period_floor=0):
     """Read-only counts. No project names, owner identities, paths or evidence values in the report."""
     if (at is not None and (type(at) is not int or at <= 0)) or not isinstance(history, dict):
         raise ValueError("missing observation")
-    gaps, longest, used = Counter(), 30*DAY, 0
+    gaps, longest, used = Counter(), max(30*DAY, period_floor), 0
     channels = {row["channel"] for row in entries.values()}
     if not (CHANNELS - CLIENTS) <= channels <= CHANNELS:
         raise ValueError("incomplete public inventory")
-    if CLIENTS - channels:
-        gaps["G6"] = len(CLIENTS - channels)
-    if history.keys() - entries.keys():
-        gaps["G3"] = len(history.keys() - entries.keys())
+    extra = history.keys() - entries.keys()
+    if extra:
+        gaps["G3"] = len(extra)
+    # Unmatched client rows are evidence of use, never evidence of complete coverage.
+    unmatched = {k for k in extra if isinstance(k, str) and k.partition(":")[0] in CLIENTS
+                 and k.partition(":")[2].strip()}
+    unknown = (CLIENTS - channels) | {k.partition(":")[0] for k in unmatched}
+    for name in unmatched:
+        row = history[name]
+        if isinstance(row, dict) and type(row.get("period")) is int:
+            longest = max(longest, row["period"])
     for name, entry in entries.items():
         if entry.get("unregistered"):
-            gaps["G6"] += 1
+            unknown.add(entry["channel"])
             continue
         minimum = entry.get("minimum")
         if entry["channel"] in CLIENTS and not _valid_client(name.partition(":")[2], entry, minimum):
@@ -125,7 +132,12 @@ def entry_report(entries, at, history):
             gaps["G5"] += 1
         if (entry["channel"] == "timer" or name in DAEMON_KEYS) and row.get("active") is not True:
             gaps["G7"] += 1
+    if unknown:
+        gaps["G6"] += len(unknown)
     for name, row in history.items():
+        if name in unmatched and isinstance(row, dict) and at is not None:
+            used += _window(row.get("intervals"), at, longest)[1]
+            continue
         if name not in entries or entries[name].get("unregistered") or not isinstance(row, dict):
             continue
         if at is None:
@@ -135,7 +147,7 @@ def entry_report(entries, at, history):
         if row.get("complete") is not True or not covered:
             gaps["G3"] += 1
         used += called
-    return dict(approved=False, entries=len(entries), gaps=dict(gaps), used=None if at is None else used,
+    return dict(approved=False, entries=len(entries)+len(unmatched), gaps=dict(gaps), used=None if at is None else used,
                 seconds=None if at is None or gaps["G2"] or gaps["G6"] else longest)
 
 
@@ -205,11 +217,20 @@ if __name__ == "__main__":
         if not isinstance(data, dict) or set(data) != {"entries", "clients", "history", "at"}:
             raise ValueError
         public = _public(data["entries"])
+        floor = 0
         try:
             entries = register_clients(public, data["clients"])
         except (ValueError, TypeError, AttributeError):
-            entries = public  # Unregistered groups remain G6; never infer they have no callers.
-        report = entry_report(entries, data["at"], data["history"])
+            entries = public
+            # An incomplete roster cannot qualify either group, but may lengthen the window.
+            clients = data["clients"]
+            for group in CLIENTS:
+                rows = clients.get(group) if isinstance(clients, dict) else None
+                if isinstance(rows, dict):
+                    for row in rows.values():
+                        if isinstance(row, dict) and type(row.get("period")) is int:
+                            floor = max(floor, row["period"])
+        report = entry_report(entries, data["at"], data["history"], period_floor=floor)
     except (ValueError, TypeError, LookupError, AttributeError, OSError, RecursionError):
         print("需要固定入口清单、受限分组和同次观察记录，字段不可重复", file=sys.stderr)
         sys.exit(2)
