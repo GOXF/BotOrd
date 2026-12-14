@@ -1,4 +1,5 @@
 """W22: validate a private, independently observed handback. No server or browser input."""
+from collections import Counter
 from dataclasses import asdict
 import re
 
@@ -21,10 +22,16 @@ def _hash(value):
 
 def unit_gaps(units, at):
     """Return only fixed #199 names and reason codes; never echo private evidence."""
+    return _unit_diagnostics(units, at, ())[0]
+
+
+def _unit_diagnostics(units, at, other_proofs):
     expected = {base+".service" for base in DAEMONS | PERIODS.keys()} | {base+".timer" for base in PERIODS}
     units = units if isinstance(units, dict) else {}
     rows = {k: v for k, v in units.items() if k in expected and isinstance(v, dict)}
     gaps, activations = {}, {}
+    counts = Counter(other_proofs)
+    counts.update(u["proof"] for u in rows.values() if _hash(u.get("proof")))
     sources = {k: u.get("source") for k, u in rows.items()}
     if set(units) != expected or not all(map(_hash, sources.values())) or digest(sources) != TEMPLATES:
         gaps["#199"] = ["templates"]
@@ -42,6 +49,8 @@ def unit_gaps(units, at):
             reasons.append("definition")
         if not _hash(unit.get("proof")):
             reasons.append("proof")
+        elif counts[unit["proof"]] > 1:
+            reasons.append("reused-proof")
         base, suffix = name.rsplit(".", 1)
         if (suffix == "timer" or base in DAEMONS) and unit.get("active") is not True:
             reasons.append("inactive" if unit.get("active") is False else "activity-unknown")
@@ -66,10 +75,11 @@ def unit_gaps(units, at):
         if len(names) > 1:
             for name in names:
                 gaps.setdefault(name, []).append("reused-activation")
-    return gaps
+    return gaps, counts
 
 
 def _private(report):
+    proofs = []
     groups = {"extensions", "downstream", "backups"}
     if any(not isinstance(report[k], dict) or report[k].keys() != groups for k in ("inventory", "results")):
         raise ValueError("unknown private inventory")
@@ -82,8 +92,10 @@ def _private(report):
         for result in results.values():
             if result["verified"] is not True or not _hash(result["proof"]):
                 raise ValueError("unverified private item")
+            proofs.append(result["proof"])
             if group == "backups" and (not _hash(result["backup"]) or result["restored"] != result["backup"]):
                 raise ValueError("unverified restore")
+    return proofs
 
 
 def report_gaps(report, revision, now):
@@ -103,17 +115,13 @@ def report_gaps(report, revision, now):
     checks = report.get("checks")
     checks = checks if isinstance(checks, dict) else {}
     missing = {"unexpected"} if checks.keys() - CHECKS else set()
-    seen = {}
+    proofs = {}
     for key in CHECKS:
         item = checks.get(key)
         if not isinstance(item, dict) or item.get("passed") is not True or not _hash(item.get("proof")):
             missing.add(key)
             continue
-        previous = seen.setdefault(item["proof"], key)
-        if previous != key:
-            missing.update((previous, key))
-    if missing:
-        gaps["checks"] = sorted(missing)
+        proofs[key] = item["proof"]
 
     try:
         trial = report["trial"]
@@ -122,12 +130,20 @@ def report_gaps(report, revision, now):
             gaps["trial"] = True
     except (ValueError, LookupError, TypeError):
         gaps["trial"] = True
-    units = unit_gaps(report.get("units"), at)
+    try:
+        private = _private(report)
+    except (ValueError, LookupError, TypeError):
+        private = []
+        gaps["private"] = True
+
+    # Only evidence references are independent. Definition hashes and paired activations must agree.
+    units, counts = _unit_diagnostics(report.get("units"), at, [*proofs.values(), *private])
+    missing.update(key for key, proof in proofs.items() if counts[proof] > 1)
+    if missing:
+        gaps["checks"] = sorted(missing)
     if units:
         gaps["units"] = units
-    try:
-        _private(report)
-    except (ValueError, LookupError, TypeError):
+    if any(counts[proof] > 1 for proof in private):
         gaps["private"] = True
     return gaps
 

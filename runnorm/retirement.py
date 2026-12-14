@@ -24,6 +24,11 @@ def _public(entries):
     return routes
 
 
+def _valid_client(key, info, period):
+    return (isinstance(key, str) and key.strip() and type(period) is int and period > 0
+            and all(isinstance(info.get(k), str) and info[k].strip() for k in ("owner", "restore")))
+
+
 def register_clients(entries, clients):
     """Replace the two public unknowns by the complete private roster, never a group average."""
     scoped = _public(entries)
@@ -31,8 +36,7 @@ def register_clients(entries, clients):
         raise ValueError("unknown roster")
     for channel in ("downstream", "dormant"):
         for key, info in clients[channel].items():
-            if (type(key) is not str or not key.strip() or type(info.get("period")) is not int or info["period"] <= 0
-                    or not all(type(info.get(k)) is str and info[k].strip() for k in ("owner", "restore"))):
+            if not isinstance(info, dict) or not _valid_client(key, info, info.get("period")):
                 raise ValueError("unverified client")
             scoped[channel+":"+key] = dict(channel=channel, group="all", minimum=info["period"],
                                             owner=info["owner"], restore=info["restore"])
@@ -55,26 +59,34 @@ def _window(segments, at, longest):
     used = False
     if not isinstance(segments, list):
         return False, used
-    cursor, seen = at, set()
+    cursor, seen, complete = at, set(), True
     for segment in reversed(segments):
-        if not isinstance(segment, dict) or type(segment.get("stop")) is not int or segment["stop"] > cursor:
-            return False, used
-        if cursor <= at-longest:
+        if not isinstance(segment, dict):
+            complete = False
             continue
-        if (segment["stop"] != cursor or type(segment.get("start")) is not int or not 0 <= segment["start"] < cursor
-                or type(segment.get("calls")) is not int or segment["calls"] < 0
-                or type(segment.get("proof")) is not str or not segment["proof"].strip()
-                or segment["proof"] in seen or segment.get("complete") is not True):
-            return False, used
-        used = used or segment["calls"] > 0
-        seen.add(segment["proof"])
-        cursor = segment["start"]
-    return cursor <= at-longest, used
+        start, stop = segment.get("start"), segment.get("stop")
+        if type(start) is not int or type(stop) is not int or not 0 <= start < stop <= at:
+            complete = False
+            continue
+        if stop <= at-longest:
+            if stop > cursor:
+                complete = False
+            continue
+        # A coverage gap cannot erase an earlier observed call in the same window.
+        calls, proof = segment.get("calls"), segment.get("proof")
+        used = used or (type(calls) is int and calls > 0)
+        if (stop != cursor or type(calls) is not int or calls < 0 or segment.get("complete") is not True
+                or type(proof) is not str or not proof or proof != proof.strip() or proof in seen):
+            complete = False
+        else:
+            seen.add(proof)
+        cursor = start
+    return complete and cursor <= at-longest, used
 
 
 def entry_report(entries, at, history):
     """Read-only counts. No project names, owner identities, paths or evidence values in the report."""
-    if type(at) is not int or at <= 0 or not isinstance(history, dict):
+    if (at is not None and (type(at) is not int or at <= 0)) or not isinstance(history, dict):
         raise ValueError("missing observation")
     gaps, longest, used = Counter(), 30*DAY, 0
     channels = {row["channel"] for row in entries.values()}
@@ -88,14 +100,21 @@ def entry_report(entries, at, history):
         if entry.get("unregistered"):
             gaps["G6"] += 1
             continue
+        minimum = entry.get("minimum")
+        if entry["channel"] in CLIENTS and not _valid_client(name.partition(":")[2], entry, minimum):
+            gaps["G6"] += 1
+        if type(minimum) is int:
+            longest = max(longest, minimum)
         row = history.get(name)
         if not isinstance(row, dict):
+            gaps["G2"] += 1
             gaps["G3"] += 1
             continue
         owner, period = row.get("owner"), row.get("period")
         if not isinstance(owner, str) or not owner.strip() or (entry.get("owner") and entry["owner"] != owner):
             gaps["G1"] += 1
-        if type(period) is not int or period <= 0 or period < (entry["minimum"] or 0):
+        if (type(period) is not int or period <= 0 or
+                (minimum is not None and (type(minimum) is not int or period < minimum))):
             gaps["G2"] += 1
         else:
             longest = max(longest, period)
@@ -109,12 +128,15 @@ def entry_report(entries, at, history):
     for name, row in history.items():
         if name not in entries or entries[name].get("unregistered") or not isinstance(row, dict):
             continue
+        if at is None:
+            gaps["G3"] += 1
+            continue
         covered, called = _window(row.get("intervals"), at, longest)
         if row.get("complete") is not True or not covered:
             gaps["G3"] += 1
         used += called
-    return dict(approved=False, entries=len(entries), gaps=dict(gaps), used=used,
-                seconds=None if gaps["G2"] or gaps["G6"] else longest)
+    return dict(approved=False, entries=len(entries), gaps=dict(gaps), used=None if at is None else used,
+                seconds=None if at is None or gaps["G2"] or gaps["G6"] else longest)
 
 
 def coverage(entries, at, history):

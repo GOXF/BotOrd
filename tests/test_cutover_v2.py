@@ -209,20 +209,27 @@ def revoke_during_approval(tmp):
 
 def checks(tmp):
     revoke_during_approval(tmp)
-    for i, (offset, proof) in enumerate(((0, "conflict"), (1, "overlap"), (DAY, "same"))):
+    for i, (offset, proof) in enumerate(((0, "conflict"), (1, "overlap"), (DAY, "same"),
+                                         (DAY, " same "), (DAY, "overflow"))):
         replay = Lab(tmp / f"overlap-{i}.db", "render")
-        replay.start()
-        start = replay.now
-        replay.now += DAY*2
-        interval = dict(start=start, stop=start+DAY, proof="same", single=True, authorized=True, executions=1, receipts=1)
-        replay.overrides["interval"] = interval
-        replay.pilot.observe_day()
-        replay.pilot.observe_day()
-        assert replay.pilot.week()["days"] == 1
-        interval.update(start=start+offset, stop=start+offset+DAY, proof=proof)
-        refused(replay.pilot.observe_day)
-        assert replay.pilot.state()["phase"] == "frozen" and not replay.calls
-        replay.db.close()
+        with closing(replay.db):
+            replay.start()
+            start = replay.now
+            replay.now += DAY*2
+            interval = dict(start=start, stop=start+DAY, proof="same", single=True, authorized=True, executions=1, receipts=1)
+            replay.overrides["interval"] = interval
+            replay.pilot.observe_day()
+            replay.pilot.observe_day()
+            assert replay.pilot.week()["days"] == 1
+            interval.update(start=start+offset, stop=start+offset+DAY, proof=proof)
+            if proof == "overflow":
+                interval.update(executions=2**63, receipts=2**63)
+            refused(replay.pilot.observe_day)
+            assert replay.pilot.state()["phase"] == "frozen" and not replay.calls
+            assert replay.db.execute("SELECT count(*) FROM writer_checks").fetchone()[0] == 1
+        replay.connect()
+        with closing(replay.db):
+            assert replay.pilot.state()["phase"] == "frozen" and not replay.pilot.week()["ready"]
     for kind in ("notify", "writeback", "create", "render"):
         lab = Lab(tmp / (kind+".db"), kind)
         lab.start()

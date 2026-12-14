@@ -112,6 +112,25 @@ def report_diagnostics(lab, report):
     assert not gaps(report) and gaps(report, "different") == {"revision": True}
     assert gaps(mixed) == {"trial": True}
     assert gaps(reused) == {"checks": ["cli", "http"]}
+    # An activation links a timer to its service, but does not replace either observation.
+    duplicate = deepcopy(report)
+    units = duplicate["units"]
+    units["ci-state.timer"]["proof"] = units["ci-state.service"]["proof"]
+    repeated = {name: ["reused-proof"] for name in ("ci-state.service", "ci-state.timer")}
+    assert unit_gaps(units, lab.now) == repeated
+    assert gaps(duplicate) == {"units": repeated}
+    refused(request, lab.plan, "rev", duplicate, lab.now)
+    for group, other, expected in (
+            ("extensions", "backups", {"private": True}),
+            ("downstream", "joint", {"private": True, "checks": ["joint"]}),
+            ("backups", "task-watch.service", {"private": True, "units": {"task-watch.service": ["reused-proof"]}}),
+            ("task-remind.timer", "cli", {"checks": ["cli"], "units": {"task-remind.timer": ["reused-proof"]}})):
+        mixed_proof = deepcopy(report)
+        rows = {**mixed_proof["checks"], **mixed_proof["units"],
+                **{k: next(iter(v.values())) for k, v in mixed_proof["results"].items()}}
+        rows[group]["proof"] = rows[other]["proof"]
+        assert gaps(mixed_proof) == expected
+        refused(request, lab.plan, "rev", mixed_proof, lab.now)
     extra["checks"]["private-canary"] = {}
     extra["checks"]["windows-x64"]["proof"] = "private-canary"
     extra["units"]["task-remind.timer"]["active"] = False
@@ -207,6 +226,14 @@ def exercise(lab):
     lab.tickets["independent"] = dict(review.expected("reviewer"), expires=4102444800)
     assert lab.ops.execute("reviewer", review, "independent", lab) == "denied"
     assert not lab.ops.record(review)
+    # Even a matching ticket for a report with reused evidence cannot authorize a handover.
+    bad = deepcopy(report)
+    bad["units"]["task-watch.service"]["proof"] = bad["checks"]["joint"]["proof"]
+    lab.tickets["reused"] = dict(replace(review, version=digest(bad)).expected("reviewer"), expires=4102444800)
+    lab.overrides.update(acceptance=bad, review_ticket="reused")
+    refused(pilot.request, "new")
+    assert pilot.state()["phase"] == "drained" and not lab.calls
+    lab.overrides.update(acceptance=report, review_ticket="independent")
     move = pilot.request("new")
     refused(pilot.transfer, "owner", "new", "independent")
     ticket = lab.approve(move)

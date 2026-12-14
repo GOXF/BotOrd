@@ -214,8 +214,8 @@ class Pilot:
             sample = self._read(p, s["epoch"], [p.replacement])
             r = sample["interval"]
             if (not all(type(r[k]) is int for k in ("start", "stop", "executions", "receipts"))
-                    or r["executions"] < 0 or r["receipts"] != r["executions"]
-                    or not isinstance(r["proof"], str) or not r["proof"].strip()
+                    or not 0 <= r["executions"] < 2**63 or r["receipts"] != r["executions"]
+                    or not isinstance(r["proof"], str) or not r["proof"] or r["proof"] != r["proof"].strip()
                     or r["stop"] - r["start"] != DAY or r["stop"] > sample["at"] or r["start"] < s["since"]
                     or r["single"] is not True or r["authorized"] is not True or self.pending()):
                 raise ValueError("unverified interval")
@@ -230,7 +230,7 @@ class Pilot:
                         return
                     raise ValueError("reused proof or overlapping observation")
                 self.db.execute("INSERT INTO writer_checks VALUES(?,?,?,?,?)", row)
-        except (ValueError, OSError, TypeError, LookupError):
+        except (ValueError, OSError, TypeError, LookupError, OverflowError):
             self._freeze(s["epoch"], "unsafe observation")
             raise ValueError("frozen: incomplete execution or receipt evidence") from None
 

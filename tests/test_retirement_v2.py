@@ -93,6 +93,22 @@ def exercise(tmp):
         return report
 
     assert not diagnose(data, roster, 0)["gaps"]
+    # Missing evidence never shortens the registered 45-day horizon or erases earlier calls.
+    incomplete = deepcopy(data)
+    incomplete[TARGET]["intervals"][0].update(stop=AT-1, calls=1)
+    flags = diagnose(incomplete, roster, 1)
+    assert flags["used"] == 1 and flags["gaps"] == {"G3": 1}
+    incomplete = deepcopy(data)
+    incomplete[TARGET]["intervals"][0]["start"] = AT-30*DAY
+    incomplete["dormant:two"]["period"] = 30*DAY
+    flags = diagnose(incomplete, roster, 1)
+    assert flags["seconds"] is None and flags["gaps"] == {"G2": 1, "G3": 1}
+    del incomplete["dormant:two"]
+    flags = diagnose(incomplete, roster, 1)
+    assert flags["seconds"] is None and flags["gaps"] == {"G2": 1, "G3": 2}
+    unbound = deepcopy(entries)
+    del unbound["dormant:two"]["owner"]
+    refused(coverage, unbound, AT, data)
     bad = deepcopy(data)
     bad[TARGET].update(owner="", period=None, recovery_proof="", section="private-home")
     bad["timer:ci-state.timer"].update(active=False, complete=False)
@@ -131,7 +147,7 @@ def exercise(tmp):
     data[TARGET]["intervals"] = span
     assert coverage(entries, AT, data) == 45*DAY
     for patch in (dict(start=AT-DAY+1), dict(start=AT-DAY-1), dict(stop=AT-1), dict(calls=False),
-                  dict(calls=-1), dict(complete=False), dict(proof=head["proof"])):
+                  dict(calls=-1), dict(complete=False), dict(proof=head["proof"]), dict(proof=" "+head["proof"])):
         wrong = deepcopy(data)
         wrong[TARGET]["intervals"][1].update(patch)
         refused(coverage, entries, AT, wrong)
@@ -167,6 +183,7 @@ def exercise(tmp):
         trimmed = deepcopy(entries)
         trimmed["dormant:two"]["group"] = "other"
         refused(Review(gate, trimmed, observe).request, TARGET, "week")
+        refused(Review(gate, unbound, observe).request, TARGET, "week")
         assert review.decide(TARGET, "week")["recommendation"] == "keep"
         approval = review.request(TARGET, "week")
         tickets["retire"] = dict(approval.expected("maintainer"), expires=4102444800)

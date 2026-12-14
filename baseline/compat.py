@@ -11,11 +11,12 @@ from zipfile import ZipFile, ZipInfo
 
 from inventory import CONSOLE, snapshot
 from restore import sha
-from units import TIMES
+from units import TIMES, audit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from runnorm.acceptance import PERIODS
+from runnorm.acceptance import CHECKS, DAEMONS, PERIODS, W09_PAGE
+from runnorm.retirement import DAEMON_KEYS
 from runnorm.preview import INPUTS, PIN
 from runnorm.store import digest, encode
 
@@ -121,15 +122,7 @@ def packages(public, revision):
             "UPGRADE.md": public["runnorm/UPGRADE.md"], "restore.py": public["baseline/restore.py"]}
 
 
-def build(directory):
-    def git(*args):
-        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT,
-                                       env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL=""))
-    revision = git("rev-parse", "HEAD").decode().strip()
-    if git("status", "--porcelain"):
-        raise ValueError("build from a clean, reviewed commit")
-    with ZipFile(BytesIO(git("-c", "core.autocrlf=false", "archive", "--format=zip", revision, "--", *PUBLIC))) as z:
-        output = packages({name: z.read(name) for name in PUBLIC}, revision)
+def _write_files(directory, output):
     directory.mkdir(exist_ok=False)
     hashes = {}
     for name, data in output.items():
@@ -139,6 +132,54 @@ def build(directory):
         if path.read_bytes() != data:
             raise OSError("readback mismatch")
         hashes[name] = sha(data)
+    return hashes
+
+
+def pending(revision, directory):
+    """Generate unobserved forms from the checked-in baseline, also in a Git-free source export."""
+    if not re.fullmatch(r"[0-9a-f]{40}", revision) or directory.resolve().is_relative_to(ROOT):
+        raise ValueError("need a full candidate revision and a new directory outside the project")
+    units = {}
+    for row in audit()["units"]:
+        name = row["name"]
+        unit = dict(source=row["source"], rendered=None, loaded=None, running=None, proof=None)
+        if name.endswith(".timer"):
+            unit.update(active=None, last_trigger=None, activation=None)
+        elif name.removesuffix(".service") in DAEMONS:
+            unit.update(active=None)
+        else:
+            unit.update(last_success=None, activation=None)
+        units[name] = unit
+    private = dict(extensions=None, downstream=None, backups=None)
+    report = dict(mode="pending", at=None, scope=None, revision=revision, reviewer=None, complete=False,
+                  checks={k: dict(passed=None, proof=None) for k in sorted(CHECKS)},
+                  trial=dict(independent=None, page=W09_PAGE, result=None), inventory=private, results=private, units=units)
+    entries, history = inventory(), {}
+    for key, entry in entries.items():
+        if entry["unregistered"]:
+            continue
+        row = dict(owner=None, period=None, restore=None, recovery_proof=None, complete=None, intervals=[])
+        if entry["channel"] == "page":
+            row.update(section=None, panel=None)
+        if entry["channel"] == "timer" or key in DAEMON_KEYS:
+            row.update(active=None)
+        history[key] = row
+    legacy = dict(at=None, entries=entries, clients=dict(downstream={}, dormant={}), history=history)
+    output = {f"RunNorm-{name}-pending.json": (json.dumps(data, ensure_ascii=False, indent=2)+"\n").encode()
+              for name, data in (("W22", report), ("W24", legacy))}
+    return dict(revision=revision, sha256=_write_files(directory, output))
+
+
+def build(directory):
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT,
+                                       env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL=""))
+    revision = git("rev-parse", "HEAD").decode().strip()
+    if git("status", "--porcelain"):
+        raise ValueError("build from a clean, reviewed commit")
+    with ZipFile(BytesIO(git("-c", "core.autocrlf=false", "archive", "--format=zip", revision, "--", *PUBLIC))) as z:
+        output = packages({name: z.read(name) for name in PUBLIC}, revision)
+    hashes = _write_files(directory, output)
     facts = dict(revision=revision, console=CONSOLE, sha256=hashes, channels=Counter(
         x["channel"] for x in json.loads(output["ENTRIES.json"]).values()))
     (directory / "SHA256.json").write_text(encode(facts), encoding="utf-8")
@@ -150,5 +191,11 @@ if __name__ == "__main__":
         print(encode(inventory()))
     elif len(sys.argv) == 3 and sys.argv[1] == "build":
         print(encode(build(Path(sys.argv[2]))))
+    elif len(sys.argv) == 4 and sys.argv[1] == "pending":
+        try:
+            print(encode(pending(sys.argv[2], Path(sys.argv[3]))))
+        except (ValueError, OSError):
+            print("需要完整版本号和项目外不存在的新目录；请检查固定输入与写入权限", file=sys.stderr)
+            sys.exit(2)
     else:
-        raise SystemExit("compat.py inventory | build NEW_DIRECTORY")
+        raise SystemExit("compat.py inventory | build NEW_DIRECTORY | pending REVISION NEW_DIRECTORY")
