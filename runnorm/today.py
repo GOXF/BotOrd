@@ -10,7 +10,8 @@ from .tasks import FINAL
 
 STATES = {"future": "已安排", "due": "待入队", "unarranged": "未安排", "queued": "已排队",
           "delivered": "已送达", "unknown": "结果未知", "reconcile": "待对账", "stopped": "已停止",
-          "missed": "已错过", "cancelled": "已取消", "paused": "已暂停", "recorded": "旧端已登记 · 送达未知"}
+          "missed": "已错过", "cancelled": "已取消", "paused": "已暂停", "blocked": "已拦截",
+          "recorded": "旧端已登记 · 送达未知"}
 
 
 def evidence_link(url):
@@ -134,7 +135,7 @@ def reminder_label(x):
     parts = [STATES[x["state"]], period, text(x["zone"]), text(x["channel"])]
     if x["state"] in ("future", "due"):
         parts.append(("稍后提醒" if x["deferred"] else "下次触发") + " " + time_label(x["at"]))
-    elif x["state"] in ("queued", "unknown", "missed"):
+    elif x["state"] in ("queued", "unknown", "missed", "blocked"):
         parts.append("时段 " + time_label(x["at"]))
     if x["last"]:
         parts.append(f'上次送达：{time_label(x["last"]["at"])} 的提醒 · 回执摘要 {text(x["last"]["proof"])}')

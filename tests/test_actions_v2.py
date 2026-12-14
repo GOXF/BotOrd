@@ -1,4 +1,5 @@
 """W11: a preview does not grant access. All actuators below are synthetic."""
+from contextlib import closing
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -121,8 +122,84 @@ def exercise(tmp):
     print("W11: independent action grants; preview + revoke; zero unauthorized writes; queued != delivered")
 
 
+def untimely_send(tmp):
+    with closing(open_store(tmp / "early.db")) as db:
+        book = Book(db)
+        rem = Reminders(book)
+        tid = book.ingest("p", "init", "todo:early", "Not due yet")["id"]
+        key = "p", tid, "once"
+        rem.schedule(*key, "2026-01-03T09:30", "Asia/Shanghai", channel="stub")
+        due = rem.get(*key)["next_at"]
+        slot = rem.preview(*key, due-1)["slot"]
+        action = Action("p", "notify", tid, digest(slot), "early")
+        permit = dict(action.expected("a"), expires=4102444800)
+        now = due-1
+        ops = Actions(db, lambda _: permit, lambda *_: True, lambda: now)
+        port = Stub()
+
+        def send():
+            return ops.send("a", action, action.key, port, rem, slot)
+
+        assert send() == "denied" and not ops.record(action) and not port.calls
+        now = due
+        assert send() == "denied" and not ops.record(action)  # Not queued yet.
+        assert rem.queue(*key, now)["slot"] == slot
+        assert send() == send() == "confirmed" and len(port.calls) == 1
+
+
+def interrupted_series(tmp):
+    for period, local, zone, hours in (
+            ("daily", "2026-11-01T01:30", "America/New_York", 25),
+            ("weekly", "2026-03-22T02:30", "Europe/Berlin", 168),
+            ("once", "2026-01-03T09:30", "Asia/Shanghai", None)):
+        path = tmp / (period + ".db")
+        port = Stub()
+        with closing(open_store(path)) as db:
+            book = Book(db)
+            rem = Reminders(book)
+            tid = book.ingest("p", "init", "todo:series", "Synthetic")["id"]
+            key = "p", tid, "regular"
+            rem.schedule(*key, local, zone, period, "stub")
+            now = rem.get(*key)["next_at"]
+            slot = rem.queue(*key, now)["slot"]
+            action = Action("p", "notify", tid, digest(slot), "first")
+            tickets = {action.key: dict(action.expected("a"), expires=4102444800)}
+
+            def revoke(ticket):
+                return None if ops.record(action) else tickets.get(ticket)
+
+            ops = Actions(db, revoke, lambda *_: True, lambda: now)
+            assert ops.send("a", action, action.key, port, rem, slot) == "blocked" and not port.calls
+            assert ops.record(action)["status"] == "blocked"
+
+        with closing(open_store(path)) as db:
+            book = Book(db)
+            rem = Reminders(book)
+            ops = Actions(db, tickets.get, lambda *_: True, lambda: now)
+            for _ in range(2):
+                assert ops.recover_send("a", action, None, port, rem, slot) == "blocked"
+            state = rem.preview(*key, now)
+            assert not state["last"] and not port.calls
+            assert tuple(db.execute("SELECT status,receipt FROM slots").fetchone()) == ("blocked", None)
+            if period == "once":
+                assert state["state"] == "blocked" and not rem.get(*key)["enabled"]
+                continue
+            now += hours * 3600
+            assert state["state"] == "future" and state["at"] == now
+            fresh = rem.queue(*key, now)["slot"]
+            notice = Action("p", "notify", tid, digest(fresh), "next")
+            assert ops.send("a", notice, action.key, port, rem, fresh) == "denied" and not port.calls
+            tickets[notice.key] = dict(notice.expected("a"), expires=4102444800)
+            assert ops.send("a", notice, notice.key, port, rem, fresh) == "confirmed"
+            assert ops.recover_send("a", action, None, port, rem, slot) == "blocked"
+            assert len(port.calls) == 1 and rem.preview(*key, now)["last"]["at"] == now
+
+
 if __name__ == "__main__":
     with TemporaryDirectory() as td:
         exercise(Path(td))
         finish_during_grant(Path(td))
+        untimely_send(Path(td))
+        interrupted_series(Path(td))
+        print("W07/W11: early call creates no intent; a blocked slot never cancels the series or grants its next send")
         print('W11: completion during final grant read → zero sends and zero unresolved reservations')

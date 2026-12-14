@@ -151,7 +151,7 @@ class Reminders:
             reason = "stopped"
         elif not r["enabled"]:
             reason = r["change"] if r["change"] in ("paused", "cancelled") else (
-                status if status in ("delivered", "missed", "recorded", "unknown") else "stopped")
+                status if status in ("delivered", "missed", "recorded", "unknown", "blocked") else "stopped")
         elif not row["visible"]:
             reason = "reconcile"
         elif not r["channel"]:
@@ -210,6 +210,13 @@ class Reminders:
         observed = self.preview(*key[:3], now)
         return (observed["slot"] == key and observed["state"] == "unknown"
                 and self.get(*key[:3])["enabled"] == 1 and 0 <= now-key[-1] < 48*3600)
+
+    def _block(self, key, now):
+        # The caller verified non-delivery in this transaction. Only this occurrence is spent.
+        changed = self.db.execute("UPDATE slots SET status='blocked'" + SLOT +
+                                  " AND status='unknown' AND receipt IS NULL", key)
+        if changed.rowcount:
+            self._advance(key, max(now, key[-1]))
 
     def confirm(self, key, receipt, now):
         with writing(self.db):

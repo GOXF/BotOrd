@@ -203,7 +203,8 @@ def revoke_during_approval(tmp):
         assert lab.new.send("owner", action, ticket, lab, other, slot) == "denied"
     assert lab.new.send("owner", action, ticket, lab, lab.rem, slot) == "blocked"
     assert not lab.calls and not lab.pilot.pending()
-    assert lab.rem.preview(*slot[:3], lab.now)["state"] == "cancelled"
+    assert lab.rem.preview(*slot[:3], lab.now)["state"] == "blocked"
+    assert not lab.rem.get(*slot[:3])["enabled"] and not lab.rem.reserve(slot, lab.now)
     lab.db.close()
 
 

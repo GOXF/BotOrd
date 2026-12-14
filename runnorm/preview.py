@@ -22,7 +22,9 @@ INPUTS = ("console/src/gen.py", "console/src/template.html", "console/render.py"
 PIN = "e85cba78212fe88495c5f88bc2c65a545a6ab0983ba9fdee9aa81fa80743e104"
 
 
-def original(today=None):
+def original(today=None, *, local=False):
+    if local:
+        today = {"rows": []}  # The private ledger is read by the local host, never by the generator.
     packed = ROOT / "baseline" / "preview.zip"
     with TemporaryDirectory() as folder, (ZipFile(packed) if packed.exists() else snapshot(CONSOLE)) as archive:
         if digest({name: digest(archive.read(name)) for name in INPUTS}) != PIN:
@@ -46,6 +48,9 @@ def original(today=None):
         for name, value in {"ops-tasks.json": [], "daily.json": [dict(time="09:00", title="合成日程")],
                             "expiry.json": [expiry], "reminders.json": dict(items=[upcoming], elsewhere=[],
                                 chain="仅预览", machine="合成端", stopped="无")}.items():
+            if local:
+                value = (dict(items=[], elsewhere=[], chain="", machine="本机", stopped="未接入")
+                         if name == "reminders.json" else [])
             (runtime / name).write_text(json.dumps(value), encoding="utf-8")
         generator = source / "gen.py"
         if today is not None:
@@ -56,6 +61,10 @@ def original(today=None):
             from .today import join_items
             ns["runnorm_items"] = lambda items, stamp: join_items(items, today, stamp, ns["AUTO"])
         stamp = datetime(2026, 1, 3, 9, 30, tzinfo=timezone(timedelta(hours=8)))
+        if local:
+            stamp = datetime.now(stamp.tzinfo)
+            ns["SCHED"] = []
+
         def observed(args, **kwargs):
             if args[:3] != ["systemctl", "show", "demo"]:
                 raise AssertionError("unexpected host command")
@@ -68,6 +77,9 @@ def original(today=None):
                        flowgen=SimpleNamespace(block=lambda: "离线预览 · 未接入流程图"),
                        wfgen=SimpleNamespace(workflow=lambda: wf["workflow"](ROOT / "WORKFLOW.md"),
                                              ci=lambda: wf["ci"](ROOT / "CI.md")))
+        if local:
+            ns.update(changelog=lambda: "本机未接入运维记录", wf_last=lambda: "本机版 · 未接入远端")
+            modules["flowgen"].block = lambda: "未接入在线流程图"
         with (patch.dict(sys.modules, **modules), patch.object(sys, "path", sys.path[:]),
               patch.object(sys, "argv", [str(generator)])):
             page = ns["build"]()

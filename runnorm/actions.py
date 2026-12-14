@@ -161,15 +161,17 @@ class Actions:
             if not old:
                 if action.kind == "notify" and (reason := notifications.hold(self, action)):
                     return reason
-                # Count in-flight dispatches and claim the slot in the same writer transaction.
-                if action.kind == "dispatch" and (not prepare or prepare() is not True):
+                # A premature call must not consume the key for a future reminder.
+                reserve_first = action.kind == "dispatch" or (
+                    action.kind == "notify" and notifications.event(action.object) == "task")
+                if reserve_first and (not prepare or prepare() is not True):
                     return "denied"
                 self.db.execute("INSERT INTO effects VALUES(?,?,?,?,?,'unknown',NULL,1,?,'intent')",
                                 (action.key, action.project, action.kind, action.object, digest(action.detail), self.clock()))
                 if action.kind == "notify":
                     self.db.execute("INSERT INTO notification_routes VALUES(?,?)", (action.key, action.route))
                 # Commit the local reservation and intent together, before any external call.
-                if action.requires_source and (not prepare or prepare() is not True):
+                if action.requires_source and not reserve_first and (not prepare or prepare() is not True):
                     return self._save(action, "blocked", "object changed")
         if old:
             return self._reconcile(action, port)
@@ -314,6 +316,5 @@ class Actions:
                 effect = self.record(action)
                 if effect["status"] == "blocked" and effect["reason"] in (
                         "authorization changed", "reservation changed", "authority or object changed"):
-                    self.db.execute("""UPDATE slots SET status='cancelled' WHERE project=? AND task=? AND name=?
-                                     AND revision=? AND due=? AND status='unknown' AND receipt IS NULL""", slot)
+                    reminders._block(slot, self.clock())
         return status

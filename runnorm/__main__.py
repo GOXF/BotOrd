@@ -1,4 +1,4 @@
-"""Local replay only. No production port, state path or credentials are accepted."""
+"""Private desktop or local replay. No production path or credentials are accepted."""
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,13 +8,16 @@ from .store import encode
 
 
 def main():
-    parser = argparse.ArgumentParser(description="以临时账本和合成通道复演同一条待办")
-    parser.add_argument("command", choices=["demo", "preview", "trial"])
+    parser = argparse.ArgumentParser(description="local：本机保存；demo / preview / trial：独立演练")
+    parser.add_argument("command", choices=["local", "demo", "preview", "trial"])
     parser.add_argument("output", type=Path, nargs="?", help="preview / trial：仓库外不存在的 .html 文件")
     args = parser.parse_args()
     dest = args.output
-    if (args.command != "demo") != bool(dest):
-        parser.error("用法：demo 或 preview / trial 新文件.html")
+    if (args.command in ("preview", "trial")) != bool(dest):
+        parser.error("用法：local、demo 或 preview / trial 新文件.html")
+    if args.command == "local":
+        from .local import run
+        return run()
     if dest:
         if dest.is_symlink() or dest.exists() or dest.suffix.lower() != ".html":
             parser.error("只写新的 HTML，不覆盖已有文件")

@@ -1,0 +1,136 @@
+"""User-started #199 workspace, only on this computer. No production or messaging adapter."""
+from contextlib import closing
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import subprocess
+import webbrowser
+
+from .desk import BJ, Desk, Stale
+from .engine import executable
+from .local_view import ROOT, SNAPSHOT, page
+from .store import encode, open_store
+from .tasks import Review
+
+
+def database():
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share")
+    folder = base / "RunNorm"
+    if (not base.is_absolute() or str(base).startswith(("\\\\", "//")) or
+            folder.resolve() != folder or ROOT in folder.parents or folder == ROOT):
+        raise ValueError("请选择本机用户目录，不在代码目录保存数据。")
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return folder / "local.db"
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 8
+
+    def log_message(self, *args):
+        pass  # The private launch path and task text must never be logged.
+
+    def reply(self, status, value, html=False):
+        body = (value if html else encode(value)).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", ("text/html" if html else "application/json")+"; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+                         "form-action 'none'; connect-src 'self'; script-src 'unsafe-inline'; "
+                         "style-src 'unsafe-inline'; img-src data:; font-src data:")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def route(self):
+        if (self.headers.get_all("Host") != [self.server.host] or
+                not self.path.startswith(self.server.prefix)):
+            return None
+        return self.path[len(self.server.prefix):]
+
+    def do_GET(self):
+        route = self.route()
+        if route not in ("", "__tasks/state"):
+            return self.reply(404, {"ok": False})
+        try:
+            with closing(open_store(self.server.path)) as db:
+                data = Desk(db).read()
+        except (OSError, sqlite3.Error, ValueError, KeyError):
+            return self.reply(500, {"ok": False, "msg": "本机账本读取失败，未重建或清空。"})
+        if route:
+            return self.reply(200, data)
+        safe = encode(data).replace("<", r"\u003c")
+        html = self.server.template.replace(SNAPSHOT, SNAPSHOT.replace("</script>", safe+"</script>"), 1)
+        self.reply(200, html, html=True)
+
+    def do_POST(self):
+        route = self.route()
+        if (route not in ("__tasks/state", "__tasks/add", "__exit") or
+                self.headers.get_all("Origin") != [self.server.origin] or
+                self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")):
+            return self.reply(403, {"ok": False})
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 7:
+            return self.reply(400, {"ok": False})
+        n = int(lengths[0])
+        if not 0 < n <= 2_000_000:
+            return self.reply(413, {"ok": False, "msg": "内容超出本机保存上限。"})
+        try:
+            buf = self.rfile.read(n)
+            if len(buf) != n:
+                raise ValueError
+            data = json.loads(buf.decode("utf-8"))
+            if route == "__exit":
+                if data != {}:
+                    raise ValueError
+                self.reply(200, {"ok": True})
+                self.server.shutdown()
+                return
+            rev = int(self.headers.get("If-Match", ""))
+            with closing(open_store(self.server.path)) as db:
+                desk = Desk(db)
+                write = desk.add if route == "__tasks/add" else desk.save
+                saved = write(data, rev, datetime.now(BJ))
+        except Stale:
+            return self.reply(409, {"ok": False, "msg": "其他窗口已保存，请先复制改动，再刷新核对。"})
+        except Review:
+            return self.reply(400, {"ok": False, "msg": "任务重名或已完成，请核对原任务。"})
+        except (ValueError, OverflowError, RecursionError):
+            return self.reply(400, {"ok": False, "msg": "请检查任务内容、日期、分组或提醒时间。"})
+        except (sqlite3.Error, OSError, RuntimeError, subprocess.SubprocessError):
+            return self.reply(500, {"ok": False, "msg": "本机写入失败，请检查磁盘和程序，原记录保留。"})
+        self.reply(200, {"ok": True, "revision": rev+1, "saved": saved})
+
+
+def server(path):
+    template = page()
+    with closing(open_store(path)) as db:
+        if (db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone() and
+                not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_page'").fetchone()):
+            raise ValueError("拒绝将其他数据库当作本机任务账本。")
+        Desk(db).read()
+    app = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    app.host = "127.0.0.1:" + str(app.server_port)
+    app.origin = "http://" + app.host
+    app.prefix = "/" + secrets.token_urlsafe(24) + "/"
+    app.path, app.template = path, template
+    return app
+
+
+def run():
+    if not executable().is_file():
+        raise SystemExit("本机核心尚未构建，请从 RunNorm.cmd 打开。")
+    with server(database()) as app:
+        url = app.origin + app.prefix
+        print("RunNorm · 有序｜本机版（未发布测试版本）\n只在本机保存，不发送通知。退出请点页面右上角「退出」或按 Ctrl+C。")
+        print("页面关闭后可重新打开：", url, flush=True)
+        webbrowser.open(url)
+        try:
+            app.serve_forever()
+        except KeyboardInterrupt:
+            pass
