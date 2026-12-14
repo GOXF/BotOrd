@@ -27,7 +27,8 @@ const RN = (() => {
         if (reply.saved) data.saved = reply.saved;
         return reply;
       } catch (error) {
-        const msg = '未保存：' + (error instanceof TypeError ? '本机版未连接，请重新打开 RunNorm。' : error.message);
+        const msg = (path==='__tasks/history'?'未能读取任务记录：':'未保存：') +
+          (error instanceof TypeError ? '本机版未连接，请重新打开 RunNorm。' : error.message);
         el('tg-hint').textContent = msg;
         alert(msg);
         return {ok:false, msg};
@@ -59,7 +60,9 @@ const RN = (() => {
       part(button,'span','px',stamp);
       part(template.content,'h3','',item.title);
       part(template.content,'p','dw-st off',stamp+' 北京 · '+item.label);
-      part(template.content,'p','dw-what','这条提醒只在本机日程显示。要改时间，请到「任务」里点「编辑」。');
+      part(template.content,'p','dw-what','这条提醒只在本机日程显示，不会发送消息。');
+      const task = part(template.content,'a','lk','查看原任务');
+      task.href='#tasks';task.dataset.task=item.id;
       list.appendChild(template);
     }
   }
@@ -187,7 +190,16 @@ const RN = (() => {
     };
     document.addEventListener('click', e => {
       const link = e.target.closest('a[data-task]');
-      if (link) setTimeout(() => TG.open(link.dataset.task), 0);
+      if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const drawer = link.closest('#dw');
+      if (drawer) el('dwx').click();
+      setTimeout(() => {
+        TG.open(link.dataset.task);
+        if (drawer) requestAnimationFrame(() => {
+          const title = document.querySelector('#tkp h3, #tkd:not([hidden]) h3');
+          if (title) { title.tabIndex=-1; title.focus(); }
+        });
+      }, 0);
     });
   });
   return {data, el, part, day, read, write, agenda, rollover};

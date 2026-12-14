@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         route = self.route()
         if (route not in (*WRITES, *PERSONAL, "__tasks/draft", "__tasks/notifications",
-                          "__tasks/review", "__tasks/reflect", "__exit") or
+                          "__tasks/review", "__tasks/reflect", "__tasks/history", "__exit") or
                 self.headers.get_all("Origin") != [self.server.origin] or
                 self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")):
             return self.reply(403, {"ok": False})
@@ -114,6 +114,14 @@ class Handler(BaseHTTPRequestHandler):
                     result = notifications.local_settings(db, PROJECT, int(now.timestamp()), change=data)
                     return self.reply(200, result)
                 rev = int(self.headers.get("If-Match", ""))
+                if route == "__tasks/history":
+                    try:
+                        view = desk.history(data, rev)
+                    except Stale:
+                        raise
+                    except (ValueError, LookupError, OverflowError):
+                        return self.reply(400, {"ok": False, "msg": "无法核对这条任务的记录，原数据未改动。"})
+                    return self.reply(200, {"ok": True, "revision": rev, "view": view})
                 if route in ("__tasks/draft", "__tasks/review"):
                     read = desk.preview if route == "__tasks/draft" else ProjectReview(desk).read
                     return self.reply(200, {"ok": True, "revision": rev, "view": read(data, rev, now)})

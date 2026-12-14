@@ -113,6 +113,23 @@
       form.oninput=()=>box.dataset.dirty='true';
     };
   }
+  function records(pane, id) {
+    const box = part(pane,'details','lp lp-history','');
+    part(box,'summary','','任务记录');
+    box.ontoggle = async () => {
+      if (!box.open || box.childElementCount > 1) return;
+      const message = part(box,'p','meta','正在读取…');
+      const reply = await write('__tasks/history',{id});
+      if (!box.isConnected) return;
+      if (!reply.ok || reply.view.id !== id) { message.remove(); box.open=false; return; }
+      message.textContent='改名、截止日、计划与完成状态 · 北京时间，最新在前';
+      for (const row of reply.view.rows) {
+        const entry = part(box,'div','lp-row','');
+        part(entry,'div','meta','第 '+row.rev+' 版'+(row.at?' · '+row.at:''));
+        for (const change of row.changes) part(entry,'div','',change);
+      }
+    };
+  }
   RN.planDetails = (pane, task, done, kv) => {
     const p = data.plans[task.id];
     if (task.due && task.due !== (data.state.due[task.id] ?? task.due)) kv('原截止',task.due);
@@ -125,7 +142,7 @@
     if (p.next) kv('下一步',p.next);
     if (p.depends.length) kv('依赖',data.tasks.filter(t=>p.depends.includes(t.id))
       .map(t => title(t)+(data.state.done[t.id]?'（已完成）':'（未完成）')).join('、'));
-    if (done) return;
+    if (done) return records(pane,task.id);
     reminders(pane,task,kv);
     const box = part(pane,'details','lp lp-edit','');
     part(box,'summary','','计划与依赖');
@@ -173,6 +190,7 @@
         if (confirm('清除计划日和改期原因？任务、截止日和提醒不变。')) return change({id:task.id,action:'clear'},true);
       });
     };
+    records(pane,task.id);
   };
   function refresh() {
     const date = el('plan-day').value, project = el('plan-project').value, owner = el('plan-owner').value;

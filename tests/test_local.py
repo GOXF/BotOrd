@@ -75,12 +75,23 @@ def ledger(path):
         controls["done"][first] = "2026-12-14 09:30"
         desk.save(controls, 5, now)
         assert first not in desk.read()["state"]["remind"]
+        done = desk.history({"id": first}, 6)
+        assert done["rows"][0]["changes"] == ["标完成"] and done["rows"][0]["at"] == "2026-12-14 09:30"
         controls = desk.read()["state"]
         controls["done"].clear()
-        desk.save(controls, 6, now)
+        desk.save(controls, 6, now+timedelta(hours=2, minutes=7))
         assert not desk.read()["state"]["remind"]
         rows = desk.book.rebuild(PROJECT)
         assert len(rows) == 2 and desk.read()["state"] == controls
+        trace = desk.history({"id": first}, 7)
+        assert trace["rows"][0]["changes"] == ["取消完成"] and trace["rows"][0]["at"] == "2026-12-14 11:37"
+        assert trace["rows"][1:] == done["rows"] and "另一件事" not in encode(trace)
+        assert "准备会议 → 确认时间" in encode(trace) and "2026-12-16 → 未设" in encode(trace)
+        # Losing just the tail of a valid chain must not silently present a partial history.
+        db.execute("DELETE FROM task_events WHERE project=? AND task=? AND rev=?",
+                   (PROJECT, desk.book.resolve(PROJECT, "local:"+first), trace["rows"][0]["rev"]))
+        expect_error(ValueError, desk.history, {"id": first}, 7)
+        assert "另一件事" in encode(desk.history({"id": second}, 7))
 
 
 class Connection:
@@ -172,6 +183,16 @@ def exercise_page(request, key):
     fetch("__life/direction", direction, 5)
     assert fetch("__life/direction")["direction"]["month"] == "月目标"
     assert "个人笔记" not in request()[1] and "本年方向" not in request()[1]
+    record = "__tasks/history"
+    assert request(record)[0] == 404
+    assert request(record, {"id": key}, rev=6, referer="https://example.invalid")[0] == 403
+    fetch(record, {"id": key}, 5, 409)
+    for bad in ({}, {"id": []}, {"id": "missing"}, {"id": key, "project": "别处"}):
+        fetch(record, bad, 6, 400)
+    trace = fetch(record, {"id": key}, 6)
+    assert trace["revision"] == 6 and trace["view"]["id"] == key
+    assert "2026-12-17 → 2026-12-18" in encode(trace) and "已确认 "+date in encode(trace)
+    assert not any(k in encode(trace) for k in (private, "本年方向", "小组", "primary", "evidence"))
     for route, body in (("__tasks/state", None), ("__tasks/review", stamp), ("__tasks/draft", {})):
         raw = encode(fetch(route, body, 6))
         assert "个人笔记" not in raw and "本年方向" not in raw
@@ -189,6 +210,8 @@ def exercise_page(request, key):
     row, = fetch("__tasks/review", stamp, 9)["view"]["rows"]
     saved = fetch("__tasks/state")
     assert len(saved["tasks"]) == 2 and saved["plans"][row["adopted"]]["plan"] == (now.date()+timedelta(days=1)).isoformat()
+    linked = fetch(record, {"id": row["adopted"]}, 9)["view"]
+    assert len(linked["rows"]) == 1 and "复核改进" in encode(linked) and "task:" not in encode(linked)
     assert "个人笔记" not in encode(saved) and len(row["adopted"]) == 20
     controls = saved["state"]
     controls["edits"][row["adopted"]] = "复核改进的原任务"
@@ -281,6 +304,9 @@ def planning(path):
         recent, = review.read(dict(day="2026-12-17"), 12, later)["rows"]
         assert old["moved"] == "已改至 2026-12-18"
         assert old["deferred"] == "当时改至 2026-12-17：等资料" and recent["deferred"] == "等复核"
+        history = desk.history({"id": a}, 12)["rows"]
+        assert history[0]["at"] == tomorrow.strftime("%Y-%m-%d %H:%M")
+        assert "等资料 → 等复核" in encode(history[0]) and "已确认 2026-12-17 → 未设" in encode(history)
         assert not desk.read()["state"]["remind"] and desk.read()["plans"][a]["depends"] == [b]
         assert all(t["project"] == PROJECT for t in desk.book.all(PROJECT))
 

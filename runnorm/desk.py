@@ -144,6 +144,46 @@ class Desk:
             return dict(tasks=cards, state=state, plans=plans, schedules=schedules, zones=ZONES,
                         saved=saved, revision=rev)
 
+    def history(self, data, revision):
+        """Only selected local card fields, never the underlying snapshots or delivery evidence."""
+        require(isinstance(data, dict) and data.keys() == {"id"} and isinstance(data["id"], str))
+        key = data["id"]
+        with reading(self.db):
+            self._head(revision)
+            card = self.db.execute("SELECT added FROM local_cards WHERE id=?", (key,)).fetchone()
+            tid = self.book.resolve(PROJECT, "local:"+key)
+            require(card and tid)
+            rows, previous, done, last = [], {}, False, None
+            for item in self.book.history(PROJECT, task=tid):
+                a = item["attrs"]
+                plan = a.get("plan", "")
+                if plan:
+                    plan = ("已确认 " if a.get("confirmed") else "草稿 ") + plan
+                fields = {"名称": a.get("edit") or item["title"], "截止": a.get("due", item["original_due"]),
+                          "计划": plan, "改期原因": a.get("deferral", "")}
+                changes = []
+                for label, value in fields.items():
+                    old = previous.get(label, "")
+                    if value != old:
+                        change = (old or "未设")+" → "+(value or "未设") if previous else value
+                        changes.append(label+"："+change)
+                at = "" if previous else card["added"]
+                clock = item.get("event_time", {})
+                if clock.get("rev") == item["rev"]:
+                    at = self._stamp(clock["at"]).replace("T", " ")
+                finished = item["state"]["phase"] == "done"
+                if finished != done:
+                    changes.append("标完成" if finished else "取消完成")
+                    stamp = a.get("evidence", "")
+                    if not at and finished and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}", stamp):
+                        at = stamp
+                if changes:
+                    rows.append(dict(rev=item["rev"], at=at, changes=changes))
+                previous, done, last = fields, finished, item
+            # A valid prefix is not sufficient if the latest event is missing.
+            require(last and last["legacy"] == key and last == self.book.get(PROJECT, tid))
+            return dict(id=key, rows=rows[::-1])
+
     def add(self, data, revision, now):
         require(isinstance(data, dict) and data.keys() - {"remind"} == {"text", "q", "due", "group"})
         at = data.get("remind", "")

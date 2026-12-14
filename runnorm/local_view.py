@@ -92,6 +92,11 @@ function save(){
 """)
     swap("requestAnimationFrame(function(){w.classList.add('open');document.getElementById('tkdm')",
          "requestAnimationFrame(function(){if(DT!==t.id)return;w.classList.add('open');document.getElementById('tkdm')", 2)
+    # A quick return to the task must not leave the old reminder mask over the editor.
+    swap("requestAnimationFrame(function(){dw.classList.add('open');",
+         "requestAnimationFrame(function(){if(last!==src)return;dw.classList.add('open');")
+    swap("setTimeout(function(){dw.hidden=true;},230);if(last)last.focus();",
+         "var src=last;last=null;setTimeout(function(){if(!last)dw.hidden=true;},230);if(src)src.focus();")
     until("render();fetch('/__tasks/state'", "/* AI 工作流", """
 applyQ();rq();render();
 if(RN.data.saved)hint('已保存到本机 '+RN.data.saved);

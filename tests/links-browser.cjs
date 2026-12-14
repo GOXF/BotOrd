@@ -22,12 +22,19 @@ with TemporaryDirectory() as tmp, closing(open_store(Path(tmp)/'links.db')) as d
     now = datetime.now(BJ)
     desk = Desk(db)
     notes = Personal(desk)
+    for i, label in enumerate(('第一张卡', '第二张卡')):
+        desk.add(dict(text=label, q=1, group='', due='', remind='2032-06-05T0'+str(8+i)+':15'), i, now)
+    before = desk.read(now)
+    second, first = [t['id'] for t in before['tasks']]
+    before['state']['edits'] = {first:'同一显示名', second:'同一显示名'}
+    desk.save(before['state'], 2, now)
+    history = desk.history({'id':first}, 3)
     state = encode(desk.read(now))
     html = page().replace(SNAPSHOT, SNAPSHOT.replace('</script>',state+'</script>'))
     response = {'__life/direction':notes.read('direction',now), '__life/reflect':notes.read('reflect',now),
                 '__tasks/notifications':local_settings(db,PROJECT,int(now.timestamp()))}
     print(encode(dict(links=sorted(k for k in inventory() if k.startswith('page:')),
-                      local=html,preview=synthetic()[1],response=response)))
+                      local=html,preview=synthetic()[1],response=response,history=history)))
 `)
 assert.equal(fixture.links.length,26)
 const results = []
@@ -39,11 +46,17 @@ const results = []
       const touch=width<900, url='http://127.0.0.1:34567/links/'
       const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:touch,isMobile:touch,locale:'zh-CN',serviceWorkers:'block'})
       const errors=[],unexpected=[],landings={}
+      let reads=0
       await ctx.route('**/*',route=>{
         const request=route.request(), addr=request.url(), key=addr.slice(url.length)
         if (request.method()==='GET' && addr.startsWith(url)){
           if (!key) return route.fulfill({contentType:'text/html; charset=utf-8',body:fixture[mode]})
           if (mode==='local' && Object.hasOwn(fixture.response,key)) return route.fulfill({json:fixture.response[key]})
+        }
+        if (mode==='local' && addr===url+'__tasks/history' && request.method()==='POST'
+          && request.headers()['if-match']==='3' && request.postDataJSON().id===fixture.history.id){
+          reads++
+          return route.fulfill({json:{ok:true,revision:3,view:fixture.history}})
         }
         unexpected.push(request.method());return route.abort()
       })
@@ -74,6 +87,37 @@ from runnorm.retirement import _landing
 print(json.dumps([k for k,v in json.load(sys.stdin).items() if not _landing(k,v)]))
 `,JSON.stringify(landings))
       assert.equal(landings['page:#home'].panel,'t1')
+      if (mode==='local') {
+        await page.goto(url+'#flow')
+        // Close before the opening animation, then reopen before the old close timer fires.
+        await page.evaluate(()=>{
+          document.querySelector('#local-list button').click()
+          document.getElementById('dwx').click()
+        })
+        await page.locator('#dw').waitFor({state:'hidden'})
+        assert.equal(await page.locator('#dwm.open').count(),0)
+        await page.evaluate(()=>{
+          const [a,b]=document.querySelectorAll('#local-list button')
+          b.click();document.getElementById('dwx').click();a.click()
+        })
+        await page.waitForTimeout(300)
+        assert(await page.locator('#dw.open').isVisible())
+        await page.locator('#dwx').click()
+        await page.locator('#dw').waitFor({state:'hidden'})
+        await page.locator('#local-list button').filter({hasText:'08:15'})[touch?'tap':'click']()
+        const task=page.getByRole('link',{name:'查看原任务',exact:true})
+        if (touch) await task.tap()
+        else await task.press('Enter')
+        await page.locator('#dw').waitFor({state:'hidden'})
+        const pane=page.locator(touch?'#tkdb':'#tkp')
+        await pane.locator('h3:focus').waitFor()
+        assert.equal(reads,0)
+        await pane.locator('.lp-history summary')[touch?'tap':'click']()
+        await pane.locator('.lp-history .lp-row').first().waitFor()
+        const text=await pane.locator('.lp-history').innerText()
+        assert(text.includes('第一张卡 → 同一显示名') && !text.includes('第二张卡'))
+        assert.equal(reads,1)
+      }
       const badWidth=Object.keys(landings).filter(k=>landings[k].overflow>1)
       console.log(JSON.stringify({mode,width,total:Object.keys(landings).length,misses,badWidth,errors,unexpected}))
       results.push({misses,badWidth,errors,unexpected})

@@ -187,6 +187,8 @@ class Book:
                     row["attrs"]["evidence"] = evidence
                 if row["state"]["phase"] in FINAL:
                     self._stop(project, task)
+            # Old clients preserve unknown fields. A timestamp is valid only for its own revision.
+            row["event_time"] = {"rev": rev + 1, "at": now}
             return self._record(row, event, action, signature, previous)
 
     def _stop(self, project, task, *, keep_previews=False):
@@ -197,9 +199,12 @@ class Book:
             self.db.execute("""UPDATE slots SET status='cancelled' WHERE project=? AND task=?
                                AND status='queued'""", (project, task))
 
-    def history(self, project):
+    def history(self, project, *, task=None):
         prior = {}
-        for event in self.db.execute("SELECT * FROM task_events WHERE project=? ORDER BY task,rev", (project,)):
+        sql, args = "SELECT * FROM task_events WHERE project=?", (project,)
+        if task is not None:
+            sql, args = sql + " AND task=?", (project, task)
+        for event in self.db.execute(sql + " ORDER BY task,rev", args):
             row = json.loads(event["snapshot"])
             revision, previous = prior.get(event["task"], (0, ""))
             if (event["previous"] != previous or event["checksum"] != digest(row)
