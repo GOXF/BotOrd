@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core')
 const html=path.resolve(process.argv[2]), url=pathToFileURL(html).href
 const proof=process.argv[3] && path.resolve(process.argv[3])
 ;(async()=>{
- const browser=await chromium.launch({headless:true,args:['--disable-background-networking','--disable-sync','--disable-extensions']})
+ const browser=await chromium.launch({executablePath:process.env.RUNNORM_CHROMIUM||undefined,headless:true,args:['--disable-background-networking','--disable-sync','--disable-extensions']})
  const facts={mode:'automated-check-of-handout-not-human-evidence',runs:[],unexpected:[],errors:[]}
  try{
   for(const width of [1366,390]){

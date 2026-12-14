@@ -1,5 +1,6 @@
 """W03 公开来源目录：路径保持不动；名称独立于文件名，不能用来读取任意路径。"""
 from pathlib import PurePosixPath
+import re
 
 # (稳定 ID / 旧 MCP 名, 正本路径, 类型, 维护角色, 使用场景)
 SOURCES = (
@@ -69,6 +70,30 @@ def impacts(path):
             or path.startswith(("templates/OPENING", "templates/reply.md", "skills/",
                                 ".cursor/rules/", ".claude/")))
     return old, walk
+
+
+PERSONAS = (('有服务器 MCP', ('MCP',)), ('能 SSH', ('SSH 直连', '能 SSH')), ('SSH 被代理堵', ('代理',)),
+            ('只有浏览器', ('浏览器',)), ('只能聊天', ('聊天',)))
+
+
+def review(files, body):
+    """只列出旧端指向和走查缺项，不因正文自述豁免。"""
+    files = {path.replace("\\", "/").removeprefix("./") for path in files}
+    missing = []
+    if any(impacts(path)[0] for path in files) and "GLOBAL-RULES.md" not in files:
+        missing.append("GLOBAL-RULES.md")
+    if any(impacts(path)[1] for path in files):
+        section = re.search(r"^#{2,3}[ \t]+走查[^\n]*\n(.*?)(?=^#{1,3}\s|\Z)", body or "", re.M | re.S)
+        lines = section.group(1).splitlines() if section else []
+        for name, keys in PERSONAS:
+            for line in lines:
+                parts = re.split(r"[:：]", line, maxsplit=1)
+                if len(parts) == 2 and parts[1].strip() and any(k in parts[0] for k in keys):
+                    lines.remove(line)
+                    break
+            else:
+                missing.append(name)
+    return missing
 
 
 def validate(sources=SOURCES, requirements=REQUIREMENTS, relations=RELATIONS):

@@ -26,6 +26,9 @@ with TemporaryDirectory() as tmp:
     import caps
     import bridgerun
 
+    defaults = d.settings.load(env={})
+    assert not any(defaults.get(k) for k in ("config", "machines", "alerts", "token_file"))
+
     def candidates():
         return [d.classify("demo", dict(id=5, labels=["self-hosted"] + labs,
                                          created_at="2000-01-01T00:00:00Z"), d.watch)
@@ -95,6 +98,8 @@ with TemporaryDirectory() as tmp:
     import runpy
     with patch.dict(sys.modules, {"urllib.request": None}):
         runpy.run_path(str(ROOT / "bin/claim.py"))
+    claim("example/repo", "offline-only", *who, ok=False)
+    assert not (Path(tmp) / "locks").exists()
     name, first = acquire()
     target = Path(tmp) / "locks" / name
     assert first not in " ".join(claim("--list"))
@@ -116,6 +121,20 @@ with TemporaryDirectory() as tmp:
     print("H02 OK: task, holder and generation required; stale release/renew leave replacement untouched")
 
     import guardstate
+    for entry in ("dispatch", "overflow"):
+        result = subprocess.run([sys.executable, "-B", "-X", "utf8", str(ROOT / f"bin/ci/{entry}.py")],
+                                capture_output=True, encoding="utf-8", timeout=10)
+        assert result.returncode == 1 and "仅本地" in result.stderr
+    for fn, args in ((d.api, ("GET", "/")), (guardstate.github, ("unused", "GET", "/"))):
+        with patch("builtins.open", side_effect=AssertionError("credential read")):
+            try:
+                fn(*args)
+            except PermissionError:
+                pass
+            else:
+                raise AssertionError("a live transport is enabled")
+    print("Standalone: GitHub transport, remote claims and live CI entry points disabled")
+
     ledger = Path(tmp) / "ledger.json"
     with guardstate.locked(ledger):
         try:
@@ -132,11 +151,7 @@ with TemporaryDirectory() as tmp:
         raise AssertionError("重复字段未被拒绝")
     except ValueError:
         pass
-    with patch.object(guardstate, "TRUST", Path(tmp)):
-        grant = dict(action="merge", expires=4102444800)
-        guardstate.save(Path(tmp) / "fixture.json", grant)
-        # 谁都能写的上级目录，以及没有 POSIX 所有权的环境，均不是审批方。
-        if os.name == "posix":
-            Path(tmp).chmod(0o777)
+    with patch.object(guardstate, "read", side_effect=AssertionError("no implicit host approval")):
         assert not guardstate.permits("fixture", {"action": "merge"})
+    assert guardstate.permits("fixture", {"action":"merge"}, lambda _: dict(action="merge", expires=4102444800))
     print("单写者互斥、重复字段拒绝和非受信审批源拒绝通过")

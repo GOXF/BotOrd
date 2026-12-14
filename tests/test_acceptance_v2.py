@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/"baseline")]
 from units import audit
-from runnorm.acceptance import CHECKS, PERIODS, request, unit_gaps
+from runnorm.acceptance import CHECKS, PERIODS, W09_PAGE, request, unit_gaps
+from runnorm.trial import render
 from runnorm.actions import Action, Actions
 from runnorm.cutover import DAY, Pilot
 from runnorm.store import digest
@@ -52,7 +53,7 @@ def fixture(lab):
     results = {key: {item: dict(verified=True, proof=digest(item)) for item in ids} for key, ids in inventory.items()}
     results["backups"][digest("backups")].update(backup=digest("before"), restored=digest("before"))
     answers = [[i, 6000, 1, i, i] for i in range(10)]
-    page = "b4bf596b5c64703bc67f9151c682e101766f28d22d42bf7cffc9791a999ec475"  # issued W09 exercise
+    page = W09_PAGE
     trial = dict(independent=True, page=page, result=dict(page=page, answers=answers))
     return dict(mode="observed", at=lab.now, scope=digest(asdict(lab.plan)), revision="rev", reviewer="reviewer",
                 checks=checks, trial=trial, inventory=inventory, results=results, units=attested, complete=True)
@@ -79,6 +80,45 @@ def diagnostic(lab, report):
     assert summary["gaps"]["infra-tunnel.service"] == ["activity-unknown"]
     broken = subprocess.run(cmd, cwd=ROOT, input=b'{"units":{},"units":{}}', capture_output=True, timeout=30)
     assert broken.returncode == 2 and not broken.stdout and b"Traceback" not in broken.stderr
+
+
+def report_diagnostics(lab, report):
+    issued, html = render()
+    assert (issued, html) == render() and issued["page"] == W09_PAGE
+    assert W09_PAGE in html and "独立本地版" in html
+    old = "b4bf596b5c64703bc67f9151c682e101766f28d22d42bf7cffc9791a999ec475"
+    mixed = deepcopy(report)
+    mixed["trial"]["result"]["page"] = mixed["trial"]["page"] = old
+    refused(request, lab.plan, "rev", mixed, lab.now)
+    for rev in ("", " ", "rev ", None, True):
+        refused(request, lab.plan, rev, dict(report, revision=rev), lab.now)
+    reused = deepcopy(report)
+    reused["checks"]["http"]["proof"] = reused["checks"]["cli"]["proof"]
+    refused(request, lab.plan, "rev", reused, lab.now)
+    extra = deepcopy(report)
+    extra["inventory"]["private-canary"] = []
+    refused(request, lab.plan, "rev", extra, lab.now)
+    refused(request, lab.plan, "rev", dict(report, results=dict(report["results"], extensions=[])), lab.now)
+
+    def gaps(value, expected="rev"):
+        cmd = [sys.executable, "-B", "-X", "utf8", "-m", "runnorm.acceptance", "--report", expected]
+        r = subprocess.run(cmd, cwd=ROOT, input=json.dumps(value).encode(), capture_output=True, timeout=15)
+        assert not r.stderr and b"private-canary" not in r.stdout and b"reviewer" not in r.stdout
+        summary = json.loads(r.stdout)
+        assert summary["approved"] is False and r.returncode == int(bool(summary["gaps"]))
+        return summary["gaps"]
+
+    assert not gaps(report) and gaps(report, "different") == {"revision": True}
+    assert gaps(mixed) == {"trial": True}
+    assert gaps(reused) == {"checks": ["cli", "http"]}
+    extra["checks"]["private-canary"] = {}
+    extra["checks"]["windows-x64"]["proof"] = "private-canary"
+    extra["units"]["task-remind.timer"]["active"] = False
+    extra["units"]["ci-state.timer"]["last_trigger"] = lab.now-121
+    assert gaps(extra) == {"private": True, "checks": ["unexpected", "windows-x64"],
+                           "units": {"task-remind.timer": ["inactive"], "ci-state.timer": ["overdue"]}}
+    assert gaps(dict(report, checks=None, trial=None, units={}, results=[]))["checks"] == sorted(CHECKS)
+    print("W22: independent local sheet stable; legacy answers, mixed versions and reused check proofs denied")
 
 
 def boundaries(lab, report):
@@ -147,6 +187,7 @@ def exercise(lab):
     refused(pilot.request, "new")
     report = fixture(lab)
     diagnostic(lab, report)
+    report_diagnostics(lab, report)
     review = boundaries(lab, report)
     # Even a matching review ticket must not admit a substituted page or the outer file hash.
     for page in (digest("another exercise"), "35195afe71cc676ce9deebfb355327b4a67a34bd1b6d2dbf3137cd41c1a6d32d"):

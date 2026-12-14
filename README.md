@@ -23,6 +23,10 @@ python -B -X utf8 check.py
 
 第一条用临时账本模拟一次提醒延期与任务完成。原时点 0 次，延期后 1 次，完成后 0 次，真实发送 0 次。第二条在本项目 target 目录构建，运行 Rust 测试、原页回放、单元模板核对及 Python 场景测试。Windows 场景还需要本机的 Git for Windows 与 Windows PowerShell。依赖缺失会停止，不自动联网安装。
 
+运行 `python -B -X utf8 baseline/bench.py` 对照新旧提醒选择器，或 `python -B -X utf8 baseline/rules_preview.py` 演练规则更新和还原。[结果怎样读](baseline/README.md)。独立版只有本地测试，不把原仓 CI 记录当成新版验收。
+
+**独立版盲测**：把上面的 `preview` 换成 `trial`，用另一个新文件名生成。只使用这一版输出的卷号。原仓 #201 的试卷和答卷不适用于独立版；自动化结果不算真人签收。
+
 ## 代码和数据各放哪里
 
 | 路径 | 用途 |

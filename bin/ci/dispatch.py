@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""服务器编译机调度：每分钟看 GOXF 所有私有仓库的排队任务，本机能跑的就临时注册一次性编译机去跑，跑完自动注销、删工作目录。
-令牌读 /root/keys/github-pat.txt（只在内存里用）；任务以 ci 用户运行，读不到 /root。重任务个数按设定（可按内存与负载动态派，见 settings.py）。
-按机器清单核验身份、禁用和能力；主调度负责卡顿及既有公开记录恢复。见 CI.md，#175。
-提醒写 /root/ops/ALERTS.md（不弹窗，Hark 教训检查发现非空即处理时带给用户）。"""
-import json, os, shutil, subprocess, sys, threading, time, urllib.request, urllib.error, tarfile, calendar
+"""编译机准入兼容检查，仅供本地合成测试，不启动调度器。"""
+import json, os, shutil, subprocess, sys, threading, time, calendar
+
+if __name__ == "__main__":
+    raise SystemExit("RunNorm 仅本地，不运行调度器")
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import overflow, stuck, settings, bridgerun, reap, caps, guardstate
-S = settings.load()   # 机器设定：标签、并发、私密配置路径、架构（见 settings.py，默认 = 主服务器原值）
+import settings, bridgerun, reap, caps, guardstate
+S = settings.load()
 
 BASE = "/data/ci"
 DIST = f"{BASE}/runner-dist"
 JOBS = f"{BASE}/jobs"
-CACHE = f"{BASE}/cache"
 LABEL = S["label"]
 PEERS = S["peer_labels"] | {caps.POOL}   # 别台编译机的标签、公共池标记：排队不算「调度看不见」
 PRIMARY = S["role"] == "primary"
 ARCH = S["arch"]          # x64 / arm64：决定下载哪个编译机程序、编译机带哪个架构标签
 PICK = "ci-pick"   # 只做几秒判断的任务（如「选编译机」）：编译机只带这个标签，接不走重任务，所以不用等同仓库重任务先派
 OWNER = "GOXF"
-TOKEN_FILE = S["token_file"]
 POLL = 60
 STATUS = f"{BASE}/status.json"   # 给 ci 用户读的排队状态（不含令牌），仓库流程里的「选编译机」读它
 CONFIG = S["config"]
@@ -27,6 +26,8 @@ OFFLINE_AFTER = 600   # 开发机离线超过这么多秒写一条提醒（只�
 CLAIM_DELAY = S["claim_delay"]   # 非本机标签的任务排队超过这么多秒才接（主服务器 60、A1 0，见 settings.py）
 NOBODY_AFTER = 180   # 任务需求没有任何已知编译机能满足、排队超过这么久写一条提醒
 def load_config():
+    if not CONFIG:
+        return {}
     try:
         with open(CONFIG) as f: return json.load(f)
     except FileNotFoundError: return {}
@@ -73,6 +74,8 @@ def alert(msg):
     import datetime
     t = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
     log("提醒", msg)
+    if not ALERTS:
+        return
     try:
         with open(ALERTS, "a") as f: f.write(f"- {t} 北京 · {msg}\n")
     except OSError as e: log("写提醒失败", repr(e))
@@ -145,7 +148,7 @@ def classify(repo, job, w):
     return ("any", tuple(labels))
 
 def api(method, path, body=None):
-    return guardstate.github(TOKEN_FILE, method, path, body)
+    return guardstate.github(None, method, path, body)
 _repos, _repos_at = [], 0
 def private_repos():
     global _repos, _repos_at
@@ -198,43 +201,6 @@ def waiting_jobs(repo):
                                         "event": run["event"], "run": run["id"],
                                         "pr": (run.get("pull_requests") or [{}])[0].get("number")}
     return out
-
-_ver_at = 0
-def ensure_dist():
-    """装好/更新编译机程序（每天看一次新版本）。"""
-    global _ver_at
-    if os.path.exists(f"{DIST}/run.sh") and time.time() - _ver_at < 86400:
-        return
-    _ver_at = time.time()
-    rel = api("GET", "/repos/actions/runner/releases/latest")
-    ver = rel["tag_name"].lstrip("v")
-    cur = open(f"{DIST}/.version").read().strip() if os.path.exists(f"{DIST}/.version") else ""
-    if cur == ver: return
-    url = f"https://github.com/actions/runner/releases/download/v{ver}/actions-runner-linux-{ARCH}-{ver}.tar.gz"
-    log("下载编译机程序", ver)
-    tmp = f"{BASE}/runner-new"
-    shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
-    tgz = f"{tmp}.tgz"
-    urllib.request.urlretrieve(url, tgz)
-    with tarfile.open(tgz) as t: t.extractall(tmp)
-    os.remove(tgz)
-    with open(f"{tmp}/.version", "w") as f: f.write(ver)
-    with open(f"{tmp}/.env", "w") as f:   # 缓存都放 /data/ci/cache，跑完保留
-        f.write(f"RUNNER_TOOL_CACHE={CACHE}/toolcache\nXDG_CACHE_HOME={CACHE}/xdg\n"
-                f"npm_config_cache={CACHE}/npm\nnpm_config_store_dir={CACHE}/pnpm-store\n"
-                f"HOME={BASE}/home\nLANG=C.UTF-8\n")
-        f.write("".join(f"{k}={v}\n" for k, v in S["runner_env"].items()))   # 默认没有，主服务器 .env 不变
-    shutil.rmtree(DIST, ignore_errors=True); os.rename(tmp, DIST)
-    subprocess.run(["chown", "-R", "ci:ci", DIST])
-
-def tidy():
-    """数据盘空间里用了超过 80% 就清缓存。"""
-    st = os.statvfs(BASE)
-    used = 1 - st.f_bavail / st.f_blocks
-    if used > 0.8:
-        log(f"空间已用 {used:.0%}，清缓存")
-        shutil.rmtree(CACHE, ignore_errors=True)
-        os.makedirs(CACHE); subprocess.run(["chown", "ci:ci", CACHE])
 
 def jitconfig(repo, name, labels, permitted):
     return guardstate.jitconfig(api, OWNER, repo, name, labels, permitted)
@@ -330,71 +296,3 @@ def worker(repo, job_id, light):
     finally:
         with lock:
             running.pop(job_id, None)
-
-def main():
-    ov = overflow.Overflow(api, OWNER, alert, CFG, f"{BASE}/overflow", TOKEN_FILE)
-    sk = stuck.Stuck(api, OWNER, alert, f"{BASE}/stuck.json")
-    log("启动", LABEL, S["role"], ARCH, f"重任务 {MAX_HEAVY} / 共 {MAX_TOTAL}", "能力", ",".join(sorted(MY_CAPS)), "（机器清单）" if caps.find_self(MACHINES, LABEL) else "（未核实，禁止接单）", f"接别台等 {CLAIM_DELAY:g} 秒")
-    # 重启不等于旧任务退出。保留未知目录，核对归属与终态后再释放。
-    os.makedirs(JOBS, exist_ok=True)
-    subprocess.run(["chown", "ci:ci", JOBS])
-    while True:
-        try:
-            JOBINFO.clear(); QUEUED_RUNS.clear(); PEER_RUNS.clear(); WIN_QUEUED.clear()
-            if PRIMARY:
-                ov.tick()  # 先恢复；不依赖调度 API、队列是否可读或编译机是否空闲
-            with lock:
-                idle = not running
-            check_devnull()
-            try: RP.step()   # 先收尾 GitHub 已结束的本地编译机，名额这一轮就能用
-            except Exception as e: log("收尾出错", repr(e))
-            if idle:          # 有任务在跑时不更新程序、不清缓存
-                ensure_dist(); tidy()
-            # 2026-12-01 改：所有仓库的等待任务合在一起按排队先后派，避免排前面的仓库一直占着重任务名额把别的仓库饿死
-            devs = dev_runner_state()
-            watch.update(devs)
-            alljobs = []
-            for repo in [r for r in private_repos() if r not in ov.public()]:   # 临时公开的仓库不派自建编译机
-                alljobs += waiting_jobs(repo)
-            alljobs.sort()
-            heavy_waiting_repos = {r for _, r, _, l in alljobs if is_heavy(l)}
-            started_heavy = False   # 按容量派：一轮最多新开一个重任务，等它吃上内存下一轮再看余量
-            started_any = False     # 按能力接别台 / 公共池的任务：一轮最多新开一个（两台同时接时浪费有上限，计划第 3 条）
-            for _, repo, jid, light in alljobs:
-                with lock:
-                    if jid in running or len(running) >= MAX_TOTAL:
-                        continue
-                    heavy_now = sum(1 for v in running.values() if is_heavy(v))
-                    if is_heavy(light) and heavy_now >= MAX_HEAVY:
-                        continue
-                    if is_heavy(light) and S["mem_per_heavy_gb"] and heavy_now and (started_heavy or not room_for_heavy()):
-                        continue   # 已在跑重任务时才看余量：一个都没跑时总能开一个，不会饿死
-                    # 轻编译机也能接重任务；同仓库还有重任务在排队时先不开轻编译机，免得它把重任务接走
-                    if light is True and repo in heavy_waiting_repos:
-                        continue
-                    if isinstance(light, tuple):
-                        if started_any: continue
-                        started_any = True
-                    if is_heavy(light): started_heavy = True
-                    running[jid] = light
-                threading.Thread(target=worker, args=(repo, jid, light), daemon=True).start()
-            bridge_step(); WIN_QUEUED.clear()
-            warn_pending(alljobs)
-            if PRIMARY:   # 卡住检查、溢出只由主服务器做（secondary 不碰别人的运行）
-                try:
-                    sk.check(QUEUED_RUNS, {i["run"] for i in JOBINFO.values()} | PEER_RUNS)
-                except Exception as e:
-                    log("卡住检查出错", repr(e))
-            try:
-                write_status(alljobs, devs)
-            except Exception as e:
-                log("写排队状态失败", repr(e))
-        except urllib.error.HTTPError as e:
-            log("GitHub 接口错误", e.code, e.reason)
-        except Exception as e:
-            log("出错", repr(e))
-        time.sleep(POLL)
-
-if __name__ == "__main__":
-    if len(sys.argv) != 1: raise SystemExit("巡检请使用 overflow.py --recover-private")
-    main()

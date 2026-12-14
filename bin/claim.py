@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""认领：claim.py <仓库|-> "关键词" --who <持有人> [--eta <北京时间>] [--task <任务>]
+"""本地认领（显式指定临时 OPS 目录）：claim.py - "关键词" --who <持有人> [--eta <北京时间>] [--task <任务>]
 查看：claim.py --list（不含代次凭据）
 续期/释放：claim.py --renew 或 --release <占位文件名> --who <持有人> --task <任务> --generation <认领回执>
 旧式无代次占位只读，人工核实后迁移。退出码 0 成功，1 冲突或证据不足，2 参数错。"""
@@ -37,12 +37,10 @@ def amend(locks, args):
 
 
 def claim(locks, args):
-    repo = args.repo
     words = args.words.lower().split()
-    if (not words or not args.who.strip() or (repo != "-" and
-            (not re.fullmatch(r"[\w][\w-]*/[\w.-]+", repo) or repo.split("/")[-1] in (".", "..")))):
+    if args.repo != "-" or not words or not args.who.strip():
         return 2
-    slug = re.sub(r"[^\w-]+", "-", ("local" if repo == "-" else repo.replace("/", "_")) + "__" + "-".join(words))[:80]
+    slug = re.sub(r"[^\w-]+", "-", "local__" + "-".join(words))[:80]
     task = args.task or slug
     path = locks / (slug + ".txt")
     for other in locks.glob("*.txt"):
@@ -57,23 +55,6 @@ def claim(locks, args):
                 or any(w in (other.name + text).lower() for w in words)):
             print("✖ 可能重复认领：", other.name)
             return 1
-    if repo != "-":
-        import urllib.request
-        token = Path("/root/keys/github-pat.txt").read_text().strip()
-        url = f"https://api.github.com/repos/{repo}/pulls?state=open&per_page=100"
-        page = 1
-        while True:
-            req = urllib.request.Request(f"{url}&page={page}", headers={"Authorization": "Bearer " + token})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                prs = json.load(r)
-            for p in prs:
-                text = " ".join((p["title"], p.get("body") or "", p["head"]["ref"])).lower()
-                if any(w in text for w in words):
-                    print("✖ 可能重复认领：PR", p["number"])
-                    return 1
-            if len(prs) < 100:
-                break
-            page += 1
     generation = secrets.token_hex(16)
     record = dict(task=task, who=args.who, eta=args.eta, at=int(time.time()),
                   generation=hashlib.sha256(generation.encode()).hexdigest())
@@ -95,7 +76,11 @@ def main():
     parser.add_argument("repo", nargs="?")
     parser.add_argument("words", nargs="?")
     args = parser.parse_args()
-    locks = Path(os.environ.get("OPS") or os.environ.get("AIW_OPS", "/root/ops")) / "locks"
+    root = Path(os.environ.get("OPS", ""))
+    if not root.is_absolute() or args.repo not in (None, "-"):
+        print("RunNorm 仅本地：指定独立的 OPS 绝对路径，仓库位置只接受 -", file=sys.stderr)
+        return 1
+    locks = root / "locks"
     if locks.is_symlink():
         return 1
     locks.mkdir(parents=True, exist_ok=True)

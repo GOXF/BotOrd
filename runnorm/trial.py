@@ -14,6 +14,8 @@ from .store import digest, encode, open_store
 from .tasks import Book
 from .today import draft
 
+# Hash of the standalone exercise with its page placeholder, before inserting the identifier.
+W09_PAGE = "71cfd71a783b934652aa2e3e16b1edc7cd3f7ef8e93f569ed4afc33a4b09d5d4"
 TODAY, NOW = "2026-01-03", 1767403800
 
 
@@ -56,11 +58,17 @@ def render():
             rows = view["rows"]
             if (len(rows) != 10 or any(len({r[key] for r in rows}) != 10 for key in ("title", "block", "evidence"))):
                 raise ValueError("need ten distinct tasks, reasons and proofs")
+            # Only the disposable view gets fixed aliases. The real ledger keeps its random IDs.
+            for row in rows:
+                row["id"] = digest(["RunNorm", "W09", row["order"]])[:32]
+                row["legacy"] = row["id"][:20]
             page = _offline(overlay(original(view), today=view), NOW)
     sheet = Path(__file__).with_name("trial.html").read_text(encoding="utf8")
-    key = digest(page.encode())
-    return dict(mode="synthetic", questions=10, page=key), sheet.replace("@@PAGE@@", key).replace(
-        "@@DASHBOARD@@", escape(page, quote=True))
+    sheet = sheet.replace("@@DASHBOARD@@", escape(page, quote=True))
+    key = digest(sheet.encode())
+    if key != W09_PAGE:
+        raise ValueError("独立盲测卷已变化，请先复核新卷，不得混用旧答卷")
+    return dict(mode="synthetic", questions=10, page=key), sheet.replace("@@PAGE@@", key)
 
 
 def grade(result, page):

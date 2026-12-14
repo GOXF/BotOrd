@@ -4,8 +4,6 @@ import json
 import os
 from pathlib import Path
 import tempfile
-import re
-import stat
 import time
 
 
@@ -65,25 +63,12 @@ def save(path, data):
         Path(tmp).unlink(missing_ok=True)
 
 
-# 仅由独立审批方配置，不能从参数、仓库、环境或 PR 正文指定来源。
-TRUST = Path("/etc/ai-workflow/approvals")
-
-
-def trusted(ticket):
-    if os.name != "posix" or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", ticket or ""):
-        raise ValueError("需要受信审批编号")
-    path = TRUST / (ticket + ".json")
-    for node in (*TRUST.parents, TRUST, path):
-        st = node.lstat()
-        kind = stat.S_ISREG if node == path else stat.S_ISDIR
-        if not kind(st.st_mode) or st.st_uid != 0 or st.st_mode & 0o022:
-            raise ValueError("不信任审批来源")
-    return read(path)
-
-
 def permits(ticket, expected, reader=None):
     try:
-        item = (reader or trusted)(ticket)
+        # Never inherit the old host's approvals when a standalone reader is absent.
+        if not callable(reader):
+            return False
+        item = reader(ticket)
         return (isinstance(item, dict) and type(item.get("expires")) is int
                 and item.keys() <= expected.keys() | {"expires", "revoked"}
                 and time.time() < item["expires"] and item.get("revoked", False) is False
@@ -94,17 +79,7 @@ def permits(ticket, expected, reader=None):
 
 
 def github(token_file, method, path, body=None):
-    import urllib.request
-    with open(token_file) as f:
-        token = f.read().strip()
-    req = urllib.request.Request("https://api.github.com" + path, method=method,
-        data=json.dumps(body).encode() if body is not None else None,
-        headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "goxf-ci"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        if method == "POST" and path.endswith("/cancel"):
-            return {"accepted": r.status == 202, "request_id": r.headers.get("X-GitHub-Request-Id")}
-        return json.loads(r.read() or b"null")
+    raise PermissionError("RunNorm 仅本地，不读取凭据或访问 GitHub")
 
 
 def jitconfig(api, owner, repo, name, labels, permitted):

@@ -15,6 +15,10 @@ def age(run, now):
     return now - calendar.timegm(time.strptime(t, "%Y-%m-%dT%H:%M:%SZ")) if t else 0
 
 
+def valid_receipt(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def same(run, rid, state):
     return (type(run.get("id")) is int and type(run.get("run_attempt")) is int
             and run["id"] == rid and run.get("head_sha") == state["sha"]
@@ -33,9 +37,10 @@ class Stuck:
         if any(not re.fullmatch("[1-9][0-9]*", k) or not isinstance(v, dict)
                or not isinstance(v.get("stage"), str) for k, v in data.items()):
             raise ValueError("卡顿账本无法核验")
-        if getattr(self, "state", {}) and not data:
-            raise ValueError("卡顿账本缺失")
-        self.state = {int(k): v for k, v in data.items()}
+        current = {int(k): v for k, v in data.items()}
+        if getattr(self, "state", {}).keys() - current.keys():
+            raise ValueError("卡顿账本缺项，不能重发")
+        self.state = current
 
     def stage(self, state, name):
         state.update(stage=name, at=self.now())
@@ -63,7 +68,7 @@ class Stuck:
         self.state[rid] = state
         self.stage(state, "cancel_intent")
         result = self.api("POST", path + "/cancel")
-        if isinstance(result, dict) and result.get("accepted") is True and result.get("request_id"):
+        if isinstance(result, dict) and result.get("accepted") is True and valid_receipt(result.get("request_id")):
             state["request_id"] = result["request_id"]
             self.stage(state, "accepted")
         else:
@@ -72,9 +77,10 @@ class Stuck:
     def reconcile(self, rid, state, known):
         if state.get("stage") not in ("accepted", "cancel_intent", "rerun_intent"):
             return  # 旧 cancelled 记录无代次或独立凭据，绝不补写。
-        repo = state["repo"]
-        if (not re.fullmatch(r"[\w.-]+", repo) or repo in (".", "..")
-                or state.get("attempt") != 1 or not re.fullmatch("[a-f0-9]{40}", state.get("sha", ""))):
+        repo, sha = state.get("repo"), state.get("sha")
+        if (not isinstance(repo, str) or not re.fullmatch(r"[\w.-]+", repo) or repo in (".", "..")
+                or type(state.get("attempt")) is not int or state["attempt"] != 1
+                or not isinstance(sha, str) or not re.fullmatch("[a-f0-9]{40}", sha)):
             raise ValueError("无法确认取消对象")
         path = f"/repos/{self.owner}/{repo}/actions/runs/{rid}"
         run = self.api("GET", path)
@@ -86,7 +92,9 @@ class Stuck:
         if run.get("conclusion") != "cancelled":
             self.stage(state, "finished")
             return
-        if state["stage"] != "accepted" or rid in known or not 0 <= self.now() - state["at"] < KEEP:
+        at = state.get("at")
+        if (state["stage"] != "accepted" or rid in known or not valid_receipt(state.get("request_id"))
+                or type(at) not in (int, float) or not 0 <= at <= self.now() < at + KEEP):
             return
         # 202 和 cancelled 不能区分同时发生的人工取消；另核本次请求的受信回执。
         proof = dict(action="confirm_cancel", repo=f"{self.owner}/{repo}", run=rid,
@@ -96,13 +104,13 @@ class Stuck:
                 self.alerted.add((rid, "proof"))
                 self.alert(f"{repo} 运行 {rid} 缺本次取消的独立回执，暂停重跑")
             return
-        latest = self.api("GET", path)
-        if (not same(latest, rid, state) or latest.get("status") != "completed"
-                or latest.get("conclusion") != "cancelled"):
-            self.stage(state, "changed")
-            return
         self.stage(state, "rerun_intent")
         if not guardstate.permits(f"cancel-{rid}-{state['attempt']}", proof, self.reader):
+            return
+        latest = self.api("GET", path)
+        if (not same(latest, rid, state) or latest.get("status") != "completed"
+                or latest.get("conclusion") != "cancelled" or not at <= self.now() < at + KEEP):
+            self.stage(state, "changed")
             return
         self.api("POST", path + "/rerun")
         self.stage(state, "rerun")

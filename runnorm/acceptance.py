@@ -4,12 +4,10 @@ import re
 
 from .actions import Action
 from .store import digest, encode
-from .trial import grade
+from .trial import W09_PAGE, grade
 
 # Reproduced by baseline/units.py from the pinned #199 templates, not the rendered examples.
 TEMPLATES = "1b9e92bdf828672b80a1483c83678665c15604b5d9f9e609cdc4b2d9b035ff8e"
-# Original page issued for #201, not its outer HTML checksum or a value supplied by the reviewer.
-W09_PAGE = "b4bf596b5c64703bc67f9151c682e101766f28d22d42bf7cffc9791a999ec475"
 PERIODS = {"ci-state": 120, "task-remind": 300, "infra-page-gen": 3600,
            "expiry-remind": 86400, "expiry-whois": 86400, "reflect-push": 50400}
 DAEMONS = {"infra-page-refresh", "infra-tunnel", "task-watch"}
@@ -72,9 +70,12 @@ def unit_gaps(units, at):
 
 
 def _private(report):
-    for group in ("extensions", "downstream", "backups"):
+    groups = {"extensions", "downstream", "backups"}
+    if any(not isinstance(report[k], dict) or report[k].keys() != groups for k in ("inventory", "results")):
+        raise ValueError("unknown private inventory")
+    for group in groups:
         expected, results = report["inventory"][group], report["results"][group]
-        if (not isinstance(expected, list) or len(set(expected)) != len(expected)
+        if (not isinstance(results, dict) or not isinstance(expected, list) or len(set(expected)) != len(expected)
                 or not all(_hash(key) for key in expected) or set(expected) != set(results)
                 or (not expected and group != "extensions")):
             raise ValueError("incomplete private inventory")
@@ -85,47 +86,82 @@ def _private(report):
                 raise ValueError("unverified restore")
 
 
-def request(plan, revision, report, now):
-    """Issue only a request. Its digest binds the reviewer, plan, version and every item of evidence."""
+def report_gaps(report, revision, now):
+    """Only fixed field labels leave the restricted environment. Not a reviewer or scope check."""
+    if not isinstance(report, dict):
+        raise ValueError("missing report")
+    gaps = {}
+    at, reviewer = report.get("at"), report.get("reviewer")
+    if (report.get("mode") != "observed" or report.get("complete") is not True
+            or not _hash(report.get("scope")) or type(at) is not int or not 0 < at <= now
+            or not isinstance(reviewer, str) or not reviewer or reviewer != reviewer.strip()):
+        gaps["observation"] = True
+    if (not isinstance(revision, str) or not revision or revision != revision.strip()
+            or report.get("revision") != revision):
+        gaps["revision"] = True
+
+    checks = report.get("checks")
+    checks = checks if isinstance(checks, dict) else {}
+    missing = {"unexpected"} if checks.keys() - CHECKS else set()
+    seen = {}
+    for key in CHECKS:
+        item = checks.get(key)
+        if not isinstance(item, dict) or item.get("passed") is not True or not _hash(item.get("proof")):
+            missing.add(key)
+            continue
+        previous = seen.setdefault(item["proof"], key)
+        if previous != key:
+            missing.update((previous, key))
+    if missing:
+        gaps["checks"] = sorted(missing)
+
     try:
-        scope = digest(asdict(plan))
-        at = report["at"]
-        reviewer = report["reviewer"]
-        if (report["mode"] != "observed" or report["scope"] != scope or report["revision"] != revision
-                or type(at) is not int or not 0 < at <= now or report["complete"] is not True
-                or not isinstance(reviewer, str) or not reviewer or reviewer != reviewer.strip()
-                or reviewer in (plan.owner, plan.original, plan.replacement)):
-            raise ValueError("wrong scope, version or reviewer")
-        checks = report["checks"]
-        if set(checks) != CHECKS or any(c["passed"] is not True or not _hash(c["proof"]) for c in checks.values()):
-            raise ValueError("missing platform, adapter or joint verification")
         trial = report["trial"]
         if (trial["independent"] is not True or trial["page"] != W09_PAGE
                 or not grade(trial["result"], W09_PAGE)["threshold"]):
-            raise ValueError("independent W09 result missing")
-        if unit_gaps(report["units"], at):
-            raise ValueError("unverified W22 units")
+            gaps["trial"] = True
+    except (ValueError, LookupError, TypeError):
+        gaps["trial"] = True
+    units = unit_gaps(report.get("units"), at)
+    if units:
+        gaps["units"] = units
+    try:
         _private(report)
-        return Action(plan.project, "acceptance", plan.kind, digest(report),
-                      encode(dict(scope=scope, revision=revision, reviewer=reviewer)))
-    except (LookupError, TypeError, AttributeError):
-        raise ValueError("incomplete W22 evidence") from None
+    except (ValueError, LookupError, TypeError):
+        gaps["private"] = True
+    return gaps
+
+
+def request(plan, revision, report, now):
+    """Only a request. Verify actual scope and independence in addition to the offline diagnostics."""
+    scope = digest(asdict(plan))
+    if report_gaps(report, revision, now):
+        raise ValueError("incomplete W22 evidence")
+    reviewer = report["reviewer"]
+    if report["scope"] != scope or reviewer in (plan.owner, plan.original, plan.replacement):
+        raise ValueError("wrong scope or reviewer")
+    return Action(plan.project, "acceptance", plan.kind, digest(report),
+                  encode(dict(scope=scope, revision=revision, reviewer=reviewer)))
 
 
 if __name__ == "__main__":
     import json
     import sys
+    import time
     from .actions import guardstate
 
     try:
-        if len(sys.argv) != 1:
+        full = len(sys.argv) == 3 and sys.argv[1] == "--report"
+        if not full and len(sys.argv) != 1:
             raise ValueError
         report = json.load(sys.stdin.buffer, object_pairs_hook=guardstate.unique)
         if not isinstance(report, dict) or not isinstance(report.get("units"), dict):
             raise ValueError
-        gaps = unit_gaps(report["units"], report.get("at"))
+        gaps = (report_gaps(report, sys.argv[2], int(time.time())) if full
+                else unit_gaps(report["units"], report.get("at")))
     except (ValueError, OSError, RecursionError):
         print("需要一份包含 units 的 W22 JSON，字段不可重复", file=sys.stderr)
         sys.exit(2)
-    print(encode(dict(mode="unit-diagnostics", approved=False, gaps=gaps)))
+    mode = "report-diagnostics" if full else "unit-diagnostics"
+    print(encode(dict(mode=mode, approved=False, gaps=gaps)))
     sys.exit(int(bool(gaps)))

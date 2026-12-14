@@ -1,6 +1,5 @@
 """W02：不再创建公开窗口；只核验并收回历史 state.json 中的公开仓库。"""
 import os
-import sys
 import re
 import time
 
@@ -49,7 +48,8 @@ class Overflow:
     def restore(self, repo, record, ledger):
         if (not re.fullmatch(r"[\w.-]+", repo, re.ASCII) or repo in (".", "..")
                 or not isinstance(record, dict) or type(record.get("since")) not in (float, int)
-                or not 0 <= record["since"] <= self.now() or not isinstance(record.get("runs"), list)):
+                or not 0 <= record["since"] <= self.now() or not isinstance(record.get("runs"), list)
+                or any(type(run) is not int or run < 1 for run in record["runs"])):
             raise ValueError("无效恢复记录")
         full = f"{self.owner}/{repo}"
         path = "/repos/" + full
@@ -67,16 +67,14 @@ class Overflow:
             raise ValueError("仓库 ID 无效")
         rid, private = inspect(record.get("repo_id"))
         if not private:
-            if "repo_id" not in record:
-                record["repo_id"] = rid
-                guardstate.save(self.file, ledger)  # 旧记录补入只读核到的仓库 ID 后才能修改
-            # 只重试可见性已复核仍为公开的历史项，先记意图；超出预算只读回和告警。
-            retries = record.get("restore_attempts", 0)
-            last = record.get("restore_at", 0)
-            if (type(retries) is not int or not 0 <= retries < 3 or type(last) not in (int, float)
-                    or (retries and not self.now() - last >= 60)):
-                return False
-            record.update(restore_attempts=retries + 1, restore_at=self.now())
+            # 旧记录没有任何重试字段。部分丢失不是首次恢复，不能重置次数或跳过冷却。
+            retries = 0
+            if "restore_attempts" in record or "restore_at" in record:
+                retries, last = record.get("restore_attempts"), record.get("restore_at")
+                if ("repo_id" not in record or type(retries) is not int or not 1 <= retries < 3
+                        or type(last) not in (int, float) or not record["since"] <= last <= self.now() - 60):
+                    return False
+            record.update(repo_id=rid, restore_attempts=retries + 1, restore_at=self.now())
             guardstate.save(self.file, ledger)
             try:
                 self.api("PATCH", path, {"visibility": "private"})
@@ -86,14 +84,19 @@ class Overflow:
         return private
 
     def tick(self):
-        if not os.path.exists(os.path.dirname(self.file)):
-            return not self.state
+        if not os.path.isfile(self.file):
+            self.alert("缺少历史账本，不能确认私有")
+            return False
         with guardstate.locked(self.file):
             data = self.load()
-            state = data.get("state", {})
-            if self.state and "state" not in data:
-                raise ValueError("恢复记录丢失，需人工核验")
-            self.state = state
+            if "state" not in data:
+                self.alert("历史账本消失，需人工核验")
+                return False
+            state = data["state"]
+            # 并发巡检或缺项都不等于亲自核实私有；缺项不补写，也不妨碍其他项恢复。
+            if self.state.keys() - state.keys():
+                self.alert("缺少已知恢复记录，保留待核")
+            self.state.update(state)
             for repo, entry in list(state.items()):
                 try:
                     verified = self.restore(repo, entry, data)
@@ -105,6 +108,7 @@ class Overflow:
                 del state[repo]
                 data.setdefault("cool", {})[repo] = self.now()
                 guardstate.save(self.file, data)
+                del self.state[repo]
                 self.alert(f"{repo} 已读回确认私有")
         return not self.state
 
@@ -118,11 +122,4 @@ def recover(api, alert, workdir, owner="GOXF"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--recover-private"]:
-        raise SystemExit("仅支持 --recover-private")
-    import settings
-    cfg = settings.load()
-    if cfg["role"] != "primary":
-        raise SystemExit("仅主调度可恢复")
-    request = lambda *args: guardstate.github(cfg["token_file"], *args)
-    raise SystemExit(0 if recover(request, print, "/data/ci/overflow") else 1)
+    raise SystemExit("RunNorm 仅本地，不执行真实恢复")
