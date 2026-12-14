@@ -113,6 +113,15 @@ class Desk:
         self.db.execute("UPDATE local_page SET revision=revision+1,saved=?,layout=?", (stamp, encode(layout)))
         return stamp
 
+    def _updated(self, item, added):
+        clock = item.get("event_time")
+        if isinstance(clock, dict) and clock.get("rev") == item["rev"] and type(clock.get("at")) is int:
+            try:
+                return self._stamp(clock["at"]).replace("T", " ")
+            except OverflowError:
+                pass
+        return added if item["rev"] == 1 else ""
+
     def read(self, now=None):
         now = now or datetime.now(BJ)
         with reading(self.db):
@@ -125,6 +134,7 @@ class Desk:
                 task = tasks[key]
                 a = task["attrs"]
                 plans[key] = {k: a.get(k, v) for k, v in PLAN_DEFAULTS.items()}
+                plans[key]["updated"] = self._updated(task, added)
                 plans[key]["depends"] = [keys[tid] for tid in plans[key]["depends"]]
                 cards.append(dict(id=key, text=task["title"], full=task["title"], proj=a.get("project_label") or PROJECT,
                                   q=q, qa=q, auto="other", due=task["original_due"], added=added))
@@ -167,10 +177,7 @@ class Desk:
                     if value != old:
                         change = (old or "未设")+" → "+(value or "未设") if previous else value
                         changes.append(label+"："+change)
-                at = "" if previous else card["added"]
-                clock = item.get("event_time", {})
-                if clock.get("rev") == item["rev"]:
-                    at = self._stamp(clock["at"]).replace("T", " ")
+                at = self._updated(item, card["added"])
                 finished = item["state"]["phase"] == "done"
                 if finished != done:
                     changes.append("标完成" if finished else "取消完成")

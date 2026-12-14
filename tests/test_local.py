@@ -85,6 +85,9 @@ def ledger(path):
         assert len(rows) == 2 and desk.read()["state"] == controls
         trace = desk.history({"id": first}, 7)
         assert trace["rows"][0]["changes"] == ["取消完成"] and trace["rows"][0]["at"] == "2026-12-14 11:37"
+        plans = desk.read()["plans"]
+        assert plans[first]["updated"] == trace["rows"][0]["at"]
+        assert plans[second]["updated"] == "2026-12-14 09:30"
         assert trace["rows"][1:] == done["rows"] and "另一件事" not in encode(trace)
         assert "准备会议 → 确认时间" in encode(trace) and "2026-12-16 → 未设" in encode(trace)
         # Losing just the tail of a valid chain must not silently present a partial history.
@@ -154,7 +157,9 @@ def surface(path):
     assert loaded["tasks"][0]["text"] == task["text"] and loaded["revision"] == 1
     state = loaded["state"]
     state["due"][key] = "2026-12-18"
-    assert request("__tasks/state", state, rev=1)[0] == 200
+    code, body = request("__tasks/state", state, rev=1)
+    result = json.loads(body)
+    assert code == 200 and result["updated"] == {key: result["saved"][:16]}
     assert request("__tasks/state", state, rev=1)[0] == 409
     assert request("__tasks/state", {}, rev=2)[0] == 400
     assert request("__exit", state, rev=2)[0] == 400
@@ -316,6 +321,10 @@ def planning(path):
         assert "等资料 → 等复核" in encode(history[0]) and "已确认 2026-12-17 → 未设" in encode(history)
         assert not desk.read()["state"]["remind"] and desk.read()["plans"][a]["depends"] == [b]
         assert all(t["project"] == PROJECT for t in desk.book.all(PROJECT))
+        # A legacy writer can carry forward the previous revision's clock.
+        desk.book.ingest(PROJECT, "legacy", "local:"+a, "旧版改名", legacy=a)
+        assert not desk.read()["plans"][a]["updated"]
+        assert not desk.history({"id": a}, 12)["rows"][0]["at"]
 
 
 def schedules(path):

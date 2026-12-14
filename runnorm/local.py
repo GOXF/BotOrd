@@ -140,6 +140,8 @@ class Handler(BaseHTTPRequestHandler):
                             result["schedules"] = snapshot["schedules"]
                             if route == "__tasks/reminder":
                                 result["remind"] = snapshot["state"]["remind"].get(data["id"], [])
+                            else:
+                                result["updated"] = {k: p["updated"] for k, p in snapshot["plans"].items()}
         except (Stale, notifications.Conflict):
             return self.reply(409, {"ok": False, "msg": "其他窗口已保存，请先复制改动，再刷新核对。"})
         except InvalidPlan as error:

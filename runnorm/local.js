@@ -25,6 +25,9 @@ const RN = (() => {
         }
         if (reply.revision != null) data.revision = reply.revision;
         if (reply.saved) data.saved = reply.saved;
+        if (reply.updated) for (const [id, at] of Object.entries(reply.updated)) {
+          if (data.plans[id]) data.plans[id].updated = at;
+        }
         return reply;
       } catch (error) {
         const msg = (path==='__tasks/history'?'未能读取任务记录：':'未保存：') +
@@ -95,7 +98,7 @@ const RN = (() => {
       if (flags.length) {
         risks++;
         localRow(riskList,task,title,[task.proj,plan.owner||'待认领',...flags,plan.next,
-          '本机最近保存 '+(data.saved || '未知')].filter(Boolean).join(' · '));
+          '任务更新 '+(plan.updated || '未知')].filter(Boolean).join(' · '));
       }
       if (due && Date.parse(due)-Date.parse(date)<=30*86400000) {
         localRow(expiry,task,title,task.proj+' · '+(due < date?'已逾期':due===date?'今天截止':'截止')+' '+due);

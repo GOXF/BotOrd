@@ -22,7 +22,7 @@ with TemporaryDirectory() as tmp, closing(open_store(Path(tmp)/'clock.db')) as d
     desk.set_plan(dict(id=key, action='confirm', plan='2026-12-14', fields=dict(minutes=30)), 2, now)
     desk.add(dict(text='今天截止项', group='', q=1, due='2026-12-15'), 3, now)
     notes = Personal(desk)
-    notes.save('reflect', dict(date='2026-12-14',slot='09:00',a='昨日记录'), 4, now)
+    notes.save('reflect', dict(date='2026-12-14',slot='09:00',a='昨日记录'), 4, times[1])
     states = [desk.read(t) for t in times]
     drafts = [desk.preview({}, 5, t) for t in times]
     html = page().replace(SNAPSHOT, SNAPSHOT.replace('</script>',encode(states[0])+'</script>'))
@@ -103,6 +103,7 @@ with TemporaryDirectory() as tmp, closing(open_store(Path(tmp)/'clock.db')) as d
       const answer = selected===(editing?'2026-12-14':'2026-12-15') && await note.inputValue()===(editing?'午夜前未提交的回答':'')
       const review = await page.locator('#review-day').inputValue()==='2026-12-15'
       const risk = (await rows.first().textContent()).includes('昨日确认项')
+      assert.match(await page.locator('#local-risks').textContent(),/任务更新 2026-12-14 23:56/)
       assert.equal(await pending.inputValue(),'还没提交')
       assert.equal(await row.getAttribute('data-dirty'),'true')
       assert.equal(reads,3)
