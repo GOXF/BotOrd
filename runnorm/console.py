@@ -115,6 +115,28 @@ def _receipt_rows(rules, project, expected):
     return rows
 
 
+PULSE_META = '<meta name="theme-color" content="#0c1011">'
+PULSE_STYLE = """<style id="rn-style">
+header #rn-demo{flex:none;color:var(--mute);background:none;padding:0;font-size:13px}
+#ag-sum{word-break:normal}
+.rn-fold{margin:16px 0;min-width:0;overflow-wrap:anywhere}
+.rn-fold>summary{width:fit-content}
+.rn-fold summary,.rn-fold a,.rn-fold #rn-today summary{color:var(--accent);cursor:pointer}
+.rn-fold summary:hover{text-decoration:underline}
+.rn-fold .rn,.rn-fold #rn-notices{padding:14px 0;min-width:0;color:var(--ink)}
+.rn-fold .rn-scroll{overflow:auto}.rn-fold table{white-space:nowrap;text-align:left;border-collapse:collapse}
+.rn-fold td,.rn-fold th{padding:8px 12px;border-bottom:1px solid var(--line)}
+.rn-fold p,.rn-fold #rn-today .rn-key,.rn-fold #rn-today dt,.rn-fold #rn-notices .nr small{color:var(--mute)}
+.rn-fold #rn-today li{border-top-color:var(--line)}.rn-fold #rn-today li.flag{border-left-color:var(--amber)}
+.rn-fold .warn{color:var(--red)}.rn-fold .ok{color:var(--green)}
+.rn-fold :is(input,select,button){font:inherit;min-height:34px;max-width:100%;padding:5px 9px;
+background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--rad)}
+.rn-fold button{cursor:pointer}.rn-fold #rn-notices{--line:var(--hair);--ink:var(--fg);--accent:var(--blue)}
+.rn-fold #rn-notices .nb,.rn-fold #rn-notices .nr li{background:var(--card)}
+.rn-fold #rn-notices button[type=submit]{color:var(--accink)}
+@media(max-width:900px){nav .dd:hover .menu,nav .dd.open .menu{display:contents}}
+</style>"""
+
 STYLE = """<style id="rn-style">
 .rn{margin:14px 0 20px;padding:16px 18px;border:1px solid #ccd8d5;border-radius:14px;background:#fff;
 color:#1c3230;font-size:14px;line-height:1.55;min-width:0}.rn h3{margin:0 0 4px;font-size:18px;color:#124b40}
@@ -157,11 +179,19 @@ def insert(html, anchor, addition):
 
 
 def overlay(html, *, sync=None, today=None, shadow=None, runs=None, health=None, reflection=None, notices=None):
+    pulse = PULSE_META in html.partition("</head>")[0]
+
+    def place(anchor, label, content, after=None):
+        if pulse:
+            anchor = after or anchor
+            content = f'<details class="rn-fold"><summary>{label}</summary>{content}</details>'
+        return insert(html, anchor, content)
+
     if reflection is not None:
         if today is None:
             raise ValueError("project review requires today's authorized tasks")
         from .reflection import panel as review_panel
-        html = insert(html, '<div class="ag-p" id="t1">', review_panel(reflection, today))
+        html = place('<div class="ag-p" id="t1">', "项目复盘", review_panel(reflection, today), '<div id="ran"></div>')
         html = insert(html, '<div class="ag-p" id="ag-reflect" hidden>',
                       '<p class="meta">个人自问 · 独立保存，不自动进入项目复盘。</p>')
     live = any(value is not None for value in (today, shadow, runs, health))
@@ -171,22 +201,25 @@ def overlay(html, *, sync=None, today=None, shadow=None, runs=None, health=None,
         raise ValueError("already enhanced")
     # Pinned #199: a synthesized hover must not move the link between touch and click.
     narrow = ".ddb{display:none}.dd .menu{display:contents}"
-    if narrow in html.partition("</head>")[0]:
+    if not pulse and narrow in html.partition("</head>")[0]:
         html = html.replace(narrow, ".ddb{display:none}.dd .menu,.dd:hover .menu,.dd.open .menu{display:contents}", 1)
     if notices is not None:
         from .notifications import panel as notification_panel
-        html = insert(html, "<h2>推送明细</h2>", notification_panel(notices))
+        html = place("<h2>推送明细</h2>", "通知订阅", notification_panel(notices),
+                     '<p class="meta">每件自动在跑的事在哪台、多久一次、手机收到什么。</p>')
     if sync is not None:
-        html = insert(html, '<div class="wpane" data-p="rules">', receipt_panel(sync))
+        html = place('<div class="wpane" data-p="rules">', "规则同步回执", receipt_panel(sync))
+    live_tab = '<div class="wpane" data-p="live">'
+    queue = '<div id="cilive" class="meta">读取中…</div>'
     if health is not None:
         from .health import panel as health_panel
-        html = insert(html, '<div class="wpane" data-p="live">', health_panel(health))
+        html = place(live_tab, "独立巡检", health_panel(health), queue)
     if runs is not None:
         from .execution import panel as runs_panel
-        html = insert(html, '<div class="wpane" data-p="live">', runs_panel(runs))
+        html = place(live_tab, "执行与回收", runs_panel(runs), queue)
     if shadow is not None:
         from .scheduling import panel as schedule_panel
-        html = insert(html, '<div class="wpane" data-p="live">', schedule_panel(shadow))
+        html = place(live_tab, "调度对照", schedule_panel(shadow), queue)
     if live:
         if html.count(LIVE) != 1 or html.count(LOAD) != 1:
             raise ValueError("missing #199 live renderer or reader")
@@ -196,7 +229,7 @@ def overlay(html, *, sync=None, today=None, shadow=None, runs=None, health=None,
         if html.count(PUSH) != 1 or html.count("!s.ok?'没在跑'") != 1:
             raise ValueError("missing #199 schedule status")
         html = html.replace(PUSH, PUSH_STATE, 1).replace("!s.ok?'没在跑'", "s.ok==null?'状态未知':!s.ok?'没在跑'", 1)
-        html = insert(html, '<div class="ag-p" id="t1">', panel(today))
+        html = place('<div class="ag-p" id="t1">', "今日计划", panel(today), '<p class="ag-empty" id="ag-man"></p>')
         task_api = "return{render:render}})();"
         drawer = "requestAnimationFrame(function(){w.classList.add('open');document.getElementById('tkdm')"
         if html.count(task_api) != 1 or html.count(drawer) != 2:
@@ -206,7 +239,7 @@ def overlay(html, *, sync=None, today=None, shadow=None, runs=None, health=None,
         html = html.replace(task_api, """return{render:render,open:function(id){if(byId[id])detail(byId[id])}}})();
 document.querySelectorAll('[data-rn-open]').forEach(a=>a.addEventListener('click',function(){
  setTimeout(()=>TG.open(a.dataset.rnOpen),0)}));""", 1)
-    return insert(html, '<meta charset="utf-8">', STYLE)
+    return insert(html, '<meta charset="utf-8">', PULSE_STYLE if pulse else STYLE)
 
 
 PUSH = """st.className='ag-st'+(P.ok?(P.wx&&ok===bg.length?'':' warn'):' bad');

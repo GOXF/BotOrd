@@ -17,7 +17,7 @@ cargo build --release --offline --locked --target-dir target -p runnorm-core
 python -B -X utf8 -m runnorm preview "$env:TEMP\RunNorm-review.html"
 ```
 
-打开输出路径查看日程、任务、AI 工作流和复盘。只接受仓库外的新 HTML，不读运行配置或真实数据，不覆盖旧文件。预览使用原 `render.py`、`gen.py` 的 `build / tasks / board` 和五份固定公开输入；仅在临时目录生成，绝不调用发布入口。没有本机定时单元时也能生成，缺采集时状态未知。页面禁用外链、网络和持久保存；刷新即清除改动。原工作台的登录、写入和服务不受影响。
+打开输出路径查看日程、任务、AI 工作流和复盘。只接受仓库外的新 HTML，不读运行配置或真实数据，不覆盖旧文件。预览用原 `render.py`、`gen.py` 的 `build / tasks / board`、五份固定公开输入和本机版同一套 #199 主题文件。原时间轴在前，今日计划、项目复盘和订阅在原入口按需展开。仅在临时目录生成，不调用发布入口。缺采集时状态未知。页面禁用外链、网络和持久保存；刷新即清除改动。原工作台的登录、写入和服务不受影响。
 
 ## W01–W03 #174–#176 · 离线对照、保护和来源
 

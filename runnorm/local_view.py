@@ -1,31 +1,16 @@
 """Bind #199's original page to the local desk without adding a second dashboard."""
 from pathlib import Path
 import re
-import runpy
 
 from .console import receipt_panel
 from .notifications import panel as subscriptions
-from .preview import original
-from .store import digest
+from .preview import ROOT, original, pulse
 
-ROOT = Path(__file__).resolve().parents[1]
-THEME = {
-    "theme.py": "2ab712acc08d69c3a41e6813517f48cb7fcb9e2ee6dc0773df6ad0ba5b370ad4",
-    "fonts/inter.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
-    "fonts/space.woff2": "7d707172ce856c4ce5413ba9adb35483106a2f1ad9b4fdd285f3b1540cb4f7e4",
-}
 SNAPSHOT = '<script id="local-data" type="application/json"></script>'
 
 
 def page():
-    base = ROOT / "compat/pulse"
-    for name, expected in THEME.items():
-        path = base / name
-        if path.resolve() != path or digest(path.read_bytes()) != expected:
-            raise ValueError("changed #199 theme input")
-    theme = runpy.run_path(str(base / "theme.py"))["theme"]
-    theme.__globals__["INLINE"] = True
-    html = theme(original(local=True))
+    html = pulse(original(local=True), local=True)
 
     def swap(old, new, count=1):
         nonlocal html
@@ -37,8 +22,6 @@ def page():
         i = html.index(start)
         swap(html[i:html.index(stop, i+len(start))], new)
 
-    swap("<title>GOXF 机器全貌</title>", "<title>RunNorm · 有序｜本机版</title>")
-    swap('class="word">GOXF</span><small>机器全貌 · ops.@@DOMAIN@@', 'class="word">RunNorm</span><small>有序 · 本机版')
     swap("从服务器重新生成整页", "重新读取本机任务")
     swap('<a class="rf lo" href="/__logout" title="退出登录">退出</a>',
          '<button class="rf lo" id="local-exit" type="button">退出</button>')

@@ -20,6 +20,30 @@ from inventory import CONSOLE, snapshot
 INPUTS = ("console/src/gen.py", "console/src/template.html", "console/render.py",
           "console/vars.example.json", "console/src/wfgen.py")
 PIN = "e85cba78212fe88495c5f88bc2c65a545a6ab0983ba9fdee9aa81fa80743e104"
+THEME = {
+    "theme.py": "2ab712acc08d69c3a41e6813517f48cb7fcb9e2ee6dc0773df6ad0ba5b370ad4",
+    "fonts/inter.woff2": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
+    "fonts/space.woff2": "7d707172ce856c4ce5413ba9adb35483106a2f1ad9b4fdd285f3b1540cb4f7e4",
+}
+
+
+def pulse(html, *, local=False):
+    """Apply the pinned #199 theme before adding any RunNorm controls."""
+    base = ROOT / "compat/pulse"
+    for name, expected in THEME.items():
+        path = base / name
+        if path.resolve() != path or digest(path.read_bytes()) != expected:
+            raise ValueError("changed #199 theme input")
+    theme = runpy.run_path(str(base / "theme.py"))["theme"]
+    theme.__globals__["INLINE"] = True
+    html = theme(html)
+    title = "<title>GOXF 机器全貌</title>"
+    brand = 'class="word">GOXF</span><small>机器全貌 · ops.@@DOMAIN@@'
+    if html.count(title) != 1 or html.count(brand) != 1 or html.count("data:font/woff2;base64,") != 2:
+        raise ValueError("unexpected #199 theme output")
+    edition = "本机版" if local else "离线预览"
+    return html.replace(title, f"<title>RunNorm · 有序｜{edition}</title>").replace(
+        brand, f'class="word">RunNorm</span><small>有序 · {edition}')
 
 
 def original(today=None, *, local=False):
@@ -147,7 +171,7 @@ def _snapshot(db):
     view = draft(book, rem, {PROJECT}, DAY, 60, facts, now)
     reader = Actions(db, lambda _: None, lambda a, p, k: (a, p) == (ACTOR, PROJECT)
                      and k in ("read", "manage_notifications"), lambda: now)
-    html = overlay(original(view), today=view, reflection=review, runs=runs.view(PROJECT), shadow=shadow,
+    html = overlay(pulse(original(view)), today=view, reflection=review, runs=runs.view(PROJECT), shadow=shadow,
                    health=[health], sync=_receipts(db, PROJECT, tid, now), notices=subscriptions(reader, PROJECT, ACTOR))
     return _offline(html, now)
 
@@ -190,6 +214,8 @@ def _receipts(db, project, task, now):
 
 
 def _offline(html, now):
+    from .console import PULSE_META
+
     # Only the disposable export gets synthetic browser ports. The host keeps #199 login and routes.
     if html.count("fetch(") != 8 or html.count('<meta charset="utf-8">') != 1:
         raise ValueError("unrecognized #199 browser ports")
@@ -210,5 +236,10 @@ function rnLocal(url,options){
 document.addEventListener('click',function(e){
  const a=e.target.closest('a[href]');if(a&&!a.getAttribute('href').startsWith('#'))e.preventDefault()},true);
 </script>"""
+    if PULSE_META in html:
+        head = head.replace("img-src data:", "img-src data:; font-src data:")
+        note = '<span id="rn-demo" title="本地候选 · 未发布测试版本 · 合成快照，不派工、不发送">预览 · 不保存</span>'
+        return html.replace('<meta charset="utf-8">', head, 1).replace("</header>", note+"</header>", 1)
+    # The separately versioned W09 exercise must remain byte-for-byte reproducible.
     note = '<div id="rn-demo">本地候选 · 未发布测试版本 · 合成快照 2026-01-03 09:30 北京 · 离线预览，不保存、不派工、不发送</div>'
     return html.replace('<meta charset="utf-8">', head, 1).replace("</header>", "</header>"+note, 1)

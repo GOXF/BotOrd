@@ -9,14 +9,23 @@ const url = pathToFileURL(process.argv[2]).href
   const browser = await chromium.launch({executablePath:process.env.RUNNORM_CHROMIUM, headless:true,
     args:['--disable-background-networking','--disable-sync','--disable-extensions']})
   try {
-    for (const width of [1366,390]) {
-      const ctx = await browser.newContext({viewport:{width,height:850}, locale:'zh-CN', offline:true, serviceWorkers:'block'})
+    for (const width of [1366,900,390]) {
+      const ctx = await browser.newContext({viewport:{width,height:850}, hasTouch:width<=900, locale:'zh-CN', offline:true, serviceWorkers:'block'})
       const errors = [], extra = []
       await ctx.route('**/*', r => r.request().url() === url ? r.continue() : r.abort())
       const page = await ctx.newPage()
       page.on('pageerror', e => errors.push(e.name))
       page.on('request', r => { if (r.url() !== url) extra.push(r.method()) })
-      await page.goto(url + '#workflow')
+      await page.goto(url + '#home')
+      assert.equal(await page.locator('body').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(12, 16, 17)')
+      assert.ok(await page.locator('#t1 > #ag:first-child .ar').count()>0)
+      assert.equal(await page.locator('#t1 .rn-fold[open]').count(),0)
+      if (width<=900) {
+        // A synthesized hover used to move the menu between touch-down and click.
+        await page.locator('nav a[href="#flow"]').tap()
+        await page.locator('#flow.on').waitFor({timeout:5000})
+        await page.locator('nav a[href="#workflow"]').tap()
+      } else await page.goto(url + '#workflow')
       await page.locator('#cilive').waitFor({state:'visible',timeout:5000})
       const results = await page.evaluate(async () => {
         const live = document.querySelector('#workflow .wtab[data-p="live"]')

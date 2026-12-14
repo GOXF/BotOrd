@@ -239,6 +239,7 @@ def recover(tmp):
 
     approved = {p: (ROOT / p).read_bytes() for p in PUBLIC}
     refused(packages, dict(approved, **{"auth.json": b"not for export"}), "0"*40)
+    refused(packages, {**approved, "compat/pulse/theme.py": b"changed"}, "0"*40)
     output = packages(approved, "0"*40)
     for key in ("compatibility.zip", "recovery.zip"):
         blob = output[key]
@@ -286,6 +287,7 @@ db.close()"""
         html = preview.read_text(encoding="utf8")
         assert "未接入规则账本 · 实际版本未知" in html and "已采纳 · 查看待办" in html
         assert 'id="rn-today"' in html and "connect-src 'none'" in html and "fetch(" not in html
+        assert 'name="theme-color" content="#0c1011"' in html and html.count("data:font/woff2;base64,") == 2
         assert 'id="rn-notices"' in html and "/__tasks/notifications" not in html
         trial = tmp / (key+".trial.html")
         result = subprocess.run([sys.executable, "-B", "-X", "utf8", "-m", "runnorm", "trial", str(trial)],

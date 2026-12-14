@@ -31,6 +31,17 @@ def offline(tmp):
     html = page.read_text(encoding="utf8")
     assert "RunNorm · 有序" in html and "未发布测试版本" in html
     assert b'<meta charset="utf-8">' in page.read_bytes()[:1024]
+    from runnorm.local_view import page as local_page
+    local = local_page()
+    # The preview must use the same #199 stylesheet, fonts, navigation and timeline as the desk.
+    assert re.search(r"<style>.*?</style>", local, re.S).group() in html
+    assert re.search(r"<nav>.*?</nav>", local, re.S).group() in html
+    assert "font-src data:" in html and html.count("data:font/woff2;base64,") == 2
+    assert '@@DOMAIN@@' not in html and 'id="rn-demo"' in html.partition("</header>")[0]
+    assert '<div class="ag-p" id="t1"><div class="ag" id="ag">' in html
+    assert html.index('id="ag-man"') < html.index('id="rn-today"') < html.index('id="t2"')
+    assert html.index('id="ran"') < html.index('id="rn-reflection"') < html.index('id="ag-expiry"')
+    assert '<details class="rn-fold"><summary>今日计划</summary>' in html
     for key in ("rn-today", "rn-reflection", "rn-sync", "rn-shadow", "rn-runs", "rn-health", "rn-notices"):
         assert html.count(f'id="{key}"') == 1
     assert "connect-src 'none'" in html and "fetch(" not in html and "localStorage" not in html
