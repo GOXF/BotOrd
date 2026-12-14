@@ -245,6 +245,12 @@ def exercise_page(request, key):
     snap = fetch(notice)
     assert snap["settings"] == dict(prefs, revision=1) and not snap["history"]
     assert fetch("__tasks/state")["revision"] == 11
+    fetch("__tasks/reflect", dict(mark, marker="纠正"), 11)
+    extra, = fetch("__tasks/review", stamp, 12)["view"]["rows"]
+    assert extra["adopted"] == row["adopted"] and extra["new_reasons"]
+    assert extra["suggestion"] == adopt["suggestion"] and len(extra["facts"]) == 2
+    fetch("__tasks/reflect", adopt, 12)
+    assert len(fetch("__tasks/state")["tasks"]) == 2
 
 
 def planning(path):

@@ -12,7 +12,7 @@ from runnorm.console import overlay
 from runnorm.preview import original
 from runnorm.reminders import Reminders
 from runnorm.tasks import Book
-from runnorm.store import open_store
+from runnorm.store import digest, open_store
 from runnorm.today import draft
 from test_tasks_v2 import refused
 
@@ -35,6 +35,51 @@ def exercise(tmp):
     path = tmp / "project.db"
     with closing(open_store(path)) as db:
         review(path, db)
+    with closing(open_store(tmp / "follow.db")) as db:
+        follow_up(db)
+
+
+def follow_up(db):
+    book = Book(db)
+    rem = Reminders(book)
+    start, _ = window(DAY, ZONE)
+    task = book.ingest("p", "new", "src:one", "原任务")["id"]
+    allowed = {"read", "adopt", "summary", "excerpt", "zone:"+ZONE, "zone:UTC"}
+    service = Reflection(book, lambda a, p, use, k: (a, p, use) == ("me", "p", "review") and k in allowed)
+    args = ("me", "p", DAY, ZONE)
+
+    def mark(event, kind, label):
+        service.capture("me", "p", "review", kind, event, lambda: dict(
+            project="p", task=task, at=start+36000, kind=kind, text=label+"：复核", evidence=event))
+
+    mark("1", "summary", "遗漏")
+    first, = service.day(*args)["rows"]
+    old = first["suggestion"]
+    assert old == digest(["p", task, DAY, ZONE, ["omission"]])
+    adopted = service.adopt(*args, old, confirmed=True)
+    book.ingest("p", "rename", "src:one", "改名后")
+    mark("2", "excerpt", "纠正")
+    mark("3", "excerpt", "延期")
+    book.rebuild("p")
+    current = service.day(*args)
+    row, = current["rows"]
+    assert row["adopted"] == adopted["id"] and row["suggestion"] == old and row["new_reasons"]
+    assert set(row["facts"]) == {"已纠正", "已延期", "有明确遗漏"}
+    assert service.adopt(*args, old, confirmed=True) == adopted and len(book.all("p")) == 2
+    other = digest(["p", task, DAY, ZONE, ["correction", "omission", "deferred"]])
+    refused(service.adopt, *args, other, confirmed=True)
+    assert not book.resolve("p", "review:"+other)
+    today = draft(book, rem, {"p"}, DAY, 60, {}, start)
+    html = overlay(original(today), today=today, reflection=current)
+    assert "查看原待办" in html and "新增标记未采纳" in html
+    utc, = service.day("me", "p", DAY, "UTC")["rows"]
+    assert not utc["adopted"] and utc["suggestion"] != old
+    allowed.remove("summary")
+    remaining, = service.day(*args)["rows"]
+    assert not remaining["adopted"] and not remaining["new_reasons"] and "有明确遗漏" not in remaining["facts"]
+    assert remaining["suggestion"] == digest(["p", task, DAY, ZONE, ["correction", "deferred"]])
+    refused(service.adopt, *args, old, confirmed=True)
+    assert book.get("p", adopted["id"]) == adopted and len(book.all("p")) == 2
 
 
 def review(path, db):

@@ -292,7 +292,7 @@
       part(box,'p','meta',[row.moved?'原计划已确认 · '+row.moved:row.planned?'计划已确认':'当天无确认计划',marks.join(' → ')||'当天无完成记录',
         ...row.facts,row.deferred,row.unknown,row.inference].filter(Boolean).join(' · '));
       if (row.proofs.length) part(box,'p','meta','标记凭据：'+row.proofs.map(v=>v.slice(0,12)).join('、'));
-      if (row.adopted) link(box,row.adopted,'已采纳 · 查看待办');
+      if (row.adopted) link(box,row.adopted,row.new_reasons?'查看原待办 · 新增标记未采纳':'已采纳 · 查看待办');
       else if (row.suggestion && selected===day()) button(box,'采纳为明日待办',async()=>{
         if (!confirm('为「'+row.title+'」添加一条明日复核任务？')) return;
         const saved=await write('__tasks/reflect',{day:selected,suggestion:row.suggestion,confirm:true});
@@ -300,8 +300,7 @@
         try {
           const latest = await RN.read('__tasks/state');
           if (latest.revision !== data.revision) throw Error();
-          TG.extend(latest);
-          await review();
+          TG.extend(latest); // planChanged refreshes the open review as well.
         } catch { root.textContent='采纳已保存，请刷新查看最新任务。'; }
       });
     }

@@ -1,5 +1,6 @@
 """W19: project evidence is opt-in per person, purpose and source. No transcript storage."""
 from datetime import date, timedelta
+from itertools import combinations
 
 from .actions import has_proof
 from .console import text
@@ -77,6 +78,18 @@ class Reflection:
                     WHERE actor=? AND project=? AND purpose=? ORDER BY at,event""", (actor, project, purpose))
                 if self._allowed(actor, project, purpose, r["kind"])]
 
+    def _proposal(self, project, task, day, zone, needs):
+        # Exact match first, then earlier approvals using only still-visible reasons (at most 7 keys).
+        current = None
+        for size in range(len(needs), 0, -1):
+            for reasons in combinations(needs, size):
+                key = digest([project, task, day, zone, reasons])
+                current = current or key
+                adopted = self.book.resolve(project, "review:"+key)
+                if adopted:
+                    return key, adopted, key != current
+        return current, None, False
+
     def day(self, actor, project, day, zone):
         if not self._allowed(actor, project, "review", "zone:"+zone):
             raise PermissionError("timezone not granted")
@@ -94,11 +107,11 @@ class Reflection:
             delivered = "delivered" in facts
             recurring = len({e["proof"] for e in seen if e["fact"] == "correction"}) >= 2
             needs = [k for k in ("correction", "omission", "deferred") if k in facts]
-            suggestion = digest([project, t["id"], day, zone, needs]) if needs else None
+            suggestion, adopted, new_reasons = self._proposal(project, t["id"], day, zone, needs)
             old = legacy_row(t)
             rows.append(dict(task=t["id"], legacy=old["id"], title=old["text"],
                              planned=planned, delivered=delivered, facts=known, recurring=recurring,
-                             adopted=self.book.resolve(project, "review:"+suggestion) if suggestion else None,
+                             adopted=adopted, new_reasons=new_reasons,
                              proofs=[e["proof"] for e in seen],
                              deferred=fields.get("deferral") if "deferred" in facts else None,
                              inference="疑似重复问题，待核对" if recurring else "",
@@ -134,7 +147,8 @@ def panel(view, today):
             key = authorized.get((view["project"], r["adopted"]))
             if not key:
                 raise ValueError("missing adopted task link")
-            follow = f'<a href="#tasks" data-rn-open="{text(key)}">已采纳 · 查看待办</a>'
+            label = "查看原待办 · 新增标记未采纳" if r.get("new_reasons") else "已采纳 · 查看待办"
+            follow = f'<a href="#tasks" data-rn-open="{text(key)}">{label}</a>'
         fields = ["已确认" if r["planned"] else "计划未核", "、".join(r["facts"]) or "暂无",
                   "、".join(p[:12] for p in r["proofs"]) or "—", r["deferred"] or "—",
                   r["inference"] or "—", r["unknown"] or "—"]
