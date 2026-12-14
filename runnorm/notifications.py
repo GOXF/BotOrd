@@ -8,9 +8,11 @@ from .store import digest, encode, reading, writing
 EVENTS = {"task": "任务提醒", "progress": "进度汇报", "expiry": "续费到期",
           "reflect": "自问提醒", "pr": "PR 动态", "ci": "CI 状态"}
 CHANNELS = {"default": "沿用原通道", "wx": "微信机器人", "ntfy": "ntfy", "sct": "Server酱", "off": "关闭"}
-SCHEMA = """
+PREFERENCES = """
 CREATE TABLE IF NOT EXISTS subscriptions (
  project TEXT PRIMARY KEY, revision INTEGER NOT NULL, routes TEXT NOT NULL, quiet TEXT NOT NULL);
+"""
+SCHEMA = PREFERENCES + """
 CREATE TABLE IF NOT EXISTS notification_routes (
  id TEXT PRIMARY KEY REFERENCES effects(id), route TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS notification_history ON effects(project, kind, touched DESC);
@@ -77,11 +79,25 @@ def save(ops, project, actor, cfg):
     with writing(ops.db):
         if not _access(ops, project, actor):
             raise PermissionError("notification management permission required")
-        if _validate(cfg)["revision"] != _settings(ops.db, project)["revision"]:
-            raise Conflict("stale notification settings")
-        ops.db.execute("INSERT OR REPLACE INTO subscriptions VALUES(?,?,?,?)",
-                       (project, cfg["revision"]+1, encode(cfg["routes"]), encode(cfg["quiet"])))
+        _put_settings(ops.db, project, cfg)
         return view(ops, project, actor)
+
+
+def _put_settings(db, project, cfg):
+    if _validate(cfg)["revision"] != _settings(db, project)["revision"]:
+        raise Conflict("stale notification settings")
+    db.execute("INSERT OR REPLACE INTO subscriptions VALUES(?,?,?,?)",
+               (project, cfg["revision"]+1, encode(cfg["routes"]), encode(cfg["quiet"])))
+
+
+def local_settings(db, project, now, *, change=None):
+    """Use the same preferences without instantiating an executor, routes or an outbox."""
+    db.execute(PREFERENCES)
+    with writing(db) if change is not None else reading(db):
+        if change is not None:
+            _put_settings(db, project, change)
+        cfg = _settings(db, project)
+        return dict(settings=cfg, editable=True, quiet_now=_quiet(cfg["quiet"], now), history=[])
 
 
 def bind(ops, action):

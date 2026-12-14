@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS aliases (
  project TEXT, source TEXT, task TEXT, PRIMARY KEY(project,source));
 """
 FIELDS = {"group", "order", "q", "edit", "plan", "priority", "minutes", "capacity", "depends",
-          "deferral", "blocked", "next", "owner", "evidence", "commitment", "confirmed", "due"}
+          "deferral", "blocked", "next", "owner", "evidence", "commitment", "confirmed", "due", "project_label"}
 FINAL = {"done", "cancelled"}
 
 
@@ -52,8 +52,9 @@ def present(item):
 
 
 class Book:
-    def __init__(self, db):
+    def __init__(self, db, *, independent_previews=False):
         self.db = db
+        self.independent_previews = independent_previews
         db.executescript(SCHEMA)
 
     @staticmethod
@@ -168,7 +169,7 @@ class Book:
                         raise Review("self dependency")
                     if any(k in changes and row["attrs"].get(k) and row["attrs"][k] != changes[k]
                            for k in ("plan", "due")):
-                        self._stop(project, task)
+                        self._stop(project, task, keep_previews=self.independent_previews)
                     row["attrs"].update(changes)
                 elif action == "contact":
                     if state["phase"] != "held" or now < state["expires"] or not evidence:
@@ -188,24 +189,30 @@ class Book:
                     self._stop(project, task)
             return self._record(row, event, action, signature, previous)
 
-    def _stop(self, project, task):
+    def _stop(self, project, task, *, keep_previews=False):
         if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='reminders'").fetchone():
-            self.db.execute("UPDATE reminders SET enabled=0,revision=revision+1 WHERE project=? AND task=?", (project, task))
+            # The local desk has independent, channel-less calendar entries. Never retain a real delivery.
+            self.db.execute("""UPDATE reminders SET enabled=0,revision=revision+1 WHERE project=? AND task=?
+                               AND (NOT ? OR channel IS NOT NULL)""", (project, task, keep_previews))
             self.db.execute("""UPDATE slots SET status='cancelled' WHERE project=? AND task=?
                                AND status='queued'""", (project, task))
+
+    def history(self, project):
+        prior = {}
+        for event in self.db.execute("SELECT * FROM task_events WHERE project=? ORDER BY task,rev", (project,)):
+            row = json.loads(event["snapshot"])
+            revision, previous = prior.get(event["task"], (0, ""))
+            if (event["previous"] != previous or event["checksum"] != digest(row)
+                    or event["rev"] != revision + 1 or row["rev"] != event["rev"]
+                    or row["project"] != project or row["id"] != event["task"]):
+                raise ValueError("event history mismatch")
+            prior[row["id"]] = row["rev"], event["checksum"]
+            yield row
 
     def rebuild(self, project):
         with writing(self.db):
             self.db.execute("DELETE FROM tasks WHERE project=?", (project,))
             self.db.execute("DELETE FROM aliases WHERE project=?", (project,))
-            prior = {}
-            for event in self.db.execute("SELECT * FROM task_events WHERE project=? ORDER BY task,rev", (project,)):
-                row = json.loads(event["snapshot"])
-                revision, previous = prior.get(event["task"], (0, ""))
-                if (event["previous"] != previous or event["checksum"] != digest(row)
-                        or event["rev"] != revision + 1 or row["rev"] != event["rev"]
-                        or row["project"] != project or row["id"] != event["task"]):
-                    raise ValueError("event history mismatch")
-                prior[row["id"]] = row["rev"], event["checksum"]
+            for row in self.history(project):
                 self._project(row)
             return self.all(project)

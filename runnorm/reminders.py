@@ -186,6 +186,11 @@ class Reminders:
         if r["period"] == "once":
             self.db.execute("UPDATE reminders SET enabled=0" + WHERE, key[:3])
             return
+        idx, at = self.following(r, now)
+        self.db.execute("UPDATE reminders SET idx=?, next_at=?" + WHERE, (idx, at, *key[:3]))
+
+    @staticmethod
+    def following(r, now):
         # Fast-forward by local occurrences, not fixed UTC seconds through DST.
         step = 86400 * (7 if r["period"] == "weekly" else 1)
         first = occurrence(r["local"], r["zone"], r["period"])
@@ -193,9 +198,8 @@ class Reminders:
         while True:
             at = occurrence(r["local"], r["zone"], r["period"], idx)
             if at > now:
-                break
+                return idx, at
             idx += 1
-        self.db.execute("UPDATE reminders SET idx=?, next_at=?" + WHERE, (idx, at, *key[:3]))
 
     def reserve(self, key, now):
         """Commit an intent immediately before an authorized adapter sends; never call twice."""

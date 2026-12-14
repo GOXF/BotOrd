@@ -41,7 +41,7 @@ def _snapshot(book, reminders, projects, now):
     return items, upcoming
 
 
-def draft(book, reminders, projects, day, capacity, facts, now):
+def draft(book, reminders, projects, day, capacity, facts, now, *, ordering=None):
     when = date.fromisoformat(day)
     if type(capacity) is not int or capacity < 0:
         raise ValueError("capacity in minutes required")
@@ -80,7 +80,7 @@ def draft(book, reminders, projects, day, capacity, facts, now):
         rows.append(dict(id=tid, legacy=view["id"], project=p, title=view["text"], rev=item["rev"],
                          aliases=[s[7:] for s in item["sources"] if s.startswith("legacy:")],
                          owner=a.get("owner") or item["state"]["holder"] or "待认领",
-                         order=a.get("order", 0), group=view["grp"], q=view["q"], due=due,
+                         order=(ordering or {}).get((p, tid), a.get("order", 0)), group=view["grp"], q=view["q"], due=due,
                          original_due=item["original_due"], plan=date_choice, prior=original, carry=carry,
                          commitment=a.get("commitment", ""), confirmed=confirm, manual=manual,
                          minutes=a.get("minutes", 0), priority=a.get("priority", 4), urgent=urgent,
@@ -109,7 +109,7 @@ def confirm(book, row, actor, now, date_value, revision, event, reason):
     """Only the host's internal task adapter can apply an explicit confirmation."""
     item = book.get(row["project"], row["id"])
     if (type(revision) is not int or revision != row["rev"] or not isinstance(date_value, str) or not date_value
-            or not isinstance(reason, str) or (date_value != item["attrs"].get("plan", row["prior"]) and not reason.strip())):
+            or not isinstance(reason, str) or (date_value != (item["attrs"].get("plan") or row["prior"]) and not reason.strip())):
         raise ValueError("confirm the displayed revision and explain a new date")
     return book.apply(row["project"], row["id"], event, revision, "edit", actor, item["state"]["generation"],
                       now, changes={"plan": date_value, "confirmed": True, "deferral": reason})

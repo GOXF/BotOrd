@@ -2,7 +2,13 @@
 const RN = (() => {
   const data = JSON.parse(document.getElementById('local-data').textContent);
   const el = id => document.getElementById(id);
+  const day = () => new Date(Date.now()+8*36e5).toISOString().slice(0,10);
   let queue = Promise.resolve(), pending = 0, stale = false;
+  async function read(path) {
+    const res = await fetch(path);
+    if (!res.ok) throw Error('读取失败');
+    return res.json();
+  }
   function write(path, payload) {
     const body = JSON.stringify(payload);
     pending++;
@@ -17,8 +23,8 @@ const RN = (() => {
           if (res.status === 409) stale = true;
           throw Error(reply.msg || '请检查任务内容。');
         }
-        data.revision = reply.revision;
-        data.saved = reply.saved;
+        if (reply.revision != null) data.revision = reply.revision;
+        if (reply.saved) data.saved = reply.saved;
         return reply;
       } catch (error) {
         const msg = '未保存：' + (error instanceof TypeError ? '本机版未连接，请重新打开 RunNorm。' : error.message);
@@ -32,14 +38,14 @@ const RN = (() => {
   addEventListener('beforeunload', e => {
     if (pending) { e.preventDefault(); e.returnValue = ''; }
   });
+  function part(parent, tag, css, value) {
+    const node = document.createElement(tag);
+    node.className = css; node.textContent = value; parent.appendChild(node);
+    return node;
+  }
   function details(items) {
     const list = el('local-list');
     list.replaceChildren();
-    function part(parent, tag, css, value) {
-      const node = document.createElement(tag);
-      node.className = css; node.textContent = value; parent.appendChild(node);
-      return node;
-    }
     for (const item of items) {
       if (item.kind !== 'remind') continue;
       const stamp = item.at.replace('T',' ');
@@ -58,10 +64,19 @@ const RN = (() => {
     }
   }
   function agenda(row) {
+    if (!el('ag')) return;
     const now = new Date(Date.now()+8*36e5), date = now.toISOString().slice(0,10);
     const hm = now.toISOString().slice(11,16), today = [], later = [];
     const s = data.state;
-    let count = 0, reminders = 0;
+    const riskList=el('local-risks'), expiry=el('local-expiry');
+    riskList.replaceChildren(); expiry.replaceChildren();
+    function localRow(parent, task, title, info) {
+      const box=part(parent,'div','lp-row','');
+      const a=part(box,'a','',title);
+      a.href='#tasks';a.dataset.task=task.id;
+      part(box,'p','meta',info);
+    }
+    let count = 0, reminders = 0, risks = 0;
     for (const task of data.tasks) {
       const id = task.id;
       if (s.done[id]) continue;
@@ -69,17 +84,38 @@ const RN = (() => {
       const title = s.edits[id] || task.text;
       const due = s.due[id] ?? task.due;
       const times = s.remind[id] || [];
-      reminders += times.length;
-      function put(at, kind) {
+      const cycles = (data.schedules[id] || []).filter(r=>!r.paused && r.period!=='once');
+      const plan = data.plans[id];
+      const flags = [due && due < date && '逾期 '+due, plan.blocked,
+        plan.depends.some(k => !s.done[k]) && '依赖未完成',
+        plan.confirmed && plan.plan < date && '原计划未完 '+plan.plan].filter(Boolean);
+      if (flags.length) {
+        risks++;
+        localRow(riskList,task,title,[task.proj,plan.owner||'待认领',...flags,plan.next,
+          '本机最近保存 '+(data.saved || '未知')].filter(Boolean).join(' · '));
+      }
+      if (due && Date.parse(due)-Date.parse(date)<=30*86400000) {
+        localRow(expiry,task,title,task.proj+' · '+(due < date?'已逾期':due===date?'今天截止':'截止')+' '+due);
+      }
+      reminders += times.length + cycles.length;
+      function put(at, kind, cycle) {
         const day = at.slice(0,10), time = at.slice(11) || '截止';
         const next = day > date, late = day < date;
         const label = kind === 'manual' ? (late?'已过期':next?'截止日期':'今天截止') :
           late || (!next && time <= hm) ? '已到时间' : '仅本机';
-        (next ? later : today).push({title, kind, href:'#tasks', id, label,
+        (next ? later : today).push({title, kind, href:'#tasks', id,
+          label:cycle ? (cycle.period==='daily'?'每天':'每周')+' · '+label : label,
           at:day+'T'+(at.slice(11)||'23:59'), time:(day===date?'':day.slice(5).replace('-','/')+' ')+time});
+      }
+      const scheduled = plan.confirmed && plan.plan;
+      if (scheduled && scheduled !== due && !times.some(t => t.startsWith(scheduled))) {
+        (scheduled > date ? later : today).push({title, kind:'manual', id, href:'#tasks',
+          at:scheduled+'T00:00', label:scheduled < date ? '原计划未完' : '已确认',
+          time:scheduled === date ? '计划' : scheduled.slice(5).replace('-','/')+' 计划'});
       }
       if (due && !times.some(t => t.slice(0,10) === due)) put(due, 'manual');
       for (const t of times) put(t, 'remind');
+      for (const r of cycles) put(r.at, 'remind',r);
     }
     function rows(items, current) {
       let mark = current ? '<div class="ar-now"><span>现在 '+hm+'</span></div>' : '';
@@ -97,13 +133,30 @@ const RN = (() => {
     el('ag').innerHTML = rows(today, true);
     el('ag-up').innerHTML = rows(later, false) || '<div class="ar"><span class="t">—</span><span class="n">暂无后续安排</span></div>';
     el('ag-man').innerHTML = today.length ? '' : '今天没有到期任务或提醒。<a href="#tasks">去任务添加</a>';
+    if (!risks) riskList.textContent='本机任务暂无逾期或等待记录。外部状态未知。';
+    if (!expiry.childElementCount) expiry.textContent='暂无临近截止的本机任务。';
+    el('plan-summary').textContent = '今日计划' + (risks ? ' · '+risks+' 项待核对' : '');
     el('local-count').textContent = '共 '+count+' 条未完成 · 只保存在这台电脑。点象限筛选，点任务编辑截止日和提醒。';
     details(today.concat(later));
     el('local-reminders').textContent = reminders+' 个任务提醒 · 只在日程显示，不会发到手机';
   }
+  let calendarDay = day();
+  async function rollover() {
+    if (!el('ag') || calendarDay === day() || pending || stale) return;
+    try {
+      const snapshot=await read('__tasks/state');
+      if (snapshot.revision !== data.revision) {
+        el('ag-sum').textContent='其他窗口已保存，请刷新核对今天的安排。';
+        return;
+      }
+      data.schedules=snapshot.schedules;
+      calendarDay=day();
+      RN.redraw();RN.planChanged();
+    } catch { el('ag-sum').textContent='跨日读取失败，请重新打开本机版。'; }
+  }
   addEventListener('DOMContentLoaded', () => {
     el('rf').onclick = async () => {
-      if (document.querySelector('.tked, #tkadd') && !confirm('有内容正在编辑。放弃未保存的输入并刷新？')) return;
+      if (document.querySelector('.tked, #tkadd, #dir textarea, [data-dirty]') && !confirm('有内容正在编辑。放弃未保存的输入并刷新？')) return;
       await queue;
       location.reload();
     };
@@ -121,5 +174,5 @@ const RN = (() => {
       if (link) setTimeout(() => TG.open(link.dataset.task), 0);
     });
   });
-  return {data, write, agenda};
+  return {data, el, part, day, read, write, agenda, rollover};
 })();

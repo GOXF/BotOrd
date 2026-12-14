@@ -10,11 +10,18 @@ import sqlite3
 import subprocess
 import webbrowser
 
-from .desk import BJ, Desk, Stale
+from . import notifications
+from .desk import BJ, PROJECT, Desk, InvalidPlan, Stale
+from .local_notes import Personal, ProjectReview
 from .engine import executable
 from .local_view import ROOT, SNAPSHOT, page
-from .store import encode, open_store
+from .store import encode, open_store, writing
 from .tasks import Review
+
+
+PERSONAL = ("__life/direction", "__life/reflect")
+WRITES = {"__tasks/add": Desk.add, "__tasks/state": Desk.save, "__tasks/plan": Desk.set_plan,
+          "__tasks/capacity": Desk.capacity, "__tasks/reminder": Desk.adjust}
 
 
 def database():
@@ -55,11 +62,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = self.route()
-        if route not in ("", "__tasks/state"):
+        if route not in ("", "__tasks/state", "__tasks/notifications", *PERSONAL):
             return self.reply(404, {"ok": False})
         try:
             with closing(open_store(self.server.path)) as db:
-                data = Desk(db).read()
+                desk = Desk(db)
+                if route in PERSONAL:
+                    data = Personal(desk).read(route.split("/")[1], datetime.now(BJ))
+                elif route == "__tasks/notifications":
+                    data = notifications.local_settings(db, PROJECT, int(datetime.now(BJ).timestamp()))
+                else:
+                    data = desk.read()
         except (OSError, sqlite3.Error, ValueError, KeyError):
             return self.reply(500, {"ok": False, "msg": "本机账本读取失败，未重建或清空。"})
         if route:
@@ -70,7 +83,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route = self.route()
-        if (route not in ("__tasks/state", "__tasks/add", "__exit") or
+        if (route not in (*WRITES, *PERSONAL, "__tasks/draft", "__tasks/notifications",
+                          "__tasks/review", "__tasks/reflect", "__exit") or
                 self.headers.get_all("Origin") != [self.server.origin] or
                 self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")):
             return self.reply(403, {"ok": False})
@@ -91,20 +105,44 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, {"ok": True})
                 self.server.shutdown()
                 return
-            rev = int(self.headers.get("If-Match", ""))
+            now = datetime.now(BJ)
             with closing(open_store(self.server.path)) as db:
                 desk = Desk(db)
-                write = desk.add if route == "__tasks/add" else desk.save
-                saved = write(data, rev, datetime.now(BJ))
-        except Stale:
+                if route == "__tasks/notifications":
+                    if not isinstance(data, dict):
+                        raise ValueError
+                    result = notifications.local_settings(db, PROJECT, int(now.timestamp()), change=data)
+                    return self.reply(200, result)
+                rev = int(self.headers.get("If-Match", ""))
+                if route in ("__tasks/draft", "__tasks/review"):
+                    read = desk.preview if route == "__tasks/draft" else ProjectReview(desk).read
+                    return self.reply(200, {"ok": True, "revision": rev, "view": read(data, rev, now)})
+                result = {"ok": True, "revision": rev+1}
+                if route in PERSONAL:
+                    saved = Personal(desk).save(route.split("/")[1], data, rev, now)
+                elif route == "__tasks/reflect":
+                    saved = ProjectReview(desk).save(data, rev, now)
+                else:
+                    with writing(db):
+                        saved = WRITES[route](desk, data, rev, now)
+                        if route == "__tasks/plan":
+                            result["plan"] = desk.read(now)["plans"][data["id"]]
+                        if route in ("__tasks/reminder", "__tasks/state"):
+                            snapshot = desk.read(now)
+                            result["schedules"] = snapshot["schedules"]
+                            if route == "__tasks/reminder":
+                                result["remind"] = snapshot["state"]["remind"].get(data["id"], [])
+        except (Stale, notifications.Conflict):
             return self.reply(409, {"ok": False, "msg": "其他窗口已保存，请先复制改动，再刷新核对。"})
+        except InvalidPlan as error:
+            return self.reply(400, {"ok": False, "msg": str(error)})
         except Review:
             return self.reply(400, {"ok": False, "msg": "任务重名或已完成，请核对原任务。"})
         except (ValueError, OverflowError, RecursionError):
             return self.reply(400, {"ok": False, "msg": "请检查任务内容、日期、分组或提醒时间。"})
         except (sqlite3.Error, OSError, RuntimeError, subprocess.SubprocessError):
             return self.reply(500, {"ok": False, "msg": "本机写入失败，请检查磁盘和程序，原记录保留。"})
-        self.reply(200, {"ok": True, "revision": rev+1, "saved": saved})
+        self.reply(200, dict(result, saved=saved))
 
 
 def server(path):
