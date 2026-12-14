@@ -116,6 +116,13 @@ def surface(path):
     assert digest(styles[0].encode()) == "7ec9ec634515140cf234949a37f80133d15275d98587544e37234b4236e81c36"
     assert styles[0].count("data:font/woff2;base64,") == 2
     assert template.count('<section id="') == 17 and template.count('class="q q') == 4
+    materials = template.split('<section id="materials">')[1].split("</section>")[0]
+    assert materials.count("data-ref=") == 28 and 'id="ref-query"' in materials and "网盘：" in materials
+    assert "Tencent/teamai-cli" in materials and "原记录未填写" in materials and "server:" not in materials
+    from runnorm import sources
+    with patch.object(sources, "HISTORY", path.parent/"missing.json"):
+        fallback = page()
+        assert "历史目录未核验" in fallback and "data-ref=" not in fallback and 'id="tg"' in fallback
     assert all(mark in template for mark in ('id="tkd"', 'id="flow"', 'id="ag"', 'id="tg"', 'id="ag-up"'))
     assert not any(mark in template for mark in ("rn-demo", "rn-today", "合成日程", "离线预览不会保存"))
     groups = json.loads(re.search(r'<script id="tasks-data"[^>]*>(.*?)</script>', template).group(1))["groups"]

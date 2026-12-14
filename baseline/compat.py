@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from runnorm.acceptance import CHECKS, DAEMONS, PERIODS, W09_PAGE
 from runnorm.retirement import DAEMON_KEYS
 from runnorm.preview import INPUTS, PIN, THEME
+from runnorm.sources import HISTORY, HISTORY_PIN
 from runnorm.store import digest, encode
 
 MODULES = """__init__ __main__ acceptance actions agent console cutover demo desk engine execution handoff health http
@@ -31,7 +32,7 @@ PUBLIC = ("""WORKFLOW.md CI.md Cargo.toml Cargo.lock core/Cargo.toml baseline/ma
              tests/test_action_guards.py tests/test_tasks_v2.py tests/test_cutover_v2.py""".split()
           + ["runnorm/"+k+".py" for k in MODULES.split()] + ["bin/ci/"+k+".py" for k in GUARDS.split()]
           + ["core/src/"+k+".rs" for k in "capacity health main routing task".split()]
-          + ["compat/pulse/"+name for name in THEME])
+          + ["compat/pulse/"+name for name in THEME] + [HISTORY.relative_to(ROOT).as_posix()])
 DIFF = dict(page="保留原深链、四象限和历史；推送明细按授权启用订阅，不另起发送服务",
             browser="保留原接口与原认证；手工状态按旧键上限回读，强制刷新共锁",
             callback="保留接收和补扫；触发不是许可，核销须验证唯一关联与回执",
@@ -109,6 +110,8 @@ def packages(public, revision):
         raise ValueError("not the approved file set")
     if any(sha(public["compat/pulse/"+name]) != expected for name, expected in THEME.items()):
         raise ValueError("wrong #199 theme revision")
+    if sha(public[HISTORY.relative_to(ROOT).as_posix()]) != HISTORY_PIN:
+        raise ValueError("wrong #199 reference history")
     with snapshot(CONSOLE) as z:
         inputs = {path: z.read(path) for path in INPUTS}
     if digest({n: digest(b) for n, b in inputs.items()}) != PIN:

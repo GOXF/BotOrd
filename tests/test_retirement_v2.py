@@ -265,6 +265,7 @@ def recover(tmp):
     approved = {p: (ROOT / p).read_bytes() for p in PUBLIC}
     refused(packages, dict(approved, **{"auth.json": b"not for export"}), "0"*40)
     refused(packages, {**approved, "compat/pulse/theme.py": b"changed"}, "0"*40)
+    refused(packages, {**approved, "compat/references-199.json": b"{}"}, "0"*40)
     output = packages(approved, "0"*40)
     for key in ("compatibility.zip", "recovery.zip"):
         blob = output[key]
@@ -302,7 +303,8 @@ def recover(tmp):
 from pathlib import Path
 from runnorm import sources
 assert Path(sources.__file__).resolve() == Path.cwd() / "runnorm/sources.py"
-from runnorm.sources import Sources
+from runnorm.sources import Sources, historical_library
+assert len(historical_library()) == 28
 from runnorm.store import open_store
 from runnorm.tasks import Book
 db = open_store(sys.argv[1])
@@ -320,6 +322,7 @@ db.close()"""
         assert 'id="rn-today"' in html and "connect-src 'none'" in html and "fetch(" not in html
         assert 'name="theme-color" content="#0c1011"' in html and html.count("data:font/woff2;base64,") == 2
         assert 'id="rn-notices"' in html and "/__tasks/notifications" not in html
+        assert html.count("data-ref=") == 28 and 'id="ref-query"' in html
         trial = tmp / (key+".trial.html")
         result = subprocess.run([sys.executable, "-B", "-X", "utf8", "-m", "runnorm", "trial", str(trial)],
                                 cwd=target, capture_output=True, timeout=100)

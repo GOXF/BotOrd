@@ -178,6 +178,47 @@ def insert(html, anchor, addition):
     return html.replace(anchor, anchor + addition, 1)
 
 
+def reference_panel():
+    from .sources import historical_library
+    from .tasks import Review
+
+    try:
+        refs = historical_library()
+    except Review:
+        return '<p class="meta">历史目录未核验，暂不展示。请检查本机版的资料文件。</p>'
+    cards = []
+    for slug, row in refs.items():
+        commit, path = row["version"].split(":", 1)
+        cards.append(f"""<details class="rm" data-ref="{text(slug)}">
+<summary><span class="rmn" style="overflow-wrap:anywhere">{text(row['title'])}</span>
+<span class="rmf">{text(row['type'])} · {text(row['status'])} · {text(row['seen'])}</span></summary>
+<dl><dt>标签</dt><dd>{text('、'.join(row['tags']))}</dd>
+<dt>许可</dt><dd>{text(row['license'] or '原记录未填写')}</dd>
+<dt>原仓版本</dt><dd>{text(commit[:7])} · {text(path)}</dd></dl></details>""")
+    return f"""<h3>历史参考资料</h3>
+<p class="meta">原仓 #199 的公开目录。状态和许可为当时记录，不代表现行版本。</p>
+<div class="tg-bar"><input id="ref-query" type="search" class="tb" style="flex:1;min-width:0;min-height:38px;font-size:16px;cursor:text"
+ aria-label="搜索历史参考资料" aria-controls="ref-list" placeholder="搜索标题、短名或标签" autocomplete="off">
+<button id="ref-clear" type="button" class="tb" style="min-height:38px">清空</button>
+<output id="ref-count" class="meta">共 {len(refs)} 条</output></div>
+<div id="ref-list">{''.join(cards)}</div>""" + r"""
+<script>(()=>{
+ const input=document.getElementById('ref-query'), rows=document.querySelectorAll('#ref-list details');
+ function filter(){
+   const words=input.value.trim().toLowerCase().split(/\s+/);
+   let count=0;
+   for(const row of rows){
+     const terms=[row.dataset.ref,row.querySelector('.rmn').textContent,row.querySelector('dd').textContent].join(' ').toLowerCase();
+     row.hidden=!words.every(word=>terms.includes(word));
+     if(!row.hidden)count++;
+   }
+   document.getElementById('ref-count').textContent=count?'共 '+count+' 条':'没有匹配的资料';
+ }
+ input.addEventListener('input',filter);
+ document.getElementById('ref-clear').onclick=()=>{input.value='';filter();input.focus()};
+})();</script>"""
+
+
 def overlay(html, *, sync=None, today=None, shadow=None, runs=None, health=None, reflection=None, notices=None):
     pulse = PULSE_META in html.partition("</head>")[0]
 

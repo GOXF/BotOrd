@@ -29,6 +29,8 @@ THEME = {
 
 def pulse(html, *, local=False):
     """Apply the pinned #199 theme before adding any RunNorm controls."""
+    from .console import insert, reference_panel
+
     base = ROOT / "compat/pulse"
     for name, expected in THEME.items():
         path = base / name
@@ -42,6 +44,9 @@ def pulse(html, *, local=False):
     if html.count(title) != 1 or html.count(brand) != 1 or html.count("data:font/woff2;base64,") != 2:
         raise ValueError("unexpected #199 theme output")
     edition = "本机版" if local else "离线预览"
+    html = insert(html, "<b>网盘：</b>", '<span class="meta">原页示例 · 本机未连接　</span>')
+    start = html.index('<section id="materials">')
+    html = insert(html, html[start:html.index("</section>", start)], reference_panel())
     return html.replace(title, f"<title>RunNorm · 有序｜{edition}</title>").replace(
         brand, f'class="word">RunNorm</span><small>有序 · {edition}')
 

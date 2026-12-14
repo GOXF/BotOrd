@@ -307,6 +307,64 @@ def callback(tmp):
     print("W10/W11/W17: pinned #199 close, exact source, backup and receipt, restart, no replay or notification")
 
 
+def historical_catalog(tmp):
+    from contextlib import closing
+    from unittest.mock import patch
+    import json
+    from runnorm import sources
+    from runnorm.store import encode
+
+    history = sources.historical_library()
+    assert len(history) == 28 and {r["type"] for r in history.values()} == {"文章", "项目", "工具"}
+    assert all(set(r) == {"title", "tags", "license", "seen", "type", "status", "revision", "version"}
+               and r["version"] == f"{CONSOLE}:references/items/{slug}.md" for slug, r in history.items())
+    assert all(word not in encode(history) for word in ("server:", "http:", "https:"))
+    ref = "teamai-cli"
+    assert history[ref]["seen"] == "2026-12-11" and history[ref]["revision"] != library()[ref]["revision"]
+    proof = dict(ticket="T", pr="P", test="C")
+    with closing(open_store(tmp/"past.db")) as db:
+        src = Sources(Book(db), ["p", "q"])
+        for p in ("p", "q"):
+            src.register(p, "demo/"+p, "v1", "read", "")
+        args = "p", "1", ref, "reader"
+        assert src.adopt(*args, historical=True, **proof)
+        assert not src.adopt(*args, historical=True, **proof)
+        refused(src.adopt, *args, **proof)
+        refused(src.adopt, *args, historical="false", **proof)
+        refused(src.adopt, "p", "2", "botark", "reader", **proof)
+        assert src.adopt("q", "2", "botark", "reader", historical=True, **proof)
+        assert src.adopt("q", "3", "botark", "writer", historical=True, ticket="T", pr="P", test="", omitted="scope")
+        old, = src.search(project="p")
+        assert old["version"] == history[ref]["version"] and old["state"] == "changed" and old["review"]
+        prior = src.search(ref="botark")
+        assert [(x["state"], x["review"]) for x in prior] == [("unknown", True), ("unknown", False)]
+        assert not Sources(src.book, ["p"]).search(ref="botark")
+        # A saved adoption from the old edition has no historical flag.
+        item = {k: v for k, v in prior[0].items() if k not in ("state", "review", "project", "historical")}
+        db.execute("UPDATE adoption_events SET record=? WHERE project='q' AND event='2'", (encode(item),))
+        src.rebuild("q")
+        assert src.search(ref="botark")[0]["state"] == "unknown"
+        assert src.adopt("p", "4", ref, "reader", **proof)
+        refused(src.adopt, "p", "5", ref, "reader", historical=True, **proof)
+        current, = src.search(project="p")
+        assert current["state"] == "current" and current["revision"] == library()[ref]["revision"]
+        altered = tmp/"changed.json"
+        with patch.object(sources, "HISTORY", altered):
+            for raw in (None, b"{}", b"\xff"):
+                if raw is not None:
+                    altered.write_bytes(raw)
+                refused(sources.historical_library)
+                refused(src.adopt, "q", "6", "botark", "other", historical=True, **proof)
+                assert not src.adopt(*args, historical=True, **proof)
+                assert src.search(project="p") == [current]
+                assert all(x["state"] == "unknown" for x in src.search(project="q"))
+        src.rebuild("p")
+        assert src.search(project="p") == [current]
+        assert json.loads(db.execute("SELECT record FROM adoption_events WHERE project='p' AND event='1'").fetchone()[0])[
+            "revision"] == history[ref]["revision"]
+    print("W10: 28 pinned #199 citations, legacy evidence not withdrawn, explicit handback never replaces active version")
+
+
 def catalog_changes(tmp):
     from contextlib import closing
     from unittest.mock import patch
@@ -322,14 +380,10 @@ def catalog_changes(tmp):
     def reindex():
         sources.reflib.write_index(sources.reflib.load(items), index)
 
-    for i in range(27):
-        name = f"fixture-{i}"
-        (items / (name+".md")).write_text(
-            sources.reflib.template(name, name, "https://example.invalid/"+name, tags="local"), encoding="utf-8")
     md.write_text(body.replace("snapshot: ", "snapshot: https://example.invalid/v1"), encoding="utf-8")
     reindex()
     with patch.object(sources, "ROOT", tmp), closing(open_store(tmp / "catalog.db")) as db:
-        assert len(library()) == 28
+        assert set(library()) == {"sample"}
         book = Book(db)
         src = Sources(book, ["p", "q"])
         args = "p", "one", "sample", "parser"
@@ -452,6 +506,7 @@ def consumer_audit(tmp):
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         consumer_audit(Path(tmp))
+        historical_catalog(Path(tmp))
         catalog_changes(Path(tmp))
         exercise(Path(tmp))
         callback(Path(tmp))

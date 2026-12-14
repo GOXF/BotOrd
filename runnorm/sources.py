@@ -12,6 +12,8 @@ from .store import digest, encode, reading, writing
 from .tasks import Review, present
 
 ROOT = Path(__file__).resolve().parents[1]
+HISTORY = ROOT / "compat/references-199.json"
+HISTORY_PIN = "6205e7f7f542365b4de86f216b6d51b8ef1a3811fa1988a46c289bcbc00077c9"
 sys.path.insert(0, str(ROOT / "bin"))
 import reflib
 
@@ -78,6 +80,21 @@ def consumer_report(projects, registered, observed):
     return dict(projects=len(scope), matched=matched, gaps=dict(gaps), approved=False)
 
 
+def historical_library():
+    """Fixed public metadata, not an authority for current adoption or withdrawal."""
+    try:
+        if HISTORY.resolve() != HISTORY or not HISTORY.is_file():
+            raise Review("invalid reference history")
+        raw = HISTORY.read_bytes()
+    except (OSError, RuntimeError) as exc:
+        raise Review("reference history unavailable") from exc
+    if digest(raw) != HISTORY_PIN:
+        raise Review("changed reference history")
+    data = json.loads(raw)
+    return {slug: dict(item, version=f"{data['commit']}:references/items/{slug}.md")
+            for slug, item in data["items"].items()}
+
+
 def library():
     root = ROOT / "references"
     items = root / "items"
@@ -128,9 +145,9 @@ class Sources:
                     registered[project] = dict(row, owner=owners.get(project))
         return consumer_report(list(self.projects), registered, observed)
 
-    def adopt(self, project, event, ref, point, *, ticket, pr, test, omitted=""):
+    def adopt(self, project, event, ref, point, *, ticket, pr, test, omitted="", historical=False):
         self.require(project)
-        if (not event or not ticket or not pr or not point or not (test or omitted)
+        if (type(historical) is not bool or not event or not ticket or not pr or not point or not (test or omitted)
                 or not self.db.execute("SELECT 1 FROM consumers WHERE project=?", (project,)).fetchone()):
             raise ValueError("missing consumer, evidence or non-adoption reason")
         entry = dict(ref=ref, point=point, ticket=ticket, pr=pr, test=test, omitted=omitted)
@@ -140,10 +157,17 @@ class Sources:
             if old:
                 # Replaying an offline handback must not bind it to a newer catalog revision.
                 saved = json.loads(old[0])
-                if encode({k: saved[k] for k in entry}) != encode(entry):
+                if saved.get("historical", False) != historical or encode({k: saved[k] for k in entry}) != encode(entry):
                     raise Review("conflicting handback")
                 return False
             info = self.refs.get(ref)
+            if historical:
+                # Backfill an unrecorded decision only; never downgrade a newer one.
+                if self.db.execute("SELECT 1 FROM adoption WHERE project=? AND ref=? AND point=?",
+                                   (project, ref, point)).fetchone():
+                    raise Review("adoption already recorded")
+                info = historical_library().get(ref)
+                entry["historical"] = True
             if not info:
                 raise Review("unknown reference")
             record = encode(dict(entry, license=info["license"], version=info["version"], revision=info["revision"]))
@@ -167,14 +191,24 @@ class Sources:
             refs = self.refs
         except Review:
             refs = None
+        try:
+            history = historical_library()
+        except Review:
+            history = None
         found = []
         for p in sorted(self.projects if project is None else (project,)):
             for slug, body in self.db.execute("SELECT ref,record FROM adoption WHERE project=? ORDER BY ref,point", (p,)):
                 if ref is not None and ref != slug:
                     continue
                 row = json.loads(body)
-                state = ("unknown" if refs is None else "withdrawn" if slug not in refs else
-                         "changed" if row["revision"] != refs[slug]["revision"] else "current")
+                if refs is None:
+                    state = "unknown"
+                elif slug in refs:
+                    state = "current" if row["revision"] == refs[slug]["revision"] else "changed"
+                else:
+                    # The standalone catalog does not supersede #199's 28 original records.
+                    legacy = history is None or history.get(slug, {}).get("revision") == row["revision"]
+                    state = "unknown" if legacy else "withdrawn"
                 found.append(dict(row, project=p, state=state, review=not row["omitted"] and state != "current"))
         return found
 

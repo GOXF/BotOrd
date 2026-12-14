@@ -71,6 +71,22 @@ const results = []
         if (tab) await page.locator('.wtab[data-p="'+tab.slice(1,-1)+'"]')[touch?'tap':'click']()
         if (mode==='local' && hash.endsWith('reflect')) await page.locator('#rq textarea').first().waitFor()
         if (mode==='local' && hash==='#direction') await page.locator('#dir-edit:enabled').waitFor()
+        if (hash==='#materials') {
+          const query=page.getByRole('searchbox',{name:'搜索历史参考资料'})
+          const cards=page.locator('#materials [data-ref]:visible')
+          assert.equal(await cards.count(),28)
+          await query.fill('  TeNcEnt  规则管理 ')
+          assert.equal(await cards.getAttribute('data-ref'),'teamai-cli')
+          if (touch) await cards.locator('summary').tap()
+          else await cards.locator('summary').press('Enter')
+          assert((await cards.innerText()).includes('references/items/teamai-cli.md'))
+          await query.fill('!不存在!')
+          assert.equal(await cards.count(),0)
+          assert.match(await page.locator('#ref-count').textContent(),/没有匹配/)
+          await page.locator('#ref-clear')[touch?'tap':'click']()
+          assert.equal(await cards.count(),28)
+          assert.equal(await query.inputValue(),'')
+        }
         const shown=await page.evaluate(()=>{
           const visible=s=>[...document.querySelectorAll(s)].filter(el=>el.getClientRects().length>0)
           const sections=visible('section')
