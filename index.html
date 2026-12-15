@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; font-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0c1011">
+  <meta name="description" content="RunNorm · 有序中文项目手册。了解本机任务、日程、提醒、数据备份、AI 接手步骤、技术架构与 24 项原规划。">
+  <title>RunNorm · 有序 ｜ 项目与使用手册</title>
+  <style>
+    :root {
+      color-scheme:dark;
+      --bg:#0c1011; --panel:#111617; --soft:#171e20; --line:#283133; --line2:#3a4545;
+      --ink:#f1f5ef; --body:#c5cfcb; --muted:#a0aeab; --sub:#92a19f; --accent:#d0fa48;
+      --hint:#7fd6e0; --amber:#e9c48a; --on:#121800; --head:68px;
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+      --sans:Inter,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+      --rail:230px; --gap:clamp(40px,5vw,84px);
+    }
+    * { box-sizing:border-box }
+    html { background:var(--bg); scroll-padding-top:calc(var(--head) + 25px); scrollbar-color:var(--line2) var(--bg) }
+    body { margin:0; color:var(--body); font:16px/1.8 var(--sans); overflow-wrap:anywhere; -webkit-font-smoothing:antialiased }
+    body.locked { overflow:hidden }
+    ::selection { background:var(--accent); color:var(--on) }
+    a { color:var(--accent); text-decoration:none; text-underline-offset:4px }
+    a:hover { text-decoration:underline }
+    button,input { font:inherit; color:inherit; border:0; background:none }
+    button { cursor:pointer; line-height:1.4; padding:0 }
+    button,a,summary { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+    :focus-visible { outline:2px solid var(--accent); outline-offset:4px; border-radius:3px }
+    svg { vertical-align:middle; flex:none }
+    .ico { height:18px; width:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+    [hidden],.no-js .enhance,.print-only { display:none!important }
+    .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+    .skip { position:fixed; z-index:40; top:-90px; left:12px; padding:9px 16px; color:var(--on); background:var(--accent) }
+    .skip:focus { top:10px }
+    .wrap { width:min(1440px,100%); margin:auto; padding-inline:clamp(24px,4.8vw,76px) }
+    .bar { position:sticky; z-index:12; top:0; border-bottom:1px solid var(--line); background:var(--bg) }
+    .barin,.brand,.actions,.tools,.act,.button,.searchkey,.byline,.legend,.tag,.mini,.rail-top,.rowhead,.example-head,.time-label,
+    .filters,.pair,.source-list,.foot,.find-head,.findbase,.result,.topic { display:flex; align-items:center }
+    .barin { height:var(--head); gap:18px }
+    .brand { gap:8px; color:var(--ink); font:750 24px/1 var(--sans); letter-spacing:-1.35px; flex:none }
+    .brand:hover,.button:hover,.side a:hover,.act:hover,.result:hover,.topic:hover { text-decoration:none }
+    .brand .mark { width:31px; height:29px; color:var(--accent); margin-left:-3px }
+    .brand-label { color:var(--muted); border-left:1px solid var(--line2); padding-left:17px; font-size:14px; line-height:1.25 }
+    .tools { margin-left:auto; gap:20px }
+    .searchkey,.act,.mini { font-size:14px; font-weight:500; gap:8px; white-space:nowrap; color:var(--body) }
+    .act,.mini { min-height:38px; justify-content:center }
+    .act:hover,.mini:hover,.searchkey:hover { color:var(--accent) }
+    .searchkey { width:205px; height:36px; padding:0 10px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:7px }
+    kbd { display:inline-grid; place-items:center; min-width:21px; height:21px; padding-inline:4px; font:12px var(--mono); border-radius:4px; border:1px solid var(--line2); color:var(--muted) }
+    .searchkey kbd { margin-left:auto }
+    .sep { width:1px; height:19px; background:var(--line) }
+    .progress { position:absolute; left:0; bottom:-1px; height:2px; width:100%; background:var(--accent); transform-origin:0 50%; transform:scaleX(0) }
+    .layout { display:grid; grid-template-columns:var(--rail) minmax(0,1fr); gap:var(--gap); align-items:start }
+    .side { position:sticky; top:calc(var(--head) + 1px); min-width:0; max-height:calc(100vh - var(--head) - 3px); overflow:auto; padding:38px 24px 36px 0; scrollbar-width:thin }
+    .rail-top { justify-content:space-between; color:var(--ink); font-size:15px; font-weight:650; margin-bottom:26px }
+    .rail-top #position { font:12px var(--mono); color:var(--sub) }
+    .side small { display:block; margin:21px 0 7px 12px; font-size:12px; color:var(--sub); letter-spacing:.1em }
+    .side a { display:flex; align-items:center; gap:13px; padding:8px 10px; border-left:2px solid transparent; border-radius:0 6px 6px 0; line-height:1.5; font-size:14px; color:var(--body); margin:2px 0 }
+    .side a span { color:var(--sub); font:12px var(--mono) }
+    .side a:hover { background:var(--panel); color:var(--ink) }
+    .side a[aria-current] { color:var(--accent); background:#1b2417; border-color:var(--accent); font-weight:600 }
+    .side a[aria-current] span { color:var(--accent) }
+    .rail-note { border-top:1px solid var(--line); margin:26px 0 0 12px; padding-top:17px; font-size:12px; color:var(--sub) }
+    .rail-note a { display:inline; color:var(--body); padding:0; margin:0; font-family:var(--mono); font-size:12px }
+    .rail-note a:hover { text-decoration:underline; color:var(--accent) }
+    .rail-note strong { color:var(--body); font-weight:500 }
+    #nav-toggle,#nav-close,.shade { display:none }
+    main { min-width:0; width:100%; max-width:1000px; padding-bottom:36px }
+    .chapter { position:relative; padding:58px 0 60px; border-top:1px solid var(--line) }
+    .chapter:first-child { border:0; padding-top:0 }
+    .chapter:focus { outline:none }
+    h1,h2,h3,h4,p,ul,ol,dl,dd,blockquote,figure,pre { margin:0 }
+    h1,h2,h3,h4,strong,b { color:var(--ink) }
+    h1,h2,h3,h4 { line-height:1.35; text-wrap:balance }
+    h1 { font-size:clamp(45px,4.8vw,72px); font-weight:740; letter-spacing:-.075em; line-height:1.16; margin:16px 0 20px }
+    h1 span { color:var(--accent); letter-spacing:-.07em; margin-left:.24em; font-size:.82em }
+    h2 { font-weight:680; font-size:clamp(28px,2.4vw,36px); letter-spacing:-.04em }
+    h3 { font-size:20px; letter-spacing:-.025em; font-weight:650; margin:31px 0 12px }
+    h4 { font-weight:650; font-size:16px }
+    p+p { margin-top:10px }
+    strong { font-weight:650 }
+    .muted,.desc { color:var(--muted) }
+    .desc { margin-top:12px; max-width:48em; font-size:16px }
+    .fine,figcaption { font-size:13px; color:var(--muted); line-height:1.75 }
+    .fine { margin-top:12px }
+    .mono,code,pre { font-family:var(--mono) }
+    code { color:#e3ecdf; border:1px solid var(--line); background:#161c1d; padding:.12em .32em; border-radius:4px; font-size:.9em; word-break:break-word }
+    a code { color:var(--accent) }
+    .kicker,.label { font:600 12px/1.4 var(--mono); letter-spacing:.1em; color:var(--accent) }
+    .kicker { display:flex; align-items:center; gap:12px; margin-bottom:13px }
+    .kicker:before { content:""; width:22px; height:2px; background:currentColor }
+    .hero { display:grid; align-items:center; grid-template-columns:minmax(0,1.5fr) minmax(245px,1fr); gap:8px; padding:65px 0 46px; position:relative }
+    .lead { position:relative; z-index:1 }
+    .byline { gap:12px; color:var(--muted); font-size:13px; flex-wrap:wrap }
+    .byline .tag { color:var(--accent); font-weight:600; gap:7px }
+    .byline .tag:before { content:""; display:block; width:7px; height:7px; border-radius:50%; background:currentColor }
+    .byline time { font:13px var(--mono); letter-spacing:.03em }
+    .dek { font-size:clamp(17px,1.35vw,20px); color:var(--body); line-height:1.8; max-width:29em; letter-spacing:.005em }
+    .actions { margin-top:29px; gap:18px 25px; flex-wrap:wrap }
+    .button { justify-content:center; width:fit-content; min-height:42px; padding:8px 17px; gap:12px; border-radius:6px; font-size:14px; font-weight:650; line-height:1.5 }
+    .primary { background:var(--accent); color:var(--on) }
+    .primary:hover { background:#e0ff7b; color:var(--on) }
+    .link { display:inline-flex; align-items:center; gap:6px; color:var(--body); font-size:14px; font-weight:550 }
+    .link:hover { color:var(--accent) }
+    .drawing { display:block; width:100%; height:auto; max-width:408px; justify-self:end; color:var(--accent) }
+    .factline { display:flex; align-items:center; gap:8px 18px; flex-wrap:wrap; border-block:1px solid var(--line); padding:13px 0; font-size:13px; color:var(--muted) }
+    .factline b { font-weight:500; margin-right:6px; color:var(--muted) }
+    .factline a { font-family:var(--mono); font-size:13px }
+    .factline .info { margin-left:auto; color:var(--amber) }
+    .first-title { font-size:24px; margin:36px 0 8px; letter-spacing:-.035em }
+    .index { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:22px; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden }
+    .topic { flex-direction:column; align-items:flex-start; padding:21px 22px; color:var(--body); min-width:0; border-left:1px solid var(--line); gap:7px }
+    .topic:first-child { border:none }
+    .topic svg { color:var(--accent); width:23px; height:23px; margin-bottom:8px }
+    .topic strong { font-size:17px; letter-spacing:-.025em }
+    .topic p { font-size:14px; color:var(--muted); line-height:1.7 }
+    .topic .topic-link { font-size:13px; font-weight:550; color:var(--accent); margin-top:auto; padding-top:8px }
+    .topic:hover { background:#16201c }
+    .topic:focus-visible { outline-offset:-3px }
+    .note { display:flex; align-items:flex-start; gap:11px; padding:14px 17px; border-left:3px solid var(--hint); color:var(--body); background:#101c1e; border-radius:0 6px 6px 0; font-size:14px; line-height:1.8; margin-top:22px }
+    .note svg { margin-top:4px; color:var(--hint) }
+    .note.warn { background:#201c15; border-left-color:var(--amber) }
+    .note.warn svg { color:var(--amber) }
+    .note strong { margin-right:5px }
+    .steps { list-style:none; padding:0; margin:26px 0 0; counter-reset:steps }
+    .steps>li { position:relative; padding:0 0 23px 45px; counter-increment:steps }
+    .steps>li:last-child { padding-bottom:0 }
+    .steps>li:before { position:absolute; top:0; left:0; content:counter(steps); font:600 14px var(--mono); color:var(--accent); background:#1b2516; border:1px solid #394b27; border-radius:50%; width:28px; height:28px; display:grid; place-items:center }
+    .steps>li:not(:last-child):after { content:""; position:absolute; left:14px; top:35px; bottom:7px; width:1px; background:var(--line2) }
+    .steps>li>strong { display:block; font-size:17px; line-height:28px; margin-bottom:4px }
+    .steps p { font-size:15px }
+    .snippet { position:relative; margin:14px 0 12px; padding:16px 92px 16px 18px; border-radius:6px; background:#141b1d; border:1px solid var(--line) }
+    .snippet pre { line-height:1.75; font-size:14px; color:#e4ecdf; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word }
+    .snippet .quote { font-family:var(--sans); font-size:15px; line-height:1.85 }
+    .copy { position:absolute; top:10px; right:10px; font-size:13px; gap:5px; color:var(--body); border:1px solid var(--line2); min-width:63px; min-height:34px; border-radius:5px; padding:5px 8px; background:var(--panel) }
+    .copy svg { width:15px; height:15px }
+    .no-js .snippet { padding-right:18px }
+    .flow { display:flex; align-items:center; gap:5px 10px; font-size:14px; margin:22px 0 16px; flex-wrap:wrap; font-weight:550; color:var(--ink) }
+    .flow i { color:var(--accent); font-style:normal }
+    .flow span { color:var(--muted); font-weight:400; margin-right:6px }
+    table { border-collapse:collapse; width:100%; text-align:left; table-layout:fixed; font-size:15px; line-height:1.7; margin:18px 0 0 }
+    th { color:var(--muted); font-weight:550; font-size:13px; padding:11px 14px; background:var(--panel); border-block:1px solid var(--line) }
+    td { vertical-align:top; padding:15px 14px; border-bottom:1px solid var(--line) }
+    td:first-child { color:var(--ink); font-weight:550 }
+    th:first-child { width:24% }
+    td:nth-child(2):not(:last-child),th:nth-child(2):not(:last-child) { width:40% }
+    .example { border:1px solid var(--line2); border-radius:9px; overflow:hidden; margin:27px 0 21px; background:var(--panel) }
+    .example-head { justify-content:space-between; gap:14px; flex-wrap:wrap; padding:17px 21px; border-bottom:1px solid var(--line) }
+    .example-head h3 { font-size:17px; margin:0 }
+    .example-head small { font-size:12px; color:var(--sub) }
+    .schedule { display:grid; grid-template-columns:repeat(3,1fr); padding:23px 21px }
+    .when { position:relative; padding-right:12px }
+    .when:not(:last-child):before { content:""; position:absolute; left:12px; right:0; top:11px; border-top:1px dashed #475553 }
+    .time-label { color:var(--accent); gap:8px; width:fit-content; position:relative; background:var(--panel); font-size:13px; line-height:22px; padding-right:12px }
+    .time-label:before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px var(--panel),0 0 0 4px currentColor; margin-left:4px }
+    .when:nth-child(2) .time-label { color:var(--hint) }
+    .when:nth-child(3) .time-label { color:var(--amber) }
+    .when b { display:block; font-size:23px; font-weight:620; letter-spacing:-.04em; margin:9px 0 1px }
+    .when p { font-size:13px; color:var(--muted) }
+    .example-foot { display:flex; gap:16px; align-items:center; padding:14px 20px; border-top:1px solid var(--line); background:#141b1b }
+    .example-foot .button { font-size:13px; background:#23301b; color:var(--accent); flex:none; min-height:36px; padding:8px 13px; border:1px solid #40522d }
+    .example-foot .button:hover { border-color:var(--accent) }
+    .example-foot output { color:var(--body); font-size:14px; line-height:1.65 }
+    .split { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:25px }
+    .split>div { padding-top:17px; border-top:1px solid var(--line2) }
+    .split h3 { margin:0 0 9px; font-size:18px }
+    .split p { color:var(--body); font-size:15px }
+    .split strong { color:var(--ink) }
+    .line-list { margin:14px 0 0; padding:0; list-style:none }
+    .line-list li { padding:12px 0; border-bottom:1px solid var(--line); display:grid; grid-template-columns: minmax(90px,21%) minmax(0,1fr); align-items:baseline; gap:20px; font-size:15px }
+    .line-list li:last-child { border-bottom:0 }
+    .line-list strong { font-size:15px }
+    .system-flow { margin:26px 0; border:1px solid var(--line); border-radius:8px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:21px 23px; background:var(--panel) }
+    .system-flow div { flex:1; text-align:center }
+    .system-flow b,.system-flow small { display:block }
+    .system-flow b { font-size:16px }
+    .system-flow small { font-size:12px; color:var(--muted); margin-top:3px }
+    .system-flow i { color:var(--accent); font-size:18px; font-style:normal; font-family:var(--mono) }
+    .source-list { flex-wrap:wrap; gap:8px 20px; margin:24px 0 0; font-size:14px }
+    .source-list a:after { content:" ↗"; font-size:12px }
+    details { border-bottom:1px solid var(--line) }
+    summary { position:relative; list-style:none; padding:17px 32px 17px 0; cursor:pointer; color:var(--ink); font-size:16px; font-weight:600; line-height:1.6 }
+    summary::-webkit-details-marker { display:none }
+    summary:after { content:"+"; position:absolute; right:5px; top:50%; transform:translateY(-50%); color:var(--accent); font:21px var(--mono) }
+    details[open]>summary:after { content:"−" }
+    details[open]>summary { padding-bottom:8px }
+    details .answer { padding-bottom:19px; font-size:15px }
+    details p { max-width:53em }
+    .filters { gap:6px; flex-wrap:wrap; margin:24px 0 14px }
+    .filters button { padding:7px 12px; border-radius:5px; font-size:14px; color:var(--muted); border:1px solid transparent }
+    .filters button:hover { color:var(--ink); background:var(--soft) }
+    .filters button[aria-pressed=true] { color:var(--accent); background:#1b2516; border-color:#3d502a }
+    #count { color:var(--muted); font-size:13px; margin-left:auto }
+    .work { margin:0; font-size:14px }
+    .work th:first-child { width:18% }
+    .work th:nth-child(2):not(:last-child),.work td:nth-child(2):not(:last-child) { width:24%; color:var(--ink) }
+    .work th:nth-child(2):not(:last-child) { color:var(--muted) }
+    .work td { padding-block:11px }
+    .work td:first-child { font-family:var(--mono); font-size:13px; white-space:nowrap; font-weight:400; color:var(--muted) }
+    .work td:first-child a { margin-left:8px }
+    .work tr:target { background:#1b2516 }
+    .foot { border-top:1px solid var(--line); padding:25px 0 0; font-size:13px; color:var(--muted); flex-wrap:wrap; justify-content:space-between; gap:12px }
+    .foot a { color:var(--body) }
+    dialog { color:var(--ink); width:min(620px,calc(100vw - 28px)); padding:0; margin:12vh auto auto; border:1px solid #44504f; border-radius:12px; background:var(--panel); box-shadow:0 20px 100px #05080abb }
+    dialog::backdrop { background:#05090ac4 }
+    .find-head { padding:12px 16px; gap:13px; border-bottom:1px solid var(--line) }
+    #query { flex:1; min-width:0; font-size:16px; line-height:32px; outline:0 }
+    #find-close { color:var(--muted); padding:6px 8px; font-size:14px; border-radius:4px; border:1px solid var(--line2) }
+    .results { max-height:min(55vh,485px); overflow:auto; padding:8px; scrollbar-width:thin }
+    .result { display:block; padding:11px 13px; border-radius:6px; color:var(--ink); font-size:15px; line-height:1.55 }
+    .result:hover,.result:focus-visible,.result.selected { background:#202b22; color:var(--accent) }
+    .result small { display:block; color:var(--muted); font-size:13px; line-height:1.6; margin-top:4px }
+    .findbase { padding:10px 17px; color:var(--muted); font-size:12px; justify-content:space-between; border-top:1px solid var(--line) }
+    .no-results { padding:26px 14px; font-size:15px; color:var(--muted) }
+    .status { position:fixed; z-index:25; bottom:28px; left:50%; transform:translateX(-50%); padding:9px 16px; color:var(--ink); background:#223022; border:1px solid #445339; box-shadow:0 4px 20px #090d0ecc; border-radius:7px; font-size:14px; width:max-content; max-width:90vw }
+    .status:empty { display:none }
+    @media (max-width:1180px) {
+      :root { --rail:203px; --gap:34px }
+      .wrap { padding-inline:3.5vw }
+      .side { padding-right:9px }
+      .hero { padding:50px 0 38px; grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr) }
+      .topic { padding:18px 16px }
+      .factline { gap:7px 13px }
+      .factline .info { margin-left:0 }
+      .work th:first-child { width:20% }
+    }
+    @media (max-width:930px) {
+      :root { --head:60px }
+      .layout { display:block }
+      .wrap { padding-inline:clamp(20px,5vw,42px) }
+      .barin { gap:15px }
+      #nav-toggle,#nav-close { display:flex }
+      .side { position:fixed; z-index:20; top:0; left:0; width:min(312px,88vw); height:100dvh; max-height:100dvh; padding:14px 24px 36px; background:var(--bg); border-right:1px solid var(--line2); visibility:hidden; transform:translateX(-100%) }
+      .side.open { visibility:visible; transform:none }
+      .side a { padding:10px 14px; font-size:15px }
+      .rail-top { margin:0 }
+      .rail-top span:last-of-type { display:none }
+      .shade:not([hidden]) { display:block; position:fixed; inset:0; z-index:19; background:#020607b8 }
+      .no-js .side { position:static; width:100%; height:auto; max-height:none; padding:16px 0; visibility:visible; transform:none; border-bottom:1px solid var(--line); border-right:0 }
+      .no-js .side nav { display:flex; flex-wrap:wrap; gap:4px 10px }
+      .no-js .side small,.no-js .rail-note,.no-js .rail-top { display:none }
+      .no-js .side a { font-size:13px; margin:0; padding:5px 7px; gap:5px }
+      .hero { grid-template-columns:minmax(0,1.55fr) minmax(200px,1fr) }
+      .searchkey { width:145px }
+      .chapter { padding:44px 0 49px }
+      .work th:first-child { width:145px }
+    }
+    @media (max-width:670px) {
+      body { font-size:15px; line-height:1.75 }
+      .tools { gap:16px }
+      .tools .hide-sm,.sep,.brand-label,.searchkey kbd { display:none }
+      .brand { font-size:21px; gap:5px }
+      .brand .mark { width:27px }
+      .barin { gap:13px }
+      .act,.searchkey { min-width:32px; width:auto; height:40px; min-height:40px; padding:0; background:none; border:0; justify-content:center }
+      .tools .ico,#nav-toggle .ico { width:20px; height:20px }
+      .hero { display:block; padding:37px 0 28px }
+      .drawing { position:absolute; width:119px; height:115px; top:12px; right:-4px; opacity:.92 }
+      h1 { margin:13px 0 21px; font-size:clamp(32px,8.8vw,45px); letter-spacing:-.065em }
+      h1 span { font-size:.76em }
+      .byline { font-size:12px; gap:7px }
+      .byline time { font-size:12px }
+      .dek { max-width:none; font-size:16px; line-height:1.75 }
+      .actions { gap:14px 18px; margin-top:22px }
+      .actions .button { padding:9px 14px }
+      .factline { gap:5px 15px; font-size:12px; padding:12px 0 }
+      .factline .info { width:100% }
+      .index { display:block; margin-top:15px }
+      .topic { display:grid; grid-template-columns:27px 1fr auto; gap:3px 12px; border-left:0; border-top:1px solid var(--line); padding:17px 15px; align-items:center }
+      .topic svg { grid-row:1; width:21px; height:21px; margin:0 }
+      .topic strong { font-size:16px }
+      .topic p { grid-row:2; grid-column:2/4; line-height:1.65 }
+      .topic .topic-link { grid-column:3; grid-row:1; margin:0; padding:0; font-size:12px }
+      .first-title { margin-top:29px; font-size:22px }
+      .chapter { padding:39px 0 41px }
+      .kicker { font-size:11px; margin-bottom:10px }
+      h2 { font-size:26px }
+      h3 { margin:25px 0 10px; font-size:18px }
+      .desc { font-size:15px }
+      .flow { gap:3px 7px; margin:17px 0 13px }
+      .steps>li { padding-left:38px }
+      .steps>li>strong { font-size:16px }
+      .snippet { padding:13px 14px }
+      .snippet pre { font-size:13px }
+      .snippet .quote { font-size:14px }
+      .copy { position:static; margin:10px 0 0 auto; font-size:13px }
+      .note { padding:13px; gap:9px }
+      .split { grid-template-columns:1fr; gap:20px }
+      .split>div { padding-top:13px }
+      .line-list li { display:block; padding-block:14px }
+      .line-list strong { display:block; margin-bottom:5px }
+      .example-head { padding:14px 15px; gap:4px 12px }
+      .schedule { display:block; padding:18px 15px }
+      .when { display:grid; grid-template-columns:91px minmax(0,1fr); gap:4px; padding:0 0 20px; align-items:center }
+      .when:last-child { padding-bottom:0 }
+      .time-label { align-self:start; padding:2px 0; font-size:13px; gap:10px }
+      .when b { margin:0; font-size:18px; line-height:1.45 }
+      .when p { grid-column:2 }
+      .when:not(:last-child):before { left:7px; top:22px; right:auto; bottom:0; border-top:none; border-left:1px dashed #53615d }
+      .example-foot { flex-direction:column; align-items:flex-start; padding:14px 15px; gap:10px }
+      .system-flow { flex-direction:column; padding:15px 18px; gap:6px }
+      .system-flow i { transform:rotate(90deg); line-height:1 }
+      .system-flow div { display:flex; gap:5px 12px; flex-direction:column }
+      .system-flow small { margin:0 }
+      .data-table,.data-table tbody,.data-table tr,.data-table td,.work,.work tbody { display:block; width:100% }
+      .data-table thead,.work thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap }
+      .data-table tr { padding:14px 0; border-bottom:1px solid var(--line) }
+      .data-table td,.data-table td:nth-child(2):not(:last-child),.work td,.work td:nth-child(2):not(:last-child) { padding:0; border:0; width:auto }
+      .data-table td:first-child { font-size:16px; padding-bottom:4px }
+      .data-table td:nth-child(3) { color:var(--muted); font-size:14px; padding-top:5px }
+      .data-table td:nth-child(3):before { content:"注意："; color:var(--amber) }
+      .work tr { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:5px 16px; border-bottom:1px solid var(--line); padding:14px 0 }
+      .work td:last-child { grid-column:1/-1 }
+      .work td:nth-child(2):not(:last-child) { font-weight:600 }
+      .work td:first-child a { margin-left:4px }
+      .filters { gap:5px; margin-top:18px }
+      .filters button { font-size:13px; padding:7px 8px }
+      .findbase span:last-child { display:none }
+      .result { padding:11px 9px }
+      dialog { margin-top:6vh }
+      .results { max-height:56vh }
+    }
+    @media (max-width:380px) {
+      .wrap { padding-inline:16px }
+      .tools { gap:9px }
+      .barin { gap:7px }
+      .brand { font-size:19px }
+      .drawing { width:93px; top:18px; height:90px }
+      .byline .sep { display:none }
+      .topic { padding-inline:12px; gap:4px 8px }
+      .actions { gap:16px }
+      .actions .button { padding:9px 12px }
+      .actions .link { font-size:13px }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .topic,.button,.filters button,.act,.side a { transition:background .15s ease,color .15s ease }
+    }
+    @media print {
+      @page { size:A4; margin:15mm 16mm 17mm }
+      :root { color-scheme:light; --ink:#151c1a; --body:#24312d; --muted:#414e4c; --sub:#495956; --accent:#375912; --hint:#195761; --amber:#744e18; --line:#c7cec9; --line2:#aab5b0; --panel:#f2f5f1; --bg:#fff; --soft:#f4f6f5 }
+      body { font:10.5pt/1.58 var(--sans); background:white; color:var(--body) }
+      .bar,.side,.shade,.progress,.enhance,.drawing,.actions,.status,dialog,.skip,.topic svg,.topic-link,.foot a { display:none!important }
+      .layout,.wrap,main { display:block; width:auto; max-width:none; margin:0; padding:0 }
+      .print-only { display:block!important }
+      .chapter { display:block; padding:6mm 0; margin:0 }
+      .hero { display:block; padding:0 0 3mm }
+      h1 { font-size:32pt; margin:4mm 0; letter-spacing:-.04em }
+      h2 { font-size:20pt }
+      h3,.first-title { font-size:14pt; margin:5mm 0 2mm }
+      h4 { font-size:11pt }
+      .kicker { font-size:9pt; margin:0 0 2mm }
+      .factline,.byline { padding-block:2mm; font-size:9pt }
+      .dek,.desc { font-size:11pt; margin-top:2mm; max-width:none }
+      .index,.split { display:grid; gap:4mm; background:none; border:none; margin-top:3mm }
+      .topic,.split>div { display:block; padding:2mm 0; border:none }
+      .topic strong,.split h3,.steps>li>strong { font-size:11pt }
+      .topic p,.split p,.steps p,.note,.line-list li,.line-list strong,details .answer,td,th,.source-list,.fine,.example-foot output,.flow { font-size:10pt }
+      .snippet,code,.note,.note.warn,.example,.example-foot,.steps>li:before,.system-flow { background:var(--panel); color:var(--body); box-shadow:none }
+      code,.snippet pre,.snippet .quote { font-size:9.5pt; color:var(--ink) }
+      .snippet { padding:3mm 4mm; margin:2mm 0 }
+      .note { padding:2.5mm 3mm; margin-top:3mm }
+      .line-list li,.work td,td,th { padding:2mm }
+      .steps { margin-top:4mm }
+      .steps>li { padding-bottom:3mm; padding-left:10mm }
+      .source-list { margin-top:3mm }
+      .work { margin-top:4mm }
+      .work tr[hidden] { display:table-row!important }
+      .example-head,.example-foot,.schedule,.system-flow { padding:3mm }
+      .when b { font-size:13pt }
+      .time-label { background:none }
+      .example { margin:3mm 0 }
+      .when:before { display:none }
+      summary { font-size:11pt; padding:3mm 0 1mm!important }
+      details .answer { display:block!important; padding-bottom:2.5mm }
+      summary:after { display:none }
+      .foot { padding-top:3mm }
+      .kicker,h1,h2,h3,h4,summary,.desc,thead,.flow { break-after:avoid }
+      p,li { orphans:2; widows:2 }
+      tr,.note,.topic,.snippet,.example,.system-flow,.steps>li,.line-list li,.split>div,details { break-inside:avoid }
+      .work tr:target { background:none }
+      #roadmap { break-before:page; border-top:0; padding-top:0 }
+      .desc { break-inside:avoid }
+      .brand,.byline,.factline,.source-list,.line-list,table { break-inside:auto }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#intro">跳到正文</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></symbol>
+      <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 11.5h1"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></symbol>
+      <symbol id="i-desk" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4m-5-11 3 3 6-6"/></symbol>
+      <symbol id="i-brief" viewBox="0 0 24 24"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17h15M8 8h7m-7 4h4"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10 0 6-6-6-6M14 3l-4 18"/></symbol>
+    </defs>
+  </svg>
+  <header class="bar">
+    <div class="wrap barin">
+      <button type="button" class="act enhance" id="nav-toggle" aria-controls="toc" aria-expanded="false" aria-label="打开目录"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="brand" href="#intro" aria-label="RunNorm 手册首页">
+        <svg viewBox="0 0 40 34" fill="currentColor" class="mark" aria-hidden="true"><g transform="translate(3,1) skewX(-9)"><rect x="4" y="21" width="7" height="10" rx="1"/><rect x="14" y="14" width="7" height="17" rx="1"/><rect x="24" y="6" width="7" height="25" rx="1"/></g></svg>
+        RunNorm
+      </a>
+      <span class="brand-label">项目手册</span>
+      <div class="tools">
+        <button type="button" class="searchkey enhance" id="find" aria-label="搜索手册" aria-haspopup="dialog" aria-keyshortcuts="/ Control+k Meta+k"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span class="hide-sm">搜索手册</span><kbd aria-hidden="true">/</kbd></button>
+        <button type="button" class="act enhance" id="print" aria-label="打印手册或保存为 PDF"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg><span class="hide-sm">打印</span></button>
+        <span class="sep" aria-hidden="true"></span>
+        <a class="act" href="https://github.com/GOXF/RunNorm" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 GitHub 仓库"><span class="hide-sm">GitHub</span><svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
+      </div>
+    </div>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+  </header>
+  <div class="shade" id="shade" hidden></div>
+  <div class="wrap layout">
+    <aside class="side" id="toc" aria-label="手册目录">
+      <div class="rail-top"><span>阅读目录</span><span id="position">01 / 10</span><button type="button" class="act enhance" id="nav-close" aria-label="关闭目录"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <nav aria-label="章节">
+        <small>开始使用</small>
+        <a href="#intro" aria-current="location"><span>01</span>项目概览</a>
+        <a href="#start"><span>02</span>启动与保存</a>
+        <a href="#tasks"><span>03</span>任务与今日计划</a>
+        <a href="#reminders"><span>04</span>提醒与通知</a>
+        <a href="#review"><span>05</span>个人自问与复盘</a>
+        <small>数据与接入</small>
+        <a href="#data"><span>06</span>数据位置与备份</a>
+        <a href="#handoff"><span>07</span>AI 接手项目</a>
+        <a href="#architecture"><span>08</span>架构与连接方式</a>
+        <small>维护参考</small>
+        <a href="#roadmap"><span>09</span>24 项工单索引</a>
+        <a href="#checks"><span>10</span>验证与常见问题</a>
+      </nav>
+      <div class="rail-note"><strong>GOXF / RunNorm</strong><br>基线 <a href="https://github.com/GOXF/RunNorm/commit/0b3e54ede28a8b60dc0e05a7cedf99245f42832d" target="_blank" rel="noopener noreferrer">0b3e54e ↗</a><br>正文可离线阅读</div>
+    </aside>
+    <main id="main">
+      <section id="intro" class="chapter" data-chapter="项目概览" tabindex="-1">
+        <div class="hero">
+          <div class="lead">
+            <div class="byline"><span class="tag">项目与使用手册</span><span aria-hidden="true">/</span><time datetime="2026-12-16">2026.12.16</time></div>
+            <h1>RunNorm<span>有序</span></h1>
+            <p class="dek">在同一个工作台安排任务、查看提醒、回顾项目进度。换一个 AI 接手时，它能从项目规则和交接记录中找到上次停下的位置。</p>
+            <div class="actions">
+              <a class="button primary" href="#start">开始使用<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="link" href="#data">数据存在哪里？<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </div>
+          </div>
+          <svg class="drawing" viewBox="0 0 410 340" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="#56625e" opacity=".64"/></pattern>
+              <radialGradient id="fade"><stop offset=".55" stop-color="#f1f5ef"/><stop offset="1" stop-color="#f1f5ef" stop-opacity="0"/></radialGradient>
+              <mask id="halo"><ellipse cx="205" cy="170" rx="204" ry="170" fill="url(#fade)"/></mask>
+              <linearGradient id="tile" x1=".9" y1=".7" x2=".18" y2=".2"><stop stop-color="#304321"/><stop offset="1" stop-color="#17231c"/></linearGradient>
+              <linearGradient id="edge" x1="0" x2="1" y1=".5" y2=".5"><stop stop-color="#587439"/><stop offset=".5" stop-color="#d0fa48"/><stop offset="1" stop-color="#9bc536"/></linearGradient>
+              <linearGradient id="slab" x1="0" x2=".95" y1="0" y2="1"><stop stop-color="#25312f"/><stop offset="1" stop-color="#11191b"/></linearGradient>
+            </defs>
+            <path mask="url(#halo)" fill="url(#dots)" d="M0 0h410v340H0z"/>
+            <g stroke="#40504d" stroke-width="1">
+              <path d="m26 218 177 94 180-94M26 183l177-94 180 94" stroke-dasharray="4 6"/>
+              <path d="M36 105h12m-6-6v12m324 126h12m-6-6v12M294 43h10m-5-5v10M88 275h10m-5-5v10"/>
+              <path d="M61 202v12q0 6 7 10l128 68q8 5 16 0l130-68q7-4 7-10v-12" fill="#141e1f"/>
+              <path d="m69 193 127-67q8-4 16 0l129 67q16 8 0 17l-129 69q-8 4-16 0L69 210q-16-9 0-17Z" fill="url(#slab)"/>
+              <path d="m85 201 119-63 122 63-122 65Z" stroke-dasharray="3 5"/>
+            </g>
+            <g stroke="#78918a" stroke-width="1.25">
+              <path d="M61 151v12q0 6 7 10l128 68q8 5 16 0l130-68q7-4 7-10v-12" fill="#192321"/>
+              <path d="m69 142 127-67q8-4 16 0l129 67q16 8 0 17l-129 69q-8 4-16 0L69 159q-16-9 0-17Z" fill="url(#slab)"/>
+              <path d="m118 129 151 80m-117-98 151 80M107 178l151-80m-113 100 151-80" opacity=".38"/>
+              <path d="m79 159 85 45m51 10 116-61" stroke="#bbd0c8" opacity=".6"/>
+            </g>
+            <g stroke="#b8df58" stroke-width="1.25" stroke-dasharray="3 5" opacity=".8">
+              <path d="M61 103v99m288-99v99M204 170v110"/>
+            </g>
+            <path d="M61 99v12q0 6 7 10l128 68q8 5 16 0l130-68q7-4 7-10V99" fill="#304523" stroke="#99bd49" stroke-width="1.35"/>
+            <path d="m69 90 127-67q8-4 16 0l129 67q16 8 0 17l-129 69q-8 4-16 0L69 107q-16-9 0-17Z" fill="url(#tile)" stroke="url(#edge)" stroke-width="2"/>
+            <g transform="matrix(1 .53 -1 .53 205 30)">
+              <rect x="21" y="22" width="89" height="89" rx="12" stroke="#b5dc53" stroke-width="1.3" opacity=".74"/>
+              <path d="m39 67 17 17 37-41" stroke="#d0fa48" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+            </g>
+            <g fill="#d0fa48"><circle cx="61" cy="152" r="3"/><circle cx="349" cy="152" r="3"/><circle cx="204" cy="242" r="3"/></g>
+          </svg>
+        </div>
+        <div class="factline">
+          <span><b>版本</b>本机版 · 未正式发布</span>
+          <span><b>GitHub</b><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d" target="_blank" rel="noopener noreferrer">0b3e54e ↗</a></span>
+          <span class="info">这是说明页，不会保存任务</span>
+        </div>
+        <h2 class="first-title">你想先做什么？</h2>
+        <div class="index">
+          <a class="topic" href="#tasks">
+            <svg class="ico" aria-hidden="true"><use href="#i-desk"/></svg>
+            <strong>安排今天的工作</strong><p>建任务、看四象限，分清计划日、提醒时间和截止日。</p><span class="topic-link">看操作示例 →</span>
+          </a>
+          <a class="topic" href="#handoff">
+            <svg class="ico" aria-hidden="true"><use href="#i-brief"/></svg>
+            <strong>让 AI 接手项目</strong><p>复制开场白，确认项目、规则和上一次停在哪里。</p><span class="topic-link">看开场白 →</span>
+          </a>
+          <a class="topic" href="#roadmap">
+            <svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>
+            <strong>了解内部实现</strong><p>从原规划的 24 张工单，查到每个模块解决的问题。</p><span class="topic-link">查工单索引 →</span>
+          </a>
+        </div>
+        <h3>这个版本能做什么？</h3>
+        <p>RunNorm 是从 ai-workflow 独立出来的项目。它保留原 <a href="https://github.com/GOXF/ai-workflow/pull/199" target="_blank" rel="noopener noreferrer">#199 工作台</a>的深色页面、日程和任务入口。个人可以在电脑上长期记录计划。维护者可以核对规则，用模拟数据检查工作流，并追溯到原项目的设计。</p>
+        <ul class="line-list">
+          <li><strong>日常可用</strong><span>新建和编辑任务、确认计划、查看提醒、记录个人自问与项目复盘。退出后再打开，同一系统用户仍能读取已保存的内容。</span></li>
+          <li><strong>可离线验证</strong><span>规则分发、任务交回、调度、审批、通知回执和切换保护都有相应模块。测试用临时资料运行，不代表实际机器已接入。</span></li>
+          <li><strong>未接通</strong><span>这个 GitHub 版本没有自定义存储切换、团队服务器、多机自动同步或成员权限管理。原系统仍负责实际工作流，下载源码不会接管它。</span></li>
+        </ul>
+      </section>
+
+      <section id="start" class="chapter" data-chapter="启动与保存" tabindex="-1">
+        <div class="kicker">02 / QUICK START</div>
+        <h2>第一次打开，先保存一条任务</h2>
+        <p class="desc">要记录自己的工作，请运行程序。单独打开这份手册或演示 HTML，都不会把内容写进任务账本。</p>
+        <ol class="steps">
+          <li><strong>拿到完整项目</strong><p>有仓库访问权限时，打开 <a href="https://github.com/GOXF/RunNorm" target="_blank" rel="noopener noreferrer">GOXF/RunNorm</a>，下载源码并解压，找到包含 <code>RunNorm.cmd</code> 和 <code>Cargo.lock</code> 的根目录。拿到完整项目后，日常使用不需要登录 GitHub。</p></li>
+          <li><strong>准备运行环境</strong><p>需要 Python 3.10 或更新版本。如果项目目录中没有编译好的 Rust 核心，首次启动还需要 Rust、Cargo 和锁文件对应的依赖缓存。启动器只尝试离线构建，缺少依赖不会自动联网下载。</p></li>
+          <li><strong>在 Windows 双击 <code>RunNorm.cmd</code></strong><p>保留启动窗口，浏览器会打开本机页面。若浏览器没有弹出，在同一台电脑打开窗口里显示的临时地址。不要把这个地址发给同事。</p></li>
+          <li><strong>新增、退出，再打开</strong><p>进入「任务 → ＋ 任务」，输入“整理评审材料”，点「添加」。看到已保存提示后，点右上角「退出」。再次双击启动器，确认任务仍在。只关浏览器标签页不会停止程序。</p></li>
+        </ol>
+        <details>
+          <summary>用命令行启动，或查看构建错误</summary>
+          <div class="answer">
+            <p>在项目根目录的终端执行。第一行构建本项目核心，第二行启动可保存的工作台。已有核心时，只需第二行。</p>
+            <div class="snippet"><pre>cargo build --release --offline --locked --target-dir target -p runnorm-core
+python -B -X utf8 -m runnorm local</pre></div>
+            <p>构建失败时先保留错误信息，确认 Python、Cargo 和依赖缓存是否可用。不要靠新建空账本来解决程序启动问题。</p>
+          </div>
+        </details>
+        <h3>三个入口，保存行为不同</h3>
+        <table class="data-table">
+          <thead><tr><th>入口</th><th>适合做什么</th><th>注意事项</th></tr></thead>
+          <tbody>
+            <tr><td>本机工作台</td><td><code>RunNorm.cmd</code> 或 <code>runnorm local</code>。管理自己的任务、计划和提醒。</td><td>写入当前系统用户的本机账本。</td></tr>
+            <tr><td>合成预览</td><td><code>runnorm preview</code>。用示例内容浏览原页面。</td><td>标有「预览 · 不保存」，刷新会清除交互修改。</td></tr>
+            <tr><td>接手检查</td><td><code>runnorm init</code>。列出项目或核对指定资料。</td><td>不打开任务账本，不启动工作台。</td></tr>
+          </tbody>
+        </table>
+        <p class="fine">表中的 <code>runnorm …</code> 是子命令简写；实际运行时在前面加 <code>python -B -X utf8 -m</code>。可复制的完整命令见各章节。</p>
+      </section>
+
+      <section id="tasks" class="chapter" data-chapter="任务与今日计划" tabindex="-1">
+        <div class="kicker">03 / TASKS</div>
+        <h2>把要做的事排进今天</h2>
+        <p class="desc">截止日回答“最晚何时交”，计划日回答“哪天做”，提醒时间回答“何时再看一眼”。它们可以不同。</p>
+        <figure class="example" aria-label="改期示例">
+          <div class="example-head"><h3>把演示稿发给评审</h3><small>操作示例 · 不写入账本</small></div>
+          <div class="schedule">
+            <div class="when"><span class="time-label">计划日</span><b id="plan-day">周二</b><p>预留 45 分钟整理材料</p></div>
+            <div class="when"><span class="time-label">提醒时间</span><b>周三 15:00</b><p>再核对一次附件</p></div>
+            <div class="when"><span class="time-label">截止日</span><b>周四</b><p>最晚在这一天提交</p></div>
+          </div>
+          <div class="example-foot">
+            <button type="button" class="button enhance" id="reschedule" aria-pressed="false">模拟改到周三</button>
+            <output id="result" aria-live="polite">修改计划日，不会自动移动提醒和截止日。</output>
+          </div>
+        </figure>
+        <h3>从任务到确认计划</h3>
+        <ol class="steps">
+          <li><strong>用四象限确定先后</strong><p>新建时填写任务内容，可选象限、截止日和提醒。按重要性与紧急程度选择象限，在详情里调整分组。相似任务建议写清对象，例如“核对周会演示稿”和“核对客户演示稿”。</p></li>
+          <li><strong>改名或调整截止日</strong><p>点开任务，选「编辑」，修改标题、改日期或清空截止日，最后点「保存」。同名任务先核对原文和任务记录，避免改错。仅修改截止日，不会自动移动已有提醒。</p></li>
+          <li><strong>补上执行条件</strong><p>点任务 →「计划与依赖」，填项目、负责人、优先级、预计分钟、承诺、依赖、等待原因和下一步。可以先保存草稿。这里的负责人是本机标签，不会给对方发任务或授予访问权。</p></li>
+          <li><strong>按可用时间重算</strong><p>打开「日程 → 今天 → 今日计划」。默认每天 480 分钟。若今天只有两小时，填 120，再点「重算建议」。按日期、项目、负责人筛选。重算只预览；要保留当天的时间预算，另点「保存容量」。</p></li>
+          <li><strong>确认并记录变化</strong><p>选好日期再点「确认计划」。已确认的计划要改期时，写下原因，例如“等评审意见”。昨天未完成的计划会提示核对，不会悄悄顺延。取消计划不会删除原任务。</p></li>
+        </ol>
+        <div class="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>怎么查一条任务改过什么？</strong>从「后台 → 推送明细 → 任务待办」点一条提醒，选「查看原任务」。「任务记录」能按版本核对名称、计划、截止日、改期原因与完成状态。旧记录缺可靠时间时只显示版本。本机记录不能证明团队成员身份、消息送达或交付通过。</p></div>
+      </section>
+
+      <section id="reminders" class="chapter" data-chapter="提醒与通知" tabindex="-1">
+        <div class="kicker">04 / REMINDERS</div>
+        <h2>提醒显示在哪里？</h2>
+        <p class="desc">看日程，不用等手机消息。本机版能显示到期事项，也能记录通知偏好；它没有连接真实发送渠道。</p>
+        <div class="flow"><span>查看路径</span>日程 <i>→</i> 今天 / 接下来的一次性安排 <i>→</i> 原任务</div>
+        <ul class="line-list">
+          <li><strong>一次性提醒</strong><span>新建任务时可加一个时间。之后在「任务 → 编辑 → ＋ 加提醒」继续添加，保存前检查日期和时间。每条任务最多 20 个提醒。</span></li>
+          <li><strong>每天或每周</strong><span>在「任务详情 → 管理提醒」选择开始时间、频率和时区。按所选时区计算，再按北京时间显示。可暂停、恢复、稍后 10 分钟或取消。</span></li>
+          <li><strong>任务完成后</strong><span>标完成会停止提醒。取消完成不会恢复旧提醒，需要重新设置；只取消提醒则不会删掉任务。</span></li>
+          <li><strong>跨日与刷新</strong><span>页面开启时通常每 30 秒刷新一次日程，切回页面时也会检查。退出程序后不在后台继续提醒。</span></li>
+        </ul>
+        <h3>通知订阅不是发送开关</h3>
+        <div class="flow">后台 <i>→</i> 推送明细 <i>→</i> 通知订阅</div>
+        <p>可分别设置<strong>任务提醒、进度汇报、续费到期、自问提醒、PR 动态、CI 状态</strong>六类事件。渠道选项有沿用原通道、微信机器人、ntfy、Server酱或关闭，还可设置跨午夜的免打扰时段。</p>
+        <p>比如选「22:00 到 08:00」并保存，只会记住偏好。日程条目仍可见，页面不会弹系统通知，也不会生成真实的发送回执。要找某条提醒，去「推送明细 → 任务待办 → 查看原任务」。</p>
+        <div class="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>为什么不另做一套发送服务？</strong>项目借鉴了腾讯 teamai-cli 按事件选渠道的做法，沿用原提醒和回执机制。接入时只保留一个实际发送方；不知道是否送达时先核对，不盲目补发。</p></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/references/items/teamai-cli.md" target="_blank" rel="noopener noreferrer">设计参考</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/notifications.py" target="_blank" rel="noopener noreferrer">订阅实现</a></div>
+      </section>
+
+      <section id="review" class="chapter" data-chapter="个人自问与复盘" tabindex="-1">
+        <div class="kicker">05 / REFLECTION</div>
+        <h2>个人记录与项目复盘分开看</h2>
+        <div class="split">
+          <div><h3>留给自己</h3><p>「任务 → 今年主线」记录方向。「日程 → 自问」可以回看近七天，填写后点别处保存。跨过午夜时，正在写的回答仍归在原日期，点「今天」再写新一天。</p></div>
+          <div><h3>留给项目</h3><p>在「日程 → 自问」下方打开「项目复盘」，按北京时间回看某天确认过的计划、完成与取消完成、临时任务和手工标记。点任务名核对原记录。</p></div>
+        </div>
+        <h3>怎么把复盘变成明天的任务？</h3>
+        <p>例如，今天临时完成了演示稿，但还没确认收件人。先在复盘中找到原任务，补记需要复核的原因。看到建议后，只有主动点「采纳为明日待办」才会新建任务。重复采纳不会重复建单；补记其他原因后，可点「查看原待办」核对，不会再自动创建一条。</p>
+        <div class="note warn"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>七天是回看范围，不是自动删除期限。</strong>复盘不读个人自问或聊天，但个人记录和任务保存在同一份本机数据库里。分享整个数据库也会分享其中的私人内容。</p></div>
+      </section>
+
+      <section id="data" class="chapter" data-chapter="数据位置与备份" tabindex="-1">
+        <div class="kicker">06 / STORAGE</div>
+        <h2>代码在 GitHub，任务在自己的电脑上</h2>
+        <p class="desc">两个人下载同一个项目，各自在自己的电脑上运行，默认看到的是各自的任务。用同一台电脑、同一个系统账号启动不同的源码副本，则可能打开同一本账。</p>
+        <h3>去哪里找本机账本？</h3>
+        <p>Windows 下按 <kbd>Win</kbd> + <kbd>R</kbd>，粘贴下面的<strong>目录</strong>并回车。启动过可保存版本后，目录里应有 <code>local.db</code>。</p>
+        <div class="snippet"><pre>%LOCALAPPDATA%\RunNorm</pre></div>
+        <p class="fine">Windows 完整路径：<code>%LOCALAPPDATA%\RunNorm\local.db</code>。没有设置 LOCALAPPDATA 时，程序使用 <code>~/.local/share/RunNorm/local.db</code>。这是普通 SQLite 文件，不是加密保险箱。</p>
+        <h3>备份或换电脑</h3>
+        <ol class="steps">
+          <li><strong>先退出所有工作台</strong><p>用页面右上角的「退出」，确认所有使用这份账本的启动窗口已结束。不要在写入过程中单独复制数据库文件。</p></li>
+          <li><strong>备份整个数据目录</strong><p>复制到只有本人有权访问的位置，标上日期。不要放进 Git 仓库、公开网盘、工单或对话。下载源码和保存网页都不能替代账本备份。</p></li>
+          <li><strong>恢复前保留两边的原件</strong><p>在目标电脑确认系统账号和数据位置。若已有账本，先单独备份，别用旧文件直接覆盖新记录。两边都改过时先人工核对，当前版本不会合并两份账本。</p></li>
+          <li><strong>用副本核对</strong><p>在程序关闭时把可信备份副本放到目标账号下空的 RunNorm 数据目录。重开后核对最近一条任务、截止日、提醒和一条旧记录，再决定是否使用这份副本。</p></li>
+        </ol>
+        <h3>三种存储需求，当前支持哪种？</h3>
+        <table class="data-table">
+          <thead><tr><th>场景</th><th>GitHub 基线</th><th>使用边界</th></tr></thead>
+          <tbody>
+            <tr><td>默认本机</td><td>已支持。跟随当前系统用户保存，无需团队账号。</td><td>本机数据不随 Git 提交同步。</td></tr>
+            <tr><td>自定义目录</td><td>此版本没有供用户切换路径的入口。</td><td>不要用移动数据库或修改源码冒充无损迁移。</td></tr>
+            <tr><td>团队服务器</td><td>此版本没有开通共享账本、设备配对、成员管理或自动同步。</td><td>不要让多台电脑直接同时写同一个数据库文件。</td></tr>
+          </tbody>
+        </table>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/local.py" target="_blank" rel="noopener noreferrer">账本路径与桌面入口</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/docs/private-home.md" target="_blank" rel="noopener noreferrer">私密资料边界</a></div>
+      </section>
+
+      <section id="handoff" class="chapter" data-chapter="AI 接手项目" tabindex="-1">
+        <div class="kicker">07 / HANDOFF</div>
+        <h2>给下一个 AI 的开场白</h2>
+        <p class="desc">根据对方能读到的资料选择一种。维护 GitHub 仓库和使用本机工作台是两件事：更新代码不需要把个人任务交给 AI。</p>
+        <h3>从 GitHub 接手维护</h3>
+        <p>下面是针对仓库维护的建议文案。先读清楚当前版本和待办，再决定要改什么。不要把手册中的快照提交当成未来的最新版本。</p>
+        <div class="snippet"><pre class="quote">请以 GitHub 的 GOXF/RunNorm 为准，先核对实际默认分支、最新提交、相关未合并 PR 和检查结果。阅读 README.md、AGENTS.md、handoff/state.md 与本次涉及的源码，区分已经合入、仍在草稿和没有验收的内容。不要依据其他电脑上的副本推断仓库状态。先汇报已核事项与缺口，等我说明需求；不要读取真实账本、上传私密资料、合并或部署。</pre></div>
+        <h3>从本机工作台接手</h3>
+        <div class="flow">更多 <i>→</i> AI 工作流 <i>→</i> 做事规则 <i>→</i> 接手项目 · 开场白</div>
+        <p>这是仓库里的原版短开场白。项目名留空会先列项目；填成「RunNorm」则直接核对该项目。没有技能的环境可展开「完整步骤」。</p>
+        <div class="snippet"><pre class="quote">请用 RunNorm 本机版 aiw-init 初始化项目「」。没有技能就读 RunNorm 目录下的 templates/OPENING.md，读不到就问我要完整版。按第 0–5 步执行，项目名留空先让我选，不连旧服务器，汇报后等我说需求。</pre></div>
+        <details>
+          <summary>接手时具体核对哪六步？</summary>
+          <div class="answer">
+            <ul class="line-list">
+              <li><strong>0　自检</strong><span>说明能否读取指定资料、运行命令和使用 Git。只有聊天能力时，仅根据用户提供的内容判断。</span></li>
+              <li><strong>1　确认来源</strong><span>确认允许读取的项目和版本。只拿到一段开场白，不代表拿到了项目文件。</span></li>
+              <li><strong>2　选择项目</strong><span>名称已明确就直接核对；未指定时先列出可选项目。遇到同名或缺失就停下确认，不替用户猜。</span></li>
+              <li><strong>3　阅读交接</strong><span>阅读通用规则、工作流、回复模板，以及项目的 README、AGENTS 和 handoff/state.md。找上次结果、未完成事项和限制。</span></li>
+              <li><strong>4　校验版本</strong><span>对照规则指纹、文件摘要和实际提交。变化时重读差异。未获取 Git 元数据就写明未核，不把摘要当成读过正文。</span></li>
+              <li><strong>5　汇报</strong><span>列出已核、缺口和阻塞项，等用户说明具体任务。过去的操作记录不能代替新授权。</span></li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary>只想核对本机资料，需要先启动桌面或安装 Rust 吗？</summary>
+          <div class="answer">
+            <p>不用。只读初始化需要 Python 3.10+ 和项目文件。项目未选时，先执行：</p>
+            <div class="snippet"><pre>python -B -X utf8 -m runnorm init</pre></div>
+            <p>项目已明确为 RunNorm 时，可直接执行下列命令核对并比对指纹：</p>
+            <div class="snippet"><pre>python -B -X utf8 -m runnorm init RunNorm
+python -B -X utf8 bin/audit.py --fp</pre></div>
+            <p>默认只登记 RunNorm，不遍历电脑。若另有获准的外置清单，列出和选择时应指定同一份 <code>--projects</code> 文件。核对外部项目只读指定材料，不运行其中的脚本。</p>
+          </div>
+        </details>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/onboarding.md" target="_blank" rel="noopener noreferrer">接入说明</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/templates/OPENING.md" target="_blank" rel="noopener noreferrer">完整开场白</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/templates/reply.md" target="_blank" rel="noopener noreferrer">汇报模板</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/handoff/state.md" target="_blank" rel="noopener noreferrer">接手记录</a></div>
+      </section>
+
+      <section id="architecture" class="chapter" data-chapter="架构与连接方式" tabindex="-1">
+        <div class="kicker">08 / ARCHITECTURE</div>
+        <h2>一次保存，经过哪些部分？</h2>
+        <p class="desc">网页只负责交互。Python 在本机检查输入和版本、读写账本；需要计算时调用本项目的 Rust 核心。浏览器不需要直接打开数据库。</p>
+        <div class="system-flow" aria-label="本机保存链路">
+          <div><b>浏览器工作台</b><small>原页面与任务表单</small></div><i aria-hidden="true">→</i>
+          <div><b>Python 服务</b><small>回环地址 · 版本校验</small></div><i aria-hidden="true">→</i>
+          <div><b>任务与提醒</b><small>Book / Reminders</small></div><i aria-hidden="true">→</i>
+          <div><b>SQLite</b><small>本机事务保存</small></div>
+        </div>
+        <p>假设两个窗口打开同一任务。甲先改了截止日并保存，乙仍拿着旧版本。乙再保存时，程序会拒绝覆盖新内容。先复制乙窗口还没保存的文字，再刷新核对差异。不要为了强行保存而重置账本。</p>
+        <h3>能连上机器，不等于任务已同步</h3>
+        <ul class="line-list">
+          <li><strong>连接机器</strong><span>维护时按目标环境约定的优先级选择连接方式。可以用已有的 MCP 连接，也可以通过 SSH 使用密钥或获准的密码登录。这里列的是可选方式，不是固定顺序。当前版本不会自动切换连接；日常使用工作台不需要登录服务器。</span></li>
+          <li><strong>MCP 工具</strong><span><code>bin/mcp-rules.py</code> 提供只读规则和资料查询。<code>register_mcp</code> 可由宿主登记 <code>task_brief</code> 和 <code>task_return</code>，用于取任务和交回结果供复核。它们没有为工作台建立共享账本。</span></li>
+          <li><strong>团队协作</strong><span>真正的多机协作还需要共同的数据来源、身份与权限、并发冲突处理和断线恢复。仅能登录一台机器，或能调用一个 MCP 工具，都不足以证明这些功能已经运行。</span></li>
+          <li><strong>原系统切换</strong><span>原 ai-workflow 保留历史与运行职责。切换前要确认当前写入方、在途操作和已有回执；回退也要保留之后的新记录，不能用旧快照直接覆盖。任何时候只允许一个实际写入方和一个提醒发送出口。</span></li>
+        </ul>
+        <details>
+          <summary>开发者从哪个目录读起？</summary>
+          <div class="answer">
+            <ul class="line-list">
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/core" target="_blank" rel="noopener noreferrer">core/</a></strong><span>Rust 决策核心。处理时区、任务规则、调度、健康检查和路由等计算，不负责对外发布。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm" target="_blank" rel="noopener noreferrer">runnorm/</a></strong><span>Python 实现。先看 <code>__main__.py</code> 分发入口，再看 <code>local.py</code>、<code>desk.py</code>、<code>local_view.py</code> 和 <code>store.py</code>。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/compat" target="_blank" rel="noopener noreferrer">compat/</a></strong><span>保存原 #199 的固定公开输入、Pulse 深色主题与字体。用于核对原页面，不是运行现场的配置备份。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/baseline" target="_blank" rel="noopener noreferrer">baseline/</a>、<a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/bin" target="_blank" rel="noopener noreferrer">bin/</a></strong><span>原行为回放、规则核对、兼容包与恢复检查。不能将演练脚本当成生产服务启动器。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/tests" target="_blank" rel="noopener noreferrer">tests/</a></strong><span>独立测试，使用临时目录和合成输入。可从任务、提醒、接手和切换的测试反查行为边界。</span></li>
+            </ul>
+          </div>
+        </details>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/README.md" target="_blank" rel="noopener noreferrer">模块说明</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/compat/README.md" target="_blank" rel="noopener noreferrer">兼容来源</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/bin/mcp-rules.py" target="_blank" rel="noopener noreferrer">只读规则工具</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/handoff.py" target="_blank" rel="noopener noreferrer">任务交回接口</a></div>
+      </section>
+
+      <section id="roadmap" class="chapter" data-chapter="24 项工单索引" tabindex="-1">
+        <div class="kicker">09 / WORKSTREAMS</div>
+        <h2>原规划的 24 项工作</h2>
+        <p class="desc">按 <a href="https://github.com/GOXF/ai-workflow/pull/173" target="_blank" rel="noopener noreferrer">ai-workflow #173 总规划</a>与独立版模块说明整理。W 编号是模块索引，# 编号链接到原仓工单。这里解释设计范围，不表示工单已关闭、PR 已合并或现场已启用。</p>
+        <div class="filters enhance" role="group" aria-label="筛选工单">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="rules" aria-pressed="false">规则与回执</button>
+          <button type="button" data-filter="work" aria-pressed="false">任务与权限</button>
+          <button type="button" data-filter="ops" aria-pressed="false">执行与恢复</button>
+          <button type="button" data-filter="review" aria-pressed="false">复盘与切换</button>
+          <output id="count" aria-live="polite">24 项</output>
+        </div>
+        <table class="work" id="tickets">
+          <thead><tr><th>原工单</th><th>模块</th><th>要解决的问题</th></tr></thead>
+          <tbody>
+            <tr id="w01" data-group="rules"><td>W01 <a href="https://github.com/GOXF/ai-workflow/issues/174" target="_blank" rel="noopener noreferrer">#174</a></td><td>原行为对照</td><td>用固定的 #199 页面与输入回放旧行为，保留需要修正的反例。</td></tr>
+            <tr id="w02" data-group="rules"><td>W02 <a href="https://github.com/GOXF/ai-workflow/issues/175" target="_blank" rel="noopener noreferrer">#175</a></td><td>运行保护</td><td>在隔离环境检查禁用机器、取消、重跑和超时，避免重复执行。</td></tr>
+            <tr id="w03" data-group="rules"><td>W03 <a href="https://github.com/GOXF/ai-workflow/issues/176" target="_blank" rel="noopener noreferrer">#176</a></td><td>规则来源</td><td>列出稳定的规则编号、旧入口、生成关系与变更指纹。</td></tr>
+            <tr id="w04" data-group="rules"><td>W04 <a href="https://github.com/GOXF/ai-workflow/issues/177" target="_blank" rel="noopener noreferrer">#177</a></td><td>规则发布</td><td>按版本送达规则，区分已经送达和实际加载。</td></tr>
+            <tr id="w05" data-group="rules"><td>W05 <a href="https://github.com/GOXF/ai-workflow/issues/178" target="_blank" rel="noopener noreferrer">#178</a></td><td>旧结果与进度</td><td>接续历史任务，核对进度、等待和接管条件，不从失联推断完成。</td></tr>
+            <tr id="w06" data-group="rules"><td>W06 <a href="https://github.com/GOXF/ai-workflow/issues/179" target="_blank" rel="noopener noreferrer">#179</a></td><td>原页回执</td><td>在原页面区分各端收到、已加载和仍未核实的规则版本。</td></tr>
+            <tr id="w07" data-group="work"><td>W07 <a href="https://github.com/GOXF/ai-workflow/issues/180" target="_blank" rel="noopener noreferrer">#180</a></td><td>任务与提醒</td><td>保持任务身份稳定，保留手工调整，处理跨日计划与多个提醒时间。</td></tr>
+            <tr id="w08" data-group="work"><td>W08 <a href="https://github.com/GOXF/ai-workflow/issues/181" target="_blank" rel="noopener noreferrer">#181</a></td><td>六种交回方式</td><td>通过聊天、静态分段包、无脚本表单、HTTP、命令行或 MCP 交回结果，再由复核人确认。</td></tr>
+            <tr id="w09" data-group="work"><td>W09 <a href="https://github.com/GOXF/ai-workflow/issues/182" target="_blank" rel="noopener noreferrer">#182</a></td><td>今日计划与依据</td><td>按风险、承诺、可用时间和依赖给出建议，明确区分建议与确认。</td></tr>
+            <tr id="w10" data-group="work"><td>W10 <a href="https://github.com/GOXF/ai-workflow/issues/183" target="_blank" rel="noopener noreferrer">#183</a></td><td>参考资料与采用</td><td>记录参考来源、采用位置、版本和许可，能追查后续变化。</td></tr>
+            <tr id="w11" data-group="work"><td>W11 <a href="https://github.com/GOXF/ai-workflow/issues/184" target="_blank" rel="noopener noreferrer">#184</a></td><td>审批与执行分开</td><td>区分查看、批准和执行的权限，避免把同意方案当成已执行。</td></tr>
+            <tr id="w12" data-group="work"><td>W12 <a href="https://github.com/GOXF/ai-workflow/issues/185" target="_blank" rel="noopener noreferrer">#185</a></td><td>凭据隔离</td><td>把敏感凭据交给受信环境处理，独立核对领取、轮换与撤销。</td></tr>
+            <tr id="w13" data-group="ops"><td>W13 <a href="https://github.com/GOXF/ai-workflow/issues/186" target="_blank" rel="noopener noreferrer">#186</a></td><td>跨平台执行端</td><td>核对核心程序、架构和协议，记录断线、恢复和退出状态。</td></tr>
+            <tr id="w14" data-group="ops"><td>W14 <a href="https://github.com/GOXF/ai-workflow/issues/187" target="_blank" rel="noopener noreferrer">#187</a></td><td>调度对照</td><td>把旧选择、候选建议与接单回执摆在一起，先比较再决定。</td></tr>
+            <tr id="w15" data-group="ops"><td>W15 <a href="https://github.com/GOXF/ai-workflow/issues/188" target="_blank" rel="noopener noreferrer">#188</a></td><td>执行与回收</td><td>核对任务、机器和本次尝试，避免把受理取消当成资源已释放。</td></tr>
+            <tr id="w16" data-group="ops"><td>W16 <a href="https://github.com/GOXF/ai-workflow/issues/189" target="_blank" rel="noopener noreferrer">#189</a></td><td>独立巡检</td><td>区分健康、异常和信号缺失，防止把过期的观察当作实时情况。</td></tr>
+            <tr id="w17" data-group="ops"><td>W17 <a href="https://github.com/GOXF/ai-workflow/issues/190" target="_blank" rel="noopener noreferrer">#190</a></td><td>中断恢复</td><td>先查原业务编号和独立回执，再决定是否恢复，防止重复操作。</td></tr>
+            <tr id="w18" data-group="ops"><td>W18 <a href="https://github.com/GOXF/ai-workflow/issues/191" target="_blank" rel="noopener noreferrer">#191</a></td><td>修复草稿</td><td>同一故障反复出现时停止盲目重试，保留复现结果和最小修复供复核。</td></tr>
+            <tr id="w19" data-group="review"><td>W19 <a href="https://github.com/GOXF/ai-workflow/issues/192" target="_blank" rel="noopener noreferrer">#192</a></td><td>项目复盘</td><td>从项目任务和明确标记回看当天工作，隔离个人自问；建议须手工采纳。</td></tr>
+            <tr id="w20" data-group="review"><td>W20 <a href="https://github.com/GOXF/ai-workflow/issues/193" target="_blank" rel="noopener noreferrer">#193</a></td><td>经验与复发</td><td>按生效时间和相同条件比较问题是否复发，区分规则、脚本和配置的影响。</td></tr>
+            <tr id="w21" data-group="review"><td>W21 <a href="https://github.com/GOXF/ai-workflow/issues/194" target="_blank" rel="noopener noreferrer">#194</a></td><td>模型质量与费用</td><td>对照同类样本的质量、返工、费用和延迟，缺少依据时保留原策略。</td></tr>
+            <tr id="w22" data-group="review"><td>W22 <a href="https://github.com/GOXF/ai-workflow/issues/195" target="_blank" rel="noopener noreferrer">#195</a></td><td>复验与差异</td><td>重放原页面和关键流程，把离线结果与仍需现场核实的事项分开。</td></tr>
+            <tr id="w23" data-group="review"><td>W23 <a href="https://github.com/GOXF/ai-workflow/issues/196" target="_blank" rel="noopener noreferrer">#196</a></td><td>单一写入与回退</td><td>切换前先冻结写入、核清在途操作和回执；回退也要保留新增记录。</td></tr>
+            <tr id="w24" data-group="review"><td>W24 <a href="https://github.com/GOXF/ai-workflow/issues/197" target="_blank" rel="noopener noreferrer">#197</a></td><td>旧入口保留</td><td>核实旧入口的负责人、调用与恢复能力。证据不完整时保留旧入口。</td></tr>
+          </tbody>
+        </table>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/baseline/README.md" target="_blank" rel="noopener noreferrer">W01–W03 对照方法</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/README.md" target="_blank" rel="noopener noreferrer">查看模块与原工单的对应关系</a></div>
+      </section>
+
+      <section id="checks" class="chapter" data-chapter="验证与常见问题" tabindex="-1">
+        <div class="kicker">10 / VERIFICATION</div>
+        <h2>怎样知道真的生效了？</h2>
+        <p class="desc">日常记录先看能否重新打开。开发时再按改动范围选择检查。离线测试通过，只说明测试覆盖的行为成立，不能代替真实接入验收。</p>
+        <h3>普通使用者的三个检查</h3>
+        <ul class="line-list">
+          <li><strong>保存</strong><span>新增一条测试任务，正常退出并重启。任务标题、日期、象限还在，说明当前账号的保存和读取已连通。</span></li>
+          <li><strong>提醒</strong><span>给这条任务设置几分钟后的提醒，在「日程」核对显示，标完成后再看是否停止。不要用手机是否收到消息判断本机提醒是否正常。</span></li>
+          <li><strong>改期</strong><span>先确认计划，再改计划日并填原因。展开「任务记录」，检查计划日的变化和原截止日是否保留。</span></li>
+        </ul>
+        <h3>开发与复核</h3>
+        <details>
+          <summary>只改了接入文案，要跑全部 CI 吗？</summary>
+          <div class="answer">
+            <p>不是每次都要跑完整套件。仓库的最小检查建议：接入或规则变更先核对规则目录，再跑接手测试。准备合并时，还要独立确认当前仓库实际要求的检查。</p>
+            <div class="snippet"><pre>python -B -X utf8 bin/mcp-rules.py --check
+python -B -X utf8 tests/test_onboarding.py</pre></div>
+            <p>第一条核对 27 份规则与文档的目录及指纹，不会启动 MCP 服务。第二条覆盖项目选择、旧入口、交接材料和页面接入。</p>
+          </div>
+        </details>
+        <details>
+          <summary>任务、提醒、页面或恢复包改动，怎么验证？</summary>
+          <div class="answer">
+            <p>在完整源码根目录执行。需要 Python、Rust 与离线依赖缓存，Windows 场景还会使用 Git for Windows 和 Windows PowerShell。</p>
+            <div class="snippet"><pre>python -B -X utf8 check.py</pre></div>
+            <p>它在项目内构建核心，运行 Rust 测试、演示、原行为回放、单元模板核对及 Python 场景测试。若还改了原工作台导航，按仓库说明另跑浏览器链接检查。外部机器不可用时，把那部分记为未核。</p>
+          </div>
+        </details>
+        <details>
+          <summary>如何生成一份不含个人任务的演示页？</summary>
+          <div class="answer">
+            <p>已有本项目的 Rust 核心后，在 PowerShell 执行。每次使用新的临时文件名，避免覆盖以前的演示。</p>
+            <div class="snippet"><pre>$view = Join-Path $env:TEMP ("RunNorm-" + [guid]::NewGuid() + ".html")
+python -B -X utf8 -m runnorm preview $view</pre></div>
+            <p>打开命令输出的文件，核对右上角「预览 · 不保存」。演示页不连接真实提醒渠道，不会随 GitHub 更新。要核对提醒延期与完成，可以另外运行：</p>
+            <div class="snippet"><pre>python -B -X utf8 -m runnorm demo</pre></div>
+            <p>合成场景的预期结果是原时间不触发、延期后一次、完成后不再触发，真实发送为零。</p>
+          </div>
+        </details>
+        <h3>常见问题</h3>
+        <details>
+          <summary>重新打开后，看不到昨天的任务怎么办？</summary>
+          <div class="answer"><p>先确认打开的是可保存的工作台，而不是预览或说明 HTML。核对系统账号和 <a href="#data">账本路径</a>，再检查项目筛选和任务分组，查看已完成项。若旧文件不见了，先保留目录现状、查找可信备份，不要用空文件覆盖。</p></div>
+        </details>
+        <details>
+          <summary>提示另一窗口已保存，怎么保住我的修改？</summary>
+          <div class="answer"><p>先复制当前未保存的内容，再刷新，核对最新记录后只重做需要的修改。旧窗口直接重试不能代替版本核对。本机版本没有团队冲突合并界面。</p></div>
+        </details>
+        <details>
+          <summary>为什么有推送明细，却收不到手机通知？</summary>
+          <div class="answer"><p>本机版保留原页面入口，能展示提醒、保存订阅偏好，但没有连接发送服务。任务记录说明内容变了，送达回执才说明外部渠道收到了；两者不是一回事。</p></div>
+        </details>
+        <details>
+          <summary>换台电脑登录 GitHub，任务会跟着过来吗？</summary>
+          <div class="answer"><p>不会。GitHub 管的是程序和文档，不是个人账本。一次性换机见<a href="#data">备份与恢复</a>；持续共享需要另外接入协作服务，不能把数据库提交到 GitHub。</p></div>
+        </details>
+        <details>
+          <summary>工作台里的参考资料怎么查？</summary>
+          <div class="answer"><p>打开「库 → 资料库 → 历史参考资料」。这里保留了 #199 的 28 条公开书目，可以离线搜标题、短名或多个标签，例如 <code>Tencent 规则管理</code>。展开记录可看当时的许可、日期与来源位置。历史书目不是最新采用清单，通知订阅的设计依据见<a href="#reminders">提醒与通知</a>。</p></div>
+        </details>
+        <details>
+          <summary>如何判断手册和仓库是不是同一个版本？</summary>
+          <div class="answer"><p>本手册依据 <a href="https://github.com/GOXF/RunNorm/commit/0b3e54ede28a8b60dc0e05a7cedf99245f42832d" target="_blank" rel="noopener noreferrer">提交 0b3e54e</a>，编写时默认分支为 <code>codex/runnorm-local</code>。查看仓库当前默认分支的最新提交和已合并变化。若提交不同，先比较相关功能和说明文件；未合并的草稿不能当作正式功能。</p></div>
+        </details>
+        <h3>去哪里查原文？</h3>
+        <p>正文、目录和示例不依赖网络。只有主动点开来源链接时才访问 GitHub；私有仓库需要相应权限。手册不读取任务账本，也不保存搜索词或示例修改。下载后的副本不会自动更新。</p>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/README.md" target="_blank" rel="noopener noreferrer">项目首页</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/docs/ci-min.md" target="_blank" rel="noopener noreferrer">最小检查</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/check.py" target="_blank" rel="noopener noreferrer">完整检查清单</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/UPGRADE.md" target="_blank" rel="noopener noreferrer">升级与回退</a><a href="https://github.com/GOXF/RunNorm/pulls" target="_blank" rel="noopener noreferrer">查看 PR</a></div>
+      </section>
+      <footer class="foot"><span>RunNorm · 有序　/　项目手册　·　2026.12.16</span><a class="link" href="#intro">回到顶部 <svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></a></footer>
+    </main>
+  </div>
+  <dialog id="finder" aria-label="搜索项目手册">
+    <div class="find-head">
+      <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" id="query" placeholder="搜索章节、关键词或工单号…" aria-label="搜索手册内容" autocomplete="off" spellcheck="false" autofocus>
+      <button type="button" id="find-close">关闭</button>
+    </div>
+    <div class="results" id="results" aria-label="搜索结果"></div>
+    <div class="findbase"><span id="matches" role="status"></span><span>↑ ↓ 选择　Enter 跳转　Esc 关闭</span></div>
+  </dialog>
+  <div role="status" class="status" id="status"></div>
+  <script>
+    (() => {
+      'use strict';
+      const byId = id => document.getElementById(id);
+      const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const sections = all('section[data-chapter]');
+      const links = all('#toc nav a');
+      const toc = byId('toc'), opener = byId('nav-toggle'), shade = byId('shade');
+      const dialog = byId('finder'), input = byId('query'), results = byId('results');
+      const buttons = all('[data-filter]'), rows = all('#tickets tbody tr');
+      const narrow = matchMedia('(max-width:930px)');
+      let prior = -1, frame = 0, toastTimer, chosen = 0;
+
+      function updatePosition() {
+        const y = document.documentElement.scrollTop;
+        const height = document.documentElement.scrollHeight - innerHeight;
+        const fraction = height > 0 ? Math.min(1, Math.max(0, y / height)) : 0;
+        byId('progress').style.transform = 'scaleX(' + fraction + ')';
+        let at = 0;
+        sections.forEach((s, i) => { if (s.getBoundingClientRect().top <= 124) at = i; });
+        if (fraction > .998) at = sections.length - 1;
+        if (at !== prior) {
+          links.forEach((a, i) => {
+            if (i === at) a.setAttribute('aria-current', 'location');
+            else a.removeAttribute('aria-current');
+          });
+          byId('position').textContent = String(at + 1).padStart(2, '0') + ' / ' + sections.length;
+          prior = at;
+        }
+        frame = 0;
+      }
+      function refresh() { if (!frame) frame = requestAnimationFrame(updatePosition); }
+      function menu(open, back = false) {
+        toc.classList.toggle('open', open);
+        document.body.classList.toggle('locked', open);
+        shade.hidden = !open;
+        byId('main').inert = open;
+        document.querySelector('.bar').inert = open;
+        opener.setAttribute('aria-expanded', String(open));
+        if (open) byId('nav-close').focus();
+        else if (back) opener.focus();
+      }
+      opener.onclick = () => menu(true);
+      byId('nav-close').onclick = shade.onclick = () => menu(false, true);
+      links.forEach(a => a.addEventListener('click', () => {
+        if (!shade.hidden) {
+          menu(false);
+          byId(a.hash.slice(1)).focus({preventScroll:true});
+        }
+      }));
+      addEventListener('resize', () => {
+        if (!narrow.matches && !shade.hidden) menu(false);
+        refresh();
+      });
+      addEventListener('scroll', refresh, {passive:true});
+      document.addEventListener('toggle', refresh, true);
+
+      const example = byId('reschedule');
+      example.onclick = () => {
+        const changed = example.getAttribute('aria-pressed') !== 'true';
+        example.setAttribute('aria-pressed', String(changed));
+        example.textContent = changed ? '还原示例' : '模拟改到周三';
+        byId('plan-day').textContent = changed ? '周三' : '周二';
+        byId('result').textContent = changed
+          ? '计划已改为周三。提醒仍在周三 15:00，截止日仍是周四。'
+          : '修改计划日，不会自动移动提醒和截止日。';
+      };
+
+      function notify(text) {
+        clearTimeout(toastTimer);
+        byId('status').textContent = text;
+        toastTimer = setTimeout(() => { byId('status').textContent = ''; }, 3200);
+      }
+      all('.snippet').forEach(box => {
+        const content = box.querySelector('pre');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mini copy enhance';
+        btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>复制';
+        btn.setAttribute('aria-label', content.classList.contains('quote') ? '复制接手文案' : '复制内容');
+        btn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(content.textContent);
+            notify('已复制');
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(content);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            notify('已选中内容，请用系统复制功能复制');
+          }
+        };
+        box.append(btn);
+      });
+
+      function selectGroup(group) {
+        buttons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.filter === group)));
+        rows.forEach(row => { row.hidden = group !== 'all' && row.dataset.group !== group; });
+        byId('count').textContent = rows.filter(row => !row.hidden).length + ' 项';
+        refresh();
+      }
+      buttons.forEach(btn => { btn.onclick = () => selectGroup(btn.dataset.filter); });
+      const clean = node => node.textContent.replace(/\s+/g, ' ').trim();
+      const entries = [];
+      sections.forEach(s => {
+        const title = s.dataset.chapter;
+        entries.push({id:s.id, title, text:clean(s.querySelector('.desc, .dek, h2'))});
+        let n = 0;
+        all('h3, details, .line-list li, .steps > li, .data-table tbody tr, .work tbody tr, .note, .snippet, .split > div, p', s).forEach(el => {
+          if (el.closest('.answer') || el.closest('.topic') || el.closest('.example') ||
+              (el.tagName === 'P' && el.closest('li,.split,.note,.hero'))) return;
+          let name = title, text = clean(el);
+          if (el.matches('details')) name = clean(el.querySelector('summary'));
+          if (el.matches('h3')) name = text;
+          if (el.matches('.work tr')) {
+            name = clean(el.cells[0]) + ' · ' + clean(el.cells[1]);
+            text = clean(el.cells[2]);
+          }
+          if (!el.id) el.id = s.id + '-item-' + (++n);
+          entries.push({id:el.id, title:name, text});
+        });
+      });
+
+      function buildResults() {
+        const q = input.value.trim().toLowerCase();
+        const words = q.split(/\s+/);
+        const found = q ? entries.filter(item => {
+          const text = (item.title + ' ' + item.text).toLowerCase();
+          return words.every(word => text.includes(word));
+        }) : entries.filter(item => item.id === byId(item.id).closest('section').id);
+        found.sort((a,b) => Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)));
+        results.replaceChildren();
+        chosen = 0;
+        found.forEach((item,i) => {
+          const anchor = document.createElement('a');
+          anchor.className = 'result' + (i === 0 ? ' selected' : '');
+          anchor.href = '#' + item.id;
+          anchor.textContent = item.title;
+          const small = document.createElement('small');
+          const pos = Math.max(0, item.text.toLowerCase().indexOf(words[0]) - 16);
+          small.textContent = (pos ? '…' : '') + item.text.slice(pos, pos + 70) + (item.text.length > pos + 70 ? '…' : '');
+          if (item.title !== item.text) anchor.append(small);
+          anchor.addEventListener('click', event => {
+            event.preventDefault();
+            dialog.close();
+            jump(item.id);
+          });
+          results.append(anchor);
+        });
+        if (!found.length) {
+          const message = document.createElement('div');
+          message.className = 'no-results';
+          message.textContent = '没有找到相符内容。试试「提醒」「备份」或「#180」。';
+          results.append(message);
+        }
+        results.scrollTop = 0;
+        byId('matches').textContent = q ? found.length + ' 条匹配' : '按章节浏览';
+      }
+      function jump(id) {
+        const dest = byId(id);
+        if (!dest) return;
+        if (dest.closest('#tickets') && dest.hidden) selectGroup('all');
+        const detail = dest.closest('details');
+        if (detail) detail.open = true;
+        if (location.hash !== '#' + id) location.hash = id;
+        dest.setAttribute('tabindex','-1');
+        dest.focus({preventScroll:true});
+        dest.scrollIntoView({block:'start'});
+        refresh();
+      }
+      function showSearch() {
+        if (!shade.hidden) menu(false);
+        if (!dialog.open) dialog.showModal();
+        input.value = '';
+        buildResults();
+        input.focus();
+      }
+      byId('find').onclick = showSearch;
+      byId('find-close').onclick = () => dialog.close();
+      dialog.addEventListener('click', e => {
+        if (e.target === dialog) {
+          const r = dialog.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+        }
+      });
+      input.oninput = buildResults;
+      input.onkeydown = e => {
+        if (e.isComposing) return;
+        const list = all('a', results);
+        if (!list.length) return;
+        if (e.key === 'Enter') { e.preventDefault(); list[chosen].click(); }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          list[chosen].classList.remove('selected');
+          chosen = (chosen + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+          list[chosen].classList.add('selected');
+          list[chosen].scrollIntoView({block:'nearest'});
+        }
+      };
+      addEventListener('keydown', e => {
+        if (e.isComposing || e.defaultPrevented) return;
+        if (e.key === 'Escape' && !shade.hidden) { e.preventDefault(); menu(false, true); return; }
+        if (dialog.open || e.target.matches('input, textarea, [contenteditable]')) return;
+        if ((e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey) ||
+            ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+          e.preventDefault(); showSearch();
+        }
+      });
+      addEventListener('hashchange', () => {
+        const dest = byId(location.hash.slice(1));
+        if (dest?.matches('#tickets tr[hidden]')) { selectGroup('all'); dest.scrollIntoView(); }
+      });
+      let printing;
+      addEventListener('beforeprint', () => {
+        if (printing) return;
+        printing = {closed:all('details:not([open])'), group:buttons.find(b => b.getAttribute('aria-pressed') === 'true').dataset.filter};
+        printing.closed.forEach(d => { d.open = true; });
+        selectGroup('all');
+      });
+      addEventListener('afterprint', () => {
+        if (!printing) return;
+        printing.closed.forEach(d => { d.open = false; });
+        selectGroup(printing.group);
+        printing = null;
+      });
+      byId('print').onclick = () => window.print();
+      document.documentElement.classList.remove('no-js');
+      updatePosition();
+      const initial = byId(location.hash.slice(1));
+      if (initial) {
+        if (initial.matches('details')) initial.open = true;
+        requestAnimationFrame(() => initial.scrollIntoView({block:'start'}));
+      }
+    })();
+  </script>
+</body>
+</html>
