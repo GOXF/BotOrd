@@ -177,6 +177,10 @@ const RN = (() => {
     finally { refreshing=false; }
   }
   addEventListener('DOMContentLoaded', () => {
+    // Browser Back can leave the mobile drawer outside the visible task section.
+    addEventListener('hashchange', () => {
+      if (location.hash !== '#tasks' && el('tkdm').classList.contains('open')) el('tkdx').click();
+    });
     el('rf').onclick = async () => {
       if (document.querySelector('.tked, #tkadd, #dir textarea, [data-dirty]') && !confirm('有内容正在编辑。放弃未保存的输入并刷新？')) return;
       await queue;

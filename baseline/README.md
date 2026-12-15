@@ -1,18 +1,23 @@
-# 独立版的离线复验
+# RunNorm · 离线基线与兼容检查
 
-所有命令在项目根目录执行。数据由程序在临时目录生成，无须旧仓、GitHub 或生产配置。
+以下是 ai-workflow 旧工单的本机对照，不是原服务，不接入 GitHub、通知或真实执行端。先按[构建说明](../README.md)构建工作区。示例中的 `runnorm` 和 `runnorm-baseline` 指 `target/release/` 下的平台可执行文件。
 
-| 工单 | 命令 | 能证明的范围 |
+| 对照 | 原生命令 | 核对范围 |
 | --- | --- | --- |
-| #174 | `python -B -X utf8 baseline/replay.py` | 运行固定 #199 的原控制台测试，再检查日程、任务、提醒、规则、CI 和自问。原提醒仍选中已完成项是旧行为反例，不是新版本的目标。 |
-| #174 | `python -B -X utf8 baseline/bench.py` | 同一份 TSV、同一机器逐分钟比较旧 Python 选择代码和 Rust 对照。结果必须逐条相同，再分别统计 30 次进程首响和 3,000 次常驻样例命中。 |
-| #175 / #190 | `python -B -X utf8 check.py` | 禁用机器、旧代次释放、取消和重跑、超时恢复、独立回执。无实际 GitHub 传输，启动旧调度或恢复命令会被拒绝。占位 CLI 仅接受 `-` 和明确给出的独立 OPS 目录。 |
-| #176 | `python -B -X utf8 baseline/rules_preview.py --manifest` | 公开目录中 27 个稳定 ID、旧入口、历史、固定模板及生成关系。受限项只列路径约定，不读取运行目录。 |
-| 本机接入 | `python -B -X utf8 tests/test_onboarding.py` | 读取实际本机规则而非合成规则，检查旧名、路径、链接、项目选择、交接摘要和离线导出。 |
-| #176 | `python -B -X utf8 baseline/rules_preview.py` | 生成两版合成规则，预览后按原字节还原；在临时目录回放 #199 说明页、流程图和重复渲染。 |
+| W01 / #174 | `runnorm-baseline` 或 `runnorm-baseline --stream` | 固定合成时钟、排序、已记录项与 48 小时边界。保留 #199 对已完成项的反例，不用于实际通知。 |
+| W02 / #175 | `cargo test -p runnorm --test ci --test adapters --offline --locked --target-dir target` | 卡顿意图、回执、历史恢复、合并只读判断、单写与去重；没有真实网络端口。 |
+| W03 / #176 | `runnorm rules inventory`、`runnorm audit --fp --all` | 27 个公开来源、旧名、模板与生成关系。受限项目只登记约定名称，不读取私有目录。 |
+| 接入 | `runnorm init RunNorm`、`runnorm mcp-rules --check` | 文件指纹、选中项目、旧路径、只读入口。 |
+| 原页与单元 | `runnorm compat audit`、`runnorm demo` | 只核对固定输入或运行合成样本，不启动旧脚本或定时器。 |
 
-**性能口径**：构建只用项目内 target 和本机缓存依赖。冷启动包含创建进程、首次选择及管道往返，不清系统缓存；常驻复用样例而非结果。峰值为 Windows 工作集或 Linux VmHWM。代码物理行范围分别是旧选择片段、Python 回放程序和 Rust 非测试回放程序。它们不是完整产品的比较，不能据此推断页面、数据库或真实发送速度。
+## 保留项目定制
 
-**规则差异**：`preview(previous, source, project, output)` 在三个输入之外的新目录生成旧路径，保留定制并列出差异；`restore(output)` 校验全部清单与摘要后只还原预览。修改技能或教训也要更新旧端指向并走查五种身份，文字声称豁免无效。测试见 `tests/test_rule_sources.py`。正式规则、完整提交历史、CI 执行记录与受限验收均留在原系统。
+`runnorm rules preview PREVIOUS SOURCE PROJECT NEW_DIRECTORY` 读取上次下发、新版和项目副本。新目录不得在任何输入目录内。校验旧锚点与相对链接，生成 `legacy/`、`before/`、`restore.json`；有定制冲突的原文保留在 `legacy/`，差异在 `review/`。输出含项目副本，只能保存在允许的私有空间。
 
-**版本边界**：原规划的开工基线为 `5105476`，#199 控制台草稿为 `758939c`，原仓合入 #202 后的历史核对点为 `fff86ca`。三者均不是独立版提交。#199 原有的 32 个测试文件中，原流水线当时调用 32 次，覆盖 31 个不同脚本；控制台回归在这里由 `replay.py` 单独运行。完整历史对照和成本校准不从当前代码量反推。
+`runnorm rules restore PREVIEW MANIFEST_SHA256 NEW_DIRECTORY` 用预览时独立留存的清单摘要验证全部成员，将原字节还原到**另一新目录**，不覆盖项目、预览或后来改动。未提交的定制不得用于公开打包。
+
+## 本地认领
+
+仅在受控的仓库外临时目录显式设置 `OPS`。`runnorm claim - 关键词 --who 持有人 --task 任务` 独占创建占位；`runnorm claim --list` 不显示代次凭据。续期、释放使用 `claim --renew 文件名` 或 `claim --release 文件名`，同时提供 `--who`、`--task`、`--generation`。旧代次不得更新新占位。认领回执不要提交到代码仓库。
+
+**版本边界**：原规划的开工基线为 `5105476`，#199 控制台草稿为 `758939c`，原仓合入 #202 后的历史核对点为 `fff86ca`。三者均不是独立版提交。#199 原有的 32 个测试文件中，原流水线当时调用 32 次，覆盖 31 个不同脚本；当前回归由 Rust 测试和可选浏览器用例独立完成。完整历史对照和成本校准不从当前代码量反推。

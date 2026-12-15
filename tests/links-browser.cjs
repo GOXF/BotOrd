@@ -1,42 +1,8 @@
 // #195/#197: measure actual visible destinations, not an inventory copied into a result.
-const {execFileSync} = require('node:child_process')
 const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
 const template = name => require('node:fs').readFileSync('templates/'+name+'.md','utf8').trim()
-const python = (code,input) => JSON.parse(execFileSync(process.env.RUNNORM_PYTHON||'python',
-  ['-B','-X','utf8','-c',code], {encoding:'utf8',input,maxBuffer:4*1024*1024}))
-const fixture = python(`
-from contextlib import closing
-from datetime import datetime
-from pathlib import Path
-from tempfile import TemporaryDirectory
-import sys
-sys.path.insert(0, 'baseline')
-from compat import inventory
-from runnorm.desk import Desk, PROJECT, BJ
-from runnorm.local_notes import Personal
-from runnorm.local_view import page, SNAPSHOT
-from runnorm.notifications import local_settings
-from runnorm.preview import synthetic
-from runnorm.store import encode, open_store
-with TemporaryDirectory() as tmp, closing(open_store(Path(tmp)/'links.db')) as db:
-    now = datetime.now(BJ)
-    desk = Desk(db)
-    notes = Personal(desk)
-    for i, label in enumerate(('第一张卡', '第二张卡')):
-        desk.add(dict(text=label, q=1, group='', due='', remind='2032-06-05T0'+str(8+i)+':15'), i, now)
-    before = desk.read(now)
-    second, first = [t['id'] for t in before['tasks']]
-    before['state']['edits'] = {first:'同一显示名', second:'同一显示名'}
-    desk.save(before['state'], 2, now)
-    history = desk.history({'id':first}, 3)
-    state = encode(desk.read(now))
-    html = page().replace(SNAPSHOT, SNAPSHOT.replace('</script>',state+'</script>'))
-    response = {'__life/direction':notes.read('direction',now), '__life/reflect':notes.read('reflect',now),
-                '__tasks/notifications':local_settings(db,PROJECT,int(now.timestamp()))}
-    print(encode(dict(links=sorted(k for k in inventory() if k.startswith('page:')),
-                      local=html,preview=synthetic()[1],response=response,history=history)))
-`)
+const fixture = require('./native-fixture.cjs')('links')
 assert.equal(fixture.links.length,26)
 const results = []
 ;(async () => {
@@ -130,11 +96,7 @@ const results = []
         })
         landings[name]=shown
       }
-      const misses=python(`
-import json,sys
-from runnorm.retirement import _landing
-print(json.dumps([k for k,v in json.load(sys.stdin).items() if not _landing(k,v)]))
-`,JSON.stringify(landings))
+      const misses = Object.keys(landings).filter(name => !fixture.landed(name,landings[name]))
       assert.equal(landings['page:#home'].panel,'t1')
       if (mode==='local') {
         await page.goto(url+'#flow')
