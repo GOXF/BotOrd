@@ -2,6 +2,7 @@
 const {execFileSync} = require('node:child_process')
 const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
+const template = name => require('node:fs').readFileSync('templates/'+name+'.md','utf8').trim()
 const python = (code,input) => JSON.parse(execFileSync(process.env.RUNNORM_PYTHON||'python',
   ['-B','-X','utf8','-c',code], {encoding:'utf8',input,maxBuffer:4*1024*1024}))
 const fixture = python(`
@@ -71,6 +72,38 @@ const results = []
         if (tab) await page.locator('.wtab[data-p="'+tab.slice(1,-1)+'"]')[touch?'tap':'click']()
         if (mode==='local' && hash.endsWith('reflect')) await page.locator('#rq textarea').first().waitFor()
         if (mode==='local' && hash==='#direction') await page.locator('#dir-edit:enabled').waitFor()
+        if (hash==='#workflow' && tab==='[rules]') {
+          const activate=loc=>touch?loc.tap():loc.press('Enter')
+          const intake=page.locator('#rn-intake')
+          await activate(intake.locator(':scope > summary'))
+          if (mode==='local' && !touch) {
+            for (const w of [901,930,958,1001]) {
+              await page.setViewportSize({width:w,height:850})
+              assert(await page.locator('#local-exit').evaluate(el=>el.getBoundingClientRect().right<=innerWidth))
+            }
+            await page.setViewportSize({width,height:850})
+          }
+          assert(await page.locator('#rn-opening').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
+          // Exercise both permission outcomes without touching the user's clipboard.
+          await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+            writeText:async text=>{if(window.denyCopy)throw Error('denied');window.copied=text}
+          }}))
+          for (const [id,source] of [['rn-opening','OPENING-SHORT'],['rn-steps','OPENING']]) {
+            if (id==='rn-steps') await activate(intake.locator('details summary'))
+            const box=page.locator('#'+id), button=intake.locator('button[data-copy="'+id+'"]')
+            assert(await box.isVisible() && await box.evaluate(el=>el.readOnly))
+            assert.equal(await box.inputValue(),template(source))
+            await page.evaluate(()=>{window.denyCopy=false;window.copied=null})
+            await activate(button)
+            assert.equal(await page.evaluate(()=>window.copied),template(source))
+            assert.equal(await button.evaluate(el=>el.nextElementSibling.textContent),'已复制')
+            await page.evaluate(()=>{window.denyCopy=true;window.copied=null})
+            await activate(button)
+            assert.equal(await page.evaluate(()=>window.copied),null)
+            assert(await box.evaluate(el=>el.selectionStart===0 && el.selectionEnd===el.value.length))
+            assert.match(await button.evaluate(el=>el.nextElementSibling.textContent),/手动复制/)
+          }
+        }
         if (hash==='#materials') {
           const query=page.getByRole('searchbox',{name:'搜索历史参考资料'})
           const cards=page.locator('#materials [data-ref]:visible')

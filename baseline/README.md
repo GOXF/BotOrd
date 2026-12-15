@@ -8,6 +8,7 @@
 | #174 | `python -B -X utf8 baseline/bench.py` | 同一份 TSV、同一机器逐分钟比较旧 Python 选择代码和 Rust 对照。结果必须逐条相同，再分别统计 30 次进程首响和 3,000 次常驻样例命中。 |
 | #175 / #190 | `python -B -X utf8 check.py` | 禁用机器、旧代次释放、取消和重跑、超时恢复、独立回执。无实际 GitHub 传输，启动旧调度或恢复命令会被拒绝。占位 CLI 仅接受 `-` 和明确给出的独立 OPS 目录。 |
 | #176 | `python -B -X utf8 baseline/rules_preview.py --manifest` | 公开目录中 27 个稳定 ID、旧入口、历史、固定模板及生成关系。受限项只列路径约定，不读取运行目录。 |
+| 本机接入 | `python -B -X utf8 tests/test_onboarding.py` | 读取实际本机规则而非合成规则，检查旧名、路径、链接、项目选择、交接摘要和离线导出。 |
 | #176 | `python -B -X utf8 baseline/rules_preview.py` | 生成两版合成规则，预览后按原字节还原；在临时目录回放 #199 说明页、流程图和重复渲染。 |
 
 **性能口径**：构建只用项目内 target 和本机缓存依赖。冷启动包含创建进程、首次选择及管道往返，不清系统缓存；常驻复用样例而非结果。峰值为 Windows 工作集或 Linux VmHWM。代码物理行范围分别是旧选择片段、Python 回放程序和 Rust 非测试回放程序。它们不是完整产品的比较，不能据此推断页面、数据库或真实发送速度。

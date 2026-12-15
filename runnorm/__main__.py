@@ -1,6 +1,7 @@
 """Private desktop or local replay. No production path or credentials are accepted."""
 import argparse
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 
 from .demo import replay
@@ -8,8 +9,11 @@ from .store import encode
 
 
 def main():
-    parser = argparse.ArgumentParser(description="local：本机保存；demo / preview / trial：独立演练")
-    parser.add_argument("command", choices=["local", "demo", "preview", "trial"])
+    if sys.argv[1:2] == ["init"]:
+        from .onboarding import cli
+        return cli("init", sys.argv[2:])
+    parser = argparse.ArgumentParser(description="init：本机接入；local：本机保存；demo / preview / trial：独立演练")
+    parser.add_argument("command", choices=["local", "demo", "preview", "trial"], metavar="{init,local,demo,preview,trial}")
     parser.add_argument("output", type=Path, nargs="?", help="preview / trial：仓库外不存在的 .html 文件")
     args = parser.parse_args()
     dest = args.output

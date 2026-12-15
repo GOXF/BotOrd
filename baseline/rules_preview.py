@@ -32,7 +32,7 @@ def inventory():
     with snapshot(CONSOLE) as archive:
         names = sorted(p for p in archive.namelist() if not p.endswith("/"))
     for key, path, kind, owner, _ in catalog.SOURCES:
-        add(key, path, kind, owner, [path], "公开目录；本机仅合成样例")
+        add(key, path, kind, owner, [path], "公开目录；本机版正文，分发演练另用合成样例")
     add("history.lessons", "lessons/archive.md", "历史", "复盘", [], "旧仓只读，不随包")
     for p in names:
         if p.startswith(("console/src/", "console/systemd/")):

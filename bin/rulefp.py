@@ -25,7 +25,7 @@ def fp_file(path):
 def rule_files(root):
     fs = [f for f in RULE_FILES if os.path.isfile(os.path.join(root, f))]
     for pat in GLOBS:
-        fs += sorted(os.path.relpath(f, root) for f in glob.glob(os.path.join(root, pat)))
+        fs += sorted(os.path.relpath(f, root) for f in glob.glob(os.path.join(glob.escape(os.fspath(root)), pat)))
     return fs
 
 
@@ -57,6 +57,9 @@ def applicable(root):
         raise ValueError("指纹与目录不一致：" + ", ".join(sorted(actual ^ catalog.BY_PATH.keys())))
     records = [json.dumps([catalog.REQUIREMENTS, catalog.RELATIONS], sort_keys=True) + "\n"]
     for key, (path, _) in sorted(catalog.RULES.items()):
-        digest = hashlib.sha256(source(root, path).read_bytes()).hexdigest()
+        data = source(root, path).read_bytes()
+        if not data.decode("utf-8-sig").strip():
+            raise ValueError("规则正文为空：" + path)
+        digest = hashlib.sha256(data).hexdigest()
         records.append(f"{key} {path} {catalog.impacts(path)} {digest}\n")
     return hashlib.sha256("".join(records).encode()).hexdigest()

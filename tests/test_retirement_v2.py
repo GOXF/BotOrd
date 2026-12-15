@@ -299,6 +299,9 @@ def recover(tmp):
             "baseline/preview.zip", "ENTRIES.json"}
         assert all((target / p).read_bytes() == data for p, data in approved.items())
         assert (target / "RunNorm.cmd").is_file() and not (target / "target").exists()
+        init = subprocess.run([sys.executable, "-B", "-X", "utf8", "-m", "runnorm", "init", "RunNorm"],
+                              cwd=target, capture_output=True, timeout=30)
+        assert init.returncode == 0 and "Git 未核" in init.stdout.decode() and "等待需求" in init.stdout.decode()
         # Only the disposable test copy gets a binary, after verifying the source-only package.
         core = target / "target" / "release" / executable().name
         core.parent.mkdir(parents=True)

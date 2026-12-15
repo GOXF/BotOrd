@@ -73,18 +73,34 @@ def read_rule(name):
     return {'name': name, 'file': rel, 'fingerprint': fp(data), 'text': data.decode('utf-8')}
 
 
+def skill_names(snapshot):
+    visible = available(snapshot)
+    names = sorted(set(rulecatalog.LEGACY) & visible.keys())
+    # Never supplement a managed or alternate rule tree with content from this checkout.
+    if (snapshot is None and not os.environ.get("AIW_RULE_ENDPOINT") and not os.environ.get("AIW_ROOT")
+            and visible.keys() == RULES.keys()):
+        names.append("aiw-init")
+    return names
+
+
 def skill_files(name, snapshot=None):
+    if name == "aiw-init":
+        if name not in skill_names(snapshot):
+            raise ValueError("本机接入技能不可用")
+        sys.path.insert(0, ROOT)
+        from runnorm.onboarding import opening
+        return {"SKILL.md": opening()["skills/aiw-init/SKILL.md"]}
     rel, desc = RULES[name]
     body = _read(rel, snapshot)
     head = ('---\nname: %s\ndescription: %s\n---\n\n' % (name, desc)).encode()
-    note = ('<!-- 来源：GOXF/ai-workflow %s，指纹 %s -->\n\n' % (rel, fp(body))).encode()
+    note = ('<!-- 来源：%s，指纹 %s -->\n\n' % (rel, fp(body))).encode()
     return {'SKILL.md': head + note + body}
 
 
 # 接上 MCP 时，不少平台会把 instructions 和工具描述自动放进 AI 上下文，相当于开会话的提醒（近似钩子）。
-START_HINT = ('GOXF/ai-workflow 工作流规则，只读，受管端以已送达版本为准。'
+START_HINT = ('RunNorm 工作流规则，只读，受管端以已送达版本为准。本机接入使用 aiw-init，不连接旧服务。'
               '每个新对话开工第一件事：调 fingerprint，和你存的规则副本指纹比；'
-              '没有副本或指纹不同，就调 get_rule 取 global-rules 全文，先核对定制差异，更新副本并记下新指纹；'
+              '没有副本或指纹不同时，调 get_rule 重读变化的规则，先核对定制差异；接入只读，不自动覆盖副本；'
               '同一对话里开 PR 前、合并前各再比一次。选型或借鉴新东西前先调 ref_search。')
 
 
@@ -95,8 +111,7 @@ def build():
     class RuleSkills(SkillCatalogProvider):
         async def load_skills(self):
             snapshot = published()
-            return [Skill.from_files(skill_files(n, snapshot)) for n in sorted(available(snapshot))
-                    if n in rulecatalog.LEGACY]
+            return [Skill.from_files(skill_files(n, snapshot)) for n in skill_names(snapshot)]
 
     auth = None
     token = os.environ.get('AIW_MCP_TOKEN')
@@ -116,7 +131,7 @@ def build():
 
     @mcp.tool
     def get_rule(name: str) -> dict:
-        """按名字取规则全文（如 global-rules），附指纹。没有副本或 fingerprint 显示过期时调，只更新未定制副本；有定制时先审差异。"""
+        """按名字取规则全文（如 global-rules），附指纹。没有副本或 fingerprint 显示过期时调，先审差异，不自动覆盖副本。"""
         return read_rule(name)
 
     @mcp.tool
@@ -170,7 +185,11 @@ def main(a):
         missing = sorted(set(RULES) - visible.keys()) if snapshot is None else []
         if missing:
             print('缺文件：', ', '.join(missing)); return 1
-        print('applicable', snapshot['applicable'] if snapshot is not None else rulefp.applicable(ROOT))
+        try:
+            print('applicable', snapshot['applicable'] if snapshot is not None else rulefp.applicable(ROOT))
+        except (OSError, ValueError, RuntimeError):
+            print('规则目录或正文不完整，请核对登记路径、链接和 UTF-8 内容', file=sys.stderr)
+            return 1
         return 0
     mcp = build()
     if '--http' in a:

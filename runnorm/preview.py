@@ -29,7 +29,7 @@ THEME = {
 
 def pulse(html, *, local=False):
     """Apply the pinned #199 theme before adding any RunNorm controls."""
-    from .console import insert, reference_panel
+    from .console import insert, opening_panel, reference_panel
 
     base = ROOT / "compat/pulse"
     for name, expected in THEME.items():
@@ -44,6 +44,27 @@ def pulse(html, *, local=False):
     if html.count(title) != 1 or html.count(brand) != 1 or html.count("data:font/woff2;base64,") != 2:
         raise ValueError("unexpected #199 theme output")
     edition = "本机版" if local else "离线预览"
+    # Keep #199's panes, tabs and generated rule cards; replace its server-specific directions only.
+    start = html.index('<section id="workflow">')
+    end = html.index("</section>", start)
+    pane = html[start:end]
+    for first, after, replacement in (
+        ("<h2>", '<div class="wtabs">', '<h2>AI 工作流（RunNorm）</h2>'
+         '<div class="hero"><b>所有项目共用的一套做事方式</b>'
+         '<p>在「做事规则」里复制开场白。先选项目、核对本机规则和交接，再等你说需求。不连接旧服务器。</p></div>'),
+        ('<p class="wfc-ft">', '</p>', '<p class="wfc-ft">接手先核对当前文件。交接写明已完成、待办和未核事项；发布、合并和部署另行批准。'),
+        ('<div class="wpane" data-p="rules">', '</p>',
+         '<div class="wpane" data-p="rules">' + opening_panel() +
+         '<p class="meta" style="margin:12px 0">以下内容来自本机 WORKFLOW.md。'),
+        ('<li><b>WORKFLOW</b>', '</ul>', '<li><b>WORKFLOW</b>：日常协作与回退</li>'
+         '<li><b>STANDARD / CI / skills</b>：项目规范、离线验证和技能导出</li>'
+         '<li><b>templates/OPENING.md</b>：完整接入步骤</li>'
+         '<li><b>handoff/state.md</b>：项目交接与待核事项</li>'),
+        ('直接按 CI.md 原文生成', '</p>', '以下内容来自本机 CI.md。外部队列和机器状态未核。'),
+    ):
+        i = pane.index(first)
+        pane = pane[:i] + replacement + pane[pane.index(after, i):]
+    html = html[:start] + pane + html[end:]
     html = insert(html, "<b>网盘：</b>", '<span class="meta">原页示例 · 本机未连接　</span>')
     start = html.index('<section id="materials">')
     html = insert(html, html[start:html.index("</section>", start)], reference_panel())
@@ -102,10 +123,17 @@ def original(today=None, *, local=False):
         ns.update(D=str(runtime), OPS=str(runtime), now=lambda: stamp, rstat=lambda _: {},
                   sites=lambda: "", changelog=lambda: "合成记录", wf_last=lambda: "未发布测试版本",
                   logtime=lambda *_: "未知", subprocess=SimpleNamespace(run=observed))
+        def local_card(kind, name):
+            from .releases import rulefp
+            try:
+                return wf[kind](rulefp.source(ROOT, name))
+            except (OSError, ValueError, RuntimeError, IndexError):
+                return f'<p class="meta">{name} 不可用，请先核对本机规则。</p>'
+
         modules = dict(ghmark=SimpleNamespace(mark=lambda _: None),
                        flowgen=SimpleNamespace(block=lambda: "离线预览 · 未接入流程图"),
-                       wfgen=SimpleNamespace(workflow=lambda: wf["workflow"](ROOT / "WORKFLOW.md"),
-                                             ci=lambda: wf["ci"](ROOT / "CI.md")))
+                       wfgen=SimpleNamespace(workflow=lambda: local_card("workflow", "WORKFLOW.md"),
+                                             ci=lambda: local_card("ci", "CI.md")))
         if local:
             ns.update(changelog=lambda: "本机未接入运维记录", wf_last=lambda: "本机版 · 未接入远端")
             modules["flowgen"].block = lambda: "未接入在线流程图"
@@ -188,7 +216,7 @@ def _receipts(db, project, task, now):
     from .tasks import Book
     from .work import Work
     if (ROOT / "baseline/preview.zip").is_file():
-        return []  # Recovery bundles deliberately exclude the rule publisher's source set.
+        return []  # Recovery bundles have local instructions, not the managed rule ledger.
     from .demo import sample_rules
 
     rules = Releases(db)

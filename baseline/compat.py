@@ -18,18 +18,21 @@ sys.path.insert(0, str(ROOT))
 from runnorm.acceptance import CHECKS, DAEMONS, PERIODS, W09_PAGE
 from runnorm.retirement import DAEMON_KEYS
 from runnorm.preview import INPUTS, PIN, THEME
+from runnorm.releases import catalog
 from runnorm.sources import HISTORY, HISTORY_PIN
 from runnorm.store import digest, encode
 
 MODULES = """__init__ __main__ acceptance actions agent console cutover demo desk engine execution handoff health http
-             legacy local local_notes local_view notifications preview reflection releases reminders retirement
+             legacy local local_notes local_view notifications onboarding preview pull reflection releases reminders retirement
              scheduling sources store tasks today trial work"""
 GUARDS = "bridgerun caps dispatch guardstate overflow owner reap settings stuck"
-PUBLIC = ("""WORKFLOW.md CI.md Cargo.toml Cargo.lock core/Cargo.toml baseline/main.rs
+PUBLIC = ("""README.md handoff/state.md bin/list-projects.py bin/audit.py bin/init-publish.py bin/mcp-rules.py
+             Cargo.toml Cargo.lock core/Cargo.toml baseline/main.rs
              baseline/reminders.tsv baseline/inventory.py baseline/restore.py bin/claim.py bin/rulecatalog.py
              bin/rulefp.py bin/reflib.py bin/pick.py runnorm/UPGRADE.md runnorm/trial.html runnorm/notifications.html
              RunNorm.cmd runnorm/local.js runnorm/local_plan.js tests/test_local.py tests/clock-browser.cjs
              tests/test_action_guards.py tests/test_tasks_v2.py tests/test_cutover_v2.py""".split()
+          + list(catalog.BY_PATH)
           + ["runnorm/"+k+".py" for k in MODULES.split()] + ["bin/ci/"+k+".py" for k in GUARDS.split()]
           + ["core/src/"+k+".rs" for k in "capacity health main routing task".split()]
           + ["compat/pulse/"+name for name in THEME] + [HISTORY.relative_to(ROOT).as_posix()])

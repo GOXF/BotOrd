@@ -8,6 +8,10 @@
 
 日程草稿调用 today.draft；确认走 today.confirm。每天容量单独存放。个人方向、自问不会写入任务快照；只有在打开相应区域后才单独读取。项目复盘复用 Reflection，显式标记来自本机任务，不接受浏览器传入的交付成功、项目授权、聊天或私人原文。核对历史确认日复用 Book 的校验链。推送明细使用同一订阅表、版本检查与时段校验，不创建发送账本或写入真实发送记录。关闭程序后不会继续运行。离线回归 `python -B -X utf8 tests/test_local.py` 只读写临时目录。
 
+### 本机接入（不打开账本）
+
+`python -B -X utf8 -m runnorm init` 只列项目；指定项目名或编号后按[完整接入步骤](../templates/OPENING.md)核对。runnorm/onboarding.py 复用 rulecatalog 和 rulefp，兼容 bin/list-projects.py、bin/audit.py 和 bin/init-publish.py。本机技能、纯文本与原页都读取同一份开场白。只核对指定的公开来源和项目文件，不执行外部项目命令。运行 `python -B -X utf8 tests/test_onboarding.py` 复验。
+
 ### 复演 #199 原页（开发预览，不保存）
 
 已缓存锁定的 Rust 依赖时，在项目根目录运行。原页输入由本项目随附并校验，不读取旧仓或 GitHub：

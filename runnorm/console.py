@@ -178,6 +178,38 @@ def insert(html, anchor, addition):
     return html.replace(anchor, anchor + addition, 1)
 
 
+def opening_panel():
+    from .onboarding import opening
+
+    try:
+        files = opening()
+    except (ValueError, OSError, RuntimeError):
+        return '<p class="meta" role="status">开场白暂不可用，请核对本机规则和模板。日常任务仍可使用。</p>'
+
+    def field(key, name, label, rows):
+        return f"""<textarea readonly id="{key}" aria-label="{label}" rows="{rows}"
+ style="display:block;width:100%;box-sizing:border-box;resize:vertical;background:transparent;color:inherit;
+ font:inherit;line-height:1.6;border:1px solid var(--line);border-radius:6px;padding:10px">{text(files[name].decode().strip())}</textarea>
+<button type="button" class="tb" style="margin:8px 0;min-height:38px" data-copy="{key}">复制{label}</button>
+<span role="status" class="meta"></span>"""
+
+    return f"""<style>#rn-opening{{field-sizing:content;min-height:5em}}</style>
+<details class="wr-det" id="rn-intake"><summary>接手项目 · 开场白</summary>
+<div style="padding:0 14px 12px"><p>复制给新对话。填「RunNorm」直接接手，留空先选项目。</p>
+{field('rn-opening', 'OPENING-SHORT.md', '开场白', 4)}
+<details><summary>没有技能或看不到目录？展开完整步骤</summary>
+{field('rn-steps', 'init.txt', '完整步骤', 10)}</details></div></details>
+<script>
+document.querySelectorAll('#rn-intake button[data-copy]').forEach(button=>{{
+ button.onclick=async()=>{{
+  const box=document.getElementById(button.dataset.copy), notice=button.nextElementSibling;
+  try{{await navigator.clipboard.writeText(box.value);notice.textContent='已复制'}}
+  catch{{box.focus();box.select();notice.textContent='已选中文字，请手动复制'}}
+ }};
+}});
+</script>"""
+
+
 def reference_panel():
     from .sources import historical_library
     from .tasks import Review

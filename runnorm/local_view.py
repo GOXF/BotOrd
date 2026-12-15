@@ -209,6 +209,7 @@ addEventListener('hashchange',openLife);openLife();
     swap('<div class="hstat">', '<details class="lp"><summary>通知订阅 · 仅本机</summary>' + notices + '</details><div class="hstat">')
     js = "\n".join(Path(__file__).with_name(name).read_text("utf-8") for name in ("local.js", "local_plan.js"))
     swap("</head>", """<style>:root{color-scheme:dark}a[aria-disabled]{opacity:.6;cursor:default}
+@media(max-width:1000px){header .brand small{display:none}}
 .tkd h3,.tkd .full,.quad li,.ar .n,.dw h3,.dw-what{overflow-wrap:anywhere}
 .lp .rn-scroll{overflow:auto}.lp .rn-scroll table{white-space:nowrap}.lp .rn-scroll th,.lp .rn-scroll td{padding:8px}
 #ag-expiry .exp:not(:has(td)){display:none}
