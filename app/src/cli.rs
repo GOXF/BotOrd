@@ -1,7 +1,7 @@
 use crate::*;
 use serde_json::json;
 use std::{io::Read, path::Path};
-const HELP: &str = "RunNorm · 有序（本机测试版本）\n\
+const HELP: &str = "RunNorm · 有序（Rust 本机版）\n\
   local                              打开原工作台，仅本机保存\n\
   init [项目名或编号] [--projects 文件]  只读接入，空项目先列清单\n\
   list-projects [--projects 文件]       列出本机项目\n\

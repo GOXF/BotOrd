@@ -1,6 +1,6 @@
 # RunNorm · 有序｜模块与离线验收
 
-这是 [GOXF/RunNorm](https://github.com/GOXF/RunNorm) 的 Rust 候选。编号沿用 ai-workflow 工单，用于追溯，**不代表原工单已签收或运行环境已替换**。
+这是 [GOXF/RunNorm](https://github.com/GOXF/RunNorm) 的 Rust 本机版。编号沿用 ai-workflow 工单，用于追溯，**不代表原工单已签收或运行环境已替换**。
 
 ### 本机日常使用
 

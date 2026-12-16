@@ -1,4 +1,4 @@
-# RunNorm · 旧入口兼容与恢复（未发布测试版本）
+# RunNorm · Rust 本机版旧入口兼容与恢复
 
 恢复的是已提交的源码，不是用户数据、凭据、部署或签收状态。请使用独立核验过的本平台 Rust 程序；下文 `runnorm` 指 `target/release/runnorm`（Windows 为 `runnorm.exe`）。不要执行来源不明的包内脚本。
 

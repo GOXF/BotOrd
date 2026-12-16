@@ -233,7 +233,7 @@ pub async fn run() -> Result<()> {
     let db = store::open(&path)?;
     let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await?;
     let app = Desktop::new(db, listener.local_addr()?.to_string())?;
-    println!("RunNorm · 有序｜本机版（未发布测试版本）\n只在本机保存，不发送通知。退出请点页面右上角「退出」或按 Ctrl+C。");
+    println!("RunNorm · 有序｜Rust 本机版 v{}\n只在本机保存，不发送通知。退出请点页面右上角「退出」或按 Ctrl+C。", env!("CARGO_PKG_VERSION"));
     println!("页面关闭后可重新打开： {}", app.url());
     std::io::stdout().flush()?;
     if std::env::var_os("RUNNORM_NO_BROWSER").is_none() {

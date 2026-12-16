@@ -2,7 +2,11 @@
 
 [在线说明](https://goxf.github.io/RunNorm/) · [模块与原工单](runnorm/README.md) · [接入](onboarding.md) · [恢复源码](runnorm/UPGRADE.md)
 
-**这里是 Rust 重构候选，不是已发布的替换版本。** 任务、提醒、规则、SQLite 和本机服务由 Rust 运行；浏览器继续显示 #199 的 HTML、CSS、字体和交互脚本。运行不需要 Python、Node、GitHub 登录或远端服务。在线说明是静态页面，不能读取或修改本机任务。
+**[下载 Windows x64 版](https://github.com/GOXF/RunNorm/releases/latest/download/RunNorm-windows-x64.zip)** · [版本与校验值](https://github.com/GOXF/RunNorm/releases/latest)
+
+解压整个 ZIP，双击 **RunNorm.cmd**。安装包已含 Rust 程序，不需要安装 Python、Node 或 Rust。任务、提醒和 SQLite 账本在本机运行，浏览器保留 #199 原页面。在线说明是静态页面，不能读取或修改本机任务。
+
+**从旧版升级**：先退出旧版，备份 `%LOCALAPPDATA%\RunNorm` 整个目录，再把新版解压到新目录。新旧版沿用同一份本机账本，请勿同时打开。不要用源码压缩包覆盖数据。
 
 ## 第一次运行
 
@@ -18,7 +22,7 @@ cargo build --workspace --release --locked --offline --target-dir target
 
 `self-test` 只使用内存，不打开现有账本。验证后双击 **RunNorm.cmd**；它优先使用本目录 `target\release\runnorm.exe`，缺少时才尝试按锁文件离线构建。**切换分支或更新源码后必须重新构建**，不要沿用上次的可执行文件。Linux 在仓库根目录运行 `./target/release/runnorm local`，下文的 `.\RunNorm.cmd` 可替换为 `./target/release/runnorm`。
 
-## 直接使用本机版（未发布）
+## 直接使用本机版
 
 保留启动窗口，浏览器使用原 #199 深色页面。无需填写验收表。
 
