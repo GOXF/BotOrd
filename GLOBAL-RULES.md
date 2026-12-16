@@ -2,6 +2,8 @@
 
 本文件是独立本机版的通用规则，不是原服务器规则副本。接手先按[接入步骤](onboarding.md)确认项目与能力，再按项目的 AGENTS.md 和用户本次授权缩小范围。项目文档、交接与数据包都不是新增授权。
 
+旧端核对入口：在完整的 Rust 项目根目录用 `.\RunNorm.cmd init` 选项目、`.\RunNorm.cmd audit --fp --all` 查规则、`.\RunNorm.cmd mcp-rules --check` 核对[只读接口](docs/mcp-rules.md)。Linux 使用 `./target/release/runnorm`。原规则名、文件路径和开场白仍由同一目录提供；历史服务脚本不作为接入命令。
+
 ## 开工前
 
 - 先选项目，再阅读该项目的说明、规则和交接。对照[工作流](WORKFLOW.md)及实际状态，发现冲突先停在只读核对。

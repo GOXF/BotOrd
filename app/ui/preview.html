@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta name="theme-color" content="#0c1011">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none';
+  form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:">
+<style>header #rf,header .lo{display:none}a[aria-disabled]{opacity:.68;cursor:default}
+#rn-demo{padding:8px 16px;text-align:center;background:#fff5dc;color:#754910;font-size:14px}</style>
+<script>const rnMemory={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
+function rnLocal(url,options){
+ const data=options?.method==='POST'?{ok:false,msg:'离线预览不会保存'}:
+   url==='/__tasks/state'?{assign:{},showdone:true}:url==='/__ci/state'?{err:'offline'}:{};
+ return Promise.resolve({ok:true,json:()=>Promise.resolve(data),headers:{get:()=>null}})}
+document.addEventListener('click',function(e){
+ const a=e.target.closest('a[href]');if(a&&!a.getAttribute('href').startsWith('#'))e.preventDefault()},true);
+</script><style id="rn-style">
+header #rn-demo{flex:none;color:var(--mute);background:none;padding:0;font-size:13px}
+#ag-sum{word-break:normal}
+.rn-fold{margin:16px 0;min-width:0;overflow-wrap:anywhere}
+.rn-fold>summary{width:fit-content}
+.rn-fold summary,.rn-fold a,.rn-fold #rn-today summary{color:var(--accent);cursor:pointer}
+.rn-fold summary:hover{text-decoration:underline}
+.rn-fold .rn,.rn-fold #rn-notices{padding:14px 0;min-width:0;color:var(--ink)}
+.rn-fold .rn-scroll{overflow:auto}.rn-fold table{white-space:nowrap;text-align:left;border-collapse:collapse}
+.rn-fold td,.rn-fold th{padding:8px 12px;border-bottom:1px solid var(--line)}
+.rn-fold p,.rn-fold #rn-today .rn-key,.rn-fold #rn-today dt,.rn-fold #rn-notices .nr small{color:var(--mute)}
+.rn-fold #rn-today li{border-top-color:var(--line)}.rn-fold #rn-today li.flag{border-left-color:var(--amber)}
+.rn-fold .warn{color:var(--red)}.rn-fold .ok{color:var(--green)}
+.rn-fold :is(input,select,button){font:inherit;min-height:34px;max-width:100%;padding:5px 9px;
+background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--rad)}
+.rn-fold button{cursor:pointer}.rn-fold #rn-notices{--line:var(--hair);--ink:var(--fg);--accent:var(--blue)}
+.rn-fold #rn-notices .nb,.rn-fold #rn-notices .nr li{background:var(--card)}
+.rn-fold #rn-notices button[type=submit]{color:var(--accink)}
+@media(max-width:900px){nav .dd:hover .menu,nav .dd.open .menu{display:contents}}
+</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RunNorm · 有序｜离线预览</title>
+<style>@@THEME@@</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 34" fill="currentColor" class="mark" aria-hidden="true"><g transform="translate(3,1) skewX(-9)"><rect x="4" y="21" width="7" height="10" rx="1"/><rect x="14" y="14" width="7" height="17" rx="1"/><rect x="24" y="6" width="7" height="25" rx="1"/></g></svg><span class="word">RunNorm</span><small>有序 · 离线预览</small></div>
+  <nav>
+    <a href="#home"><b>日程</b></a>
+    <a href="#tasks">任务</a>
+    <div class="dd"><button type="button" class="ddb">后台 ▾</button><div class="menu"><span class="ng">后台</span><a href="#flow">推送明细</a><a href="#sites">网址</a><a href="#cloud">云服务器</a><a href="#local">本地电脑</a><a href="#overview">总览</a><span class="ng">外部</span><a aria-disabled="true" target="_blank" rel="noopener">探针 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">VPS 站 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">网盘 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">密码库 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">收信面板 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">sub2api 后台 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">Uptime Kuma ↗</a><a aria-disabled="true" target="_blank" rel="noopener">ntfy ↗</a><a aria-disabled="true" target="_blank" rel="noopener">KaraKeep 收藏夹 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">GoPlus ↗</a><a aria-disabled="true" target="_blank" rel="noopener">抖音店铺控制台 ↗</a></div></div>
+    <div class="dd"><button type="button" class="ddb">库 ▾</button><div class="menu"><span class="ng">库</span><a href="#vault">密码库</a><a href="#kb">知识库</a><a href="#materials">资料库</a><a href="#hotspots">热点</a><a href="#repos">代码仓库</a><a href="#backups">备份</a></div></div>
+    <div class="dd"><button type="button" class="ddb">更多 ▾</button><div class="menu"><span class="ng">更多</span><a href="#projects">项目 × 机器</a><a href="#workflow">AI 工作流</a><a href="#changelog">运维记录</a></div></div>
+  </nav>
+  <div class="when"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>2026-01-03 09:30 北京</div><button id="rf" class="rf" title="从服务器重新生成整页">更新</button><a class="rf lo" aria-disabled="true" title="退出登录">退出</a>
+<span id="rn-demo" title="本机版 · 合成快照，不派工、不发送">预览 · 不保存</span></header>
+<main>
+<section id="home">
+<div class="ag-wrap">
+<div class="ag-head"><div><h2 id="ag-day">日程</h2><p class="meta" id="ag-sum"></p></div><a class="ag-st" id="ag-st" href="#flow"></a></div>
+<div class="tabs ag-tabs" role="tablist"><button type="button" class="tab on" data-ag="t1" role="tab">今天<span class="n" id="ag-n1"></span></button><button type="button" class="tab" data-ag="t2" role="tab">接下来的一次性安排<span class="n" id="ag-n2"></span></button><button type="button" class="tab" data-ag="ag-reflect" role="tab">自问</button><button type="button" class="tab" data-ag="ag-expiry" role="tab">快到期</button></div>
+<div class="ag-p" id="t1"><div class="ag" id="ag"></div>
+<p class="ag-empty" id="ag-man"></p><details class="rn-fold"><summary>今日计划</summary><article class="rn" id="rn-today" data-day="2026-01-03" data-capacity="60">
+      <h3>今日计划</h3><p>今日可用 60 分钟 · <output data-balance>草稿余量 35 分钟</output>
+      · 只调整本页草稿，不派工、不改原期限。</p><div role="status" data-notice></div>
+      <div class="rn-filter"><label>日期 <input data-filter="date" type="date" value="2026-01-03"></label>
+      <label>项目 <select data-filter="project"><option value="">全部</option><option>example</option></select></label>
+      <label>负责人 <select data-filter="owner"><option value="">全部</option><option>待认领</option><option>构建组</option></select></label>
+      <output aria-live="polite"></output></div>
+      <ul><li data-project="example" data-owner="构建组"
+             data-draft="2026-01-03" data-minutes="25"
+             data-date="2026-01-03" data-task="8666a55f560b4ff1a123c51857b7a407" class="flag">
+            <div class="rn-key">example · 构建组 · P1 · 25 分钟</div>
+            <strong>核对构建队列</strong> <b class="warn">内存或预留不足</b>
+            <div>原期限 2026-01-03 · 提醒：已安排 / 每天 / Asia/Shanghai / 演示通道 / 稍后提醒 2026-01-03 10:30 北京</div>
+            原确认日 2026-01-03 · <label>计划日期 <input type="date" required value="2026-01-03"></label><button type="button" data-adjust>调整草稿</button><output aria-live="polite">已确认</output><details><summary>查看证据</summary><dl><div><dt>责任人</dt><dd>构建组</dd></div><div><dt>等待</dt><dd>内存或预留不足</dd></div><div><dt>凭证</dt><dd>合成检查 41</dd></div><div><dt>最近进展</dt><dd>排队中</dd></div><div><dt>采集</dt><dd>2026-01-03 09:30 北京</dd></div><div><dt>检查</dt><dd>等待</dd></div><div><dt>资源</dt><dd>ci</dd></div><div><dt>PR</dt><dd>未关联</dd></div><div><dt>执行回执</dt><dd>未知</dd></div><div><dt>承诺</dt><dd>需求 41</dd></div><div><dt>原期限</dt><dd>2026-01-03</dd></div><div><dt>延期原因</dt><dd>无</dd></div><div><dt>下一步</dt><dd>确认可用内存</dd></div></dl><a href="#tasks" data-rn-open="8666a55f560b4ff1a123">任务明细</a> · <a href="#workflow">工作流</a> <a aria-disabled="true" target="_blank" rel="noreferrer">查看作业</a></details></li><li data-project="example" data-owner="待认领"
+             data-draft="2026-01-04" data-minutes="0"
+             data-date="2026-01-04" data-task="1bd53a12e40848bd91258a21fb111c7a" class="flag">
+            <div class="rn-key">example · 待认领 · P4 · 0 分钟</div>
+            <strong>复核改进 · 核对延期回执 · 2026-01-04</strong> <b class="warn">数据未知 · 先核对来源</b>
+            <div>原期限 未设 · 提醒：未启用</div>
+            原确认日 2026-01-04 · <label>计划日期 <input type="date" required value="2026-01-04"></label><button type="button" data-adjust>调整草稿</button><output aria-live="polite">已确认</output><details><summary>查看证据</summary><dl><div><dt>责任人</dt><dd>待认领</dd></div><div><dt>等待</dt><dd>数据未知 · 先核对来源</dd></div><div><dt>凭证</dt><dd>task:e0eff1a1dbcf41bb8a733184117508c8</dd></div><div><dt>最近进展</dt><dd>未知</dd></div><div><dt>采集</dt><dd>无回执</dd></div><div><dt>检查</dt><dd>未知</dd></div><div><dt>资源</dt><dd>未知</dd></div><div><dt>PR</dt><dd>未知</dd></div><div><dt>执行回执</dt><dd>未知</dd></div><div><dt>承诺</dt><dd>无</dd></div><div><dt>原期限</dt><dd>未设</dd></div><div><dt>延期原因</dt><dd>无</dd></div><div><dt>下一步</dt><dd>核对任务</dd></div></dl><a href="#tasks" data-rn-open="1bd53a12e40848bd9125">任务明细</a> · <a href="#workflow">工作流</a> </details></li><li data-project="example" data-owner="待认领"
+             data-draft="2026-01-02" data-minutes="0"
+             data-date="2026-01-02" data-task="e0eff1a1dbcf41bb8a733184117508c8" class="">
+            <div class="rn-key">example · 待认领 · P4 · 0 分钟</div>
+            <strong>核对延期回执</strong> <b class="ok">已完成</b>
+            <div>原期限 2026-01-03 · 提醒：已停止 / 一次性 / Asia/Shanghai / 无通道<br>已停止 / 一次性 / Asia/Shanghai / in-memory / 上次送达：2026-01-03 09:00 北京 的提醒 · 回执摘要 1d05799d9809<br>已停止 / 一次性 / Asia/Shanghai / in-memory</div>
+            <details><summary>查看证据</summary><dl><div><dt>责任人</dt><dd>待认领</dd></div><div><dt>等待</dt><dd>依赖未完成</dd></div><div><dt>凭证</dt><dd>pr:example/demo#9@dddddddddddddddddddddddddddddddddddddddd</dd></div><div><dt>最近进展</dt><dd>已核销</dd></div><div><dt>采集</dt><dd>2026-01-03 09:30 北京</dd></div><div><dt>检查</dt><dd>未知</dd></div><div><dt>资源</dt><dd>未知</dd></div><div><dt>PR</dt><dd>示例 PR 9</dd></div><div><dt>执行回执</dt><dd>已回读</dd></div><div><dt>承诺</dt><dd>无</dd></div><div><dt>原期限</dt><dd>2026-01-03</dd></div><div><dt>延期原因</dt><dd>无</dd></div><div><dt>下一步</dt><dd>核对任务</dd></div></dl><a href="#tasks" data-rn-open="old-7">任务明细</a> · <a href="#workflow">工作流</a> </details></li></ul><p class="rn-empty" hidden>没有匹配的任务；未连接的来源不计入完成数。</p></article>
+      <style>#rn-today ul{list-style:none;padding:0;margin:0}#rn-today li{border-top:1px solid #dbe4e2;
+      padding:14px 12px;line-height:1.8;overflow-wrap:anywhere}#rn-today li.flag{border-left:3px solid #bd692c}
+      #rn-today strong{font-size:17px;margin-right:8px}#rn-today summary{cursor:pointer;color:#075f76}
+      #rn-today .rn-key,#rn-today dt{color:#536862;font-size:13px}#rn-today dl{display:grid;gap:10px;
+      grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#rn-today dd{margin:0}
+      #rn-today .rn-filter{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+      #rn-today button{margin:5px 8px}#rn-today [hidden]{display:none!important}</style>
+      <script>(()=>{const el=document.getElementById("rn-today"), filters=[...el.querySelectorAll("[data-filter]")];
+      const notice=el.querySelector("[data-notice]"),balance=el.querySelector("[data-balance]");
+      function refresh(){let n=0,left=Number(el.dataset.capacity);
+      for(const card of el.querySelectorAll("li[data-task]")){
+        if(card.dataset.draft===el.dataset.day)left-=Number(card.dataset.minutes);
+        card.hidden=!filters.every(f=>!f.value||card.dataset[f.dataset.filter]===f.value);if(!card.hidden)n++}
+      balance.textContent=(left<0?"超出 ":"草稿余量 ")+Math.abs(left)+" 分钟";
+      balance.className=left<0?"warn":"";
+      el.querySelector(".rn-filter output").textContent=n+" 项";el.querySelector(".rn-empty").hidden=n!==0}
+      for(const f of filters)f.onchange=()=>{notice.textContent="";refresh()};refresh();
+      for(const b of el.querySelectorAll("[data-adjust]")){
+        const li=b.closest("li"),input=li.querySelector("input"),status=li.querySelector("output");
+        input.oninput=()=>{status.textContent="尚未调整";notice.textContent=""};
+        b.onclick=()=>{if(!input.reportValidity())return;
+          li.dataset.date=li.dataset.draft=input.value;status.textContent="草稿 "+input.value+" · 待确认";
+          refresh();notice.textContent=li.querySelector("strong").textContent+"："+status.textContent;
+          if(li.hidden)filters[0].focus()}
+      }})()</script></details></div>
+<div class="ag-p" id="t2" hidden><div class="ag" id="ag-up"></div></div>
+<div class="ag-p" id="ag-reflect" hidden><p class="meta">个人自问 · 独立保存，不自动进入项目复盘。</p>
+<div class="lf">
+<div class="lf-head"><div><p class="meta">每天 6 次推到手机，点推送就到这里。写一两句就行，写完点别处自动保存。每 3 天我读一遍，找出反复出现的问题。</p></div>
+<div class="lf-act"><select class="tb" id="rf-day"></select></div></div>
+<div id="rq"></div>
+<h3 class="ag-h3">三天复盘</h3>
+<div id="ran"></div><details class="rn-fold"><summary>项目复盘</summary><article class="rn" id="rn-reflection"><h3>项目复盘 · example</h3><p>2026-01-03 · Asia/Shanghai · 仅依据授权证据，不读取个人自问。</p><div class="rn-scroll" role="region" tabindex="0" aria-label="项目复盘"><table><thead><tr><th>原任务</th><th>计划</th><th>事实</th><th>证据摘要</th><th>延期原因</th><th>推测</th><th>未知</th><th>改进</th></tr></thead><tbody><tr><td><a href="#tasks" data-rn-open="old-7">核对延期回执</a></td><td>计划未核</td><td>已纠正、交付已核验</td><td>6151adcb29b7、6151adcb29b7</td><td>—</td><td>—</td><td>—</td><td><a href="#tasks" data-rn-open="1bd53a12e40848bd9125">已采纳 · 查看待办</a></td></tr></tbody></table></div></article></details>
+</div>
+</div>
+<div class="ag-p" id="ag-expiry" hidden>
+<p class="meta" style="margin-bottom:14px">机器和域名合在一张表，按日期排，30 天内标红。剩余天数打开页面时按当天算；到期日写在服务器 /root/infra-page/expiry.json，续费后改那里（或告诉我）。</p>
+<table class="exp"><tr><th>项目</th><th>账号</th><th>IPv4</th><th>类型</th><th>价格</th><th>到期（北京）</th><th>剩余</th></tr><tr data-d="2026-03-01T10:00"><td>示例资源</td><td class="acct">未登记<small class="vmiss">没登记</small></td><td class="mono">—</td><td>域名</td><td>—</td><td>2026-03-01 10:00</td><td class="left"></td></tr></table>
+<p class="meta" style="margin-top:10px">Oracle 东京两台没有固定到期日，排在最后，不推送到期提醒。</p>
+</div>
+</div>
+<script id="board-data" type="application/json">{"version": 1, "generated": "2026-01-03 09:30", "tz": "Asia/Shanghai", "schedule": [{"id": "stockwatch.service", "time": "09:00", "sort": "09:00", "title": "补货日汇总推送", "kind": "auto", "done": null, "at": "", "ok": null}, {"id": "d:合成日程", "time": "09:00", "sort": "09:00", "title": "合成日程", "kind": "manual", "done": null, "at": "", "ok": true}, {"id": "nsdaily@8.timer", "time": "09:00 起随机", "sort": "09:01", "title": "出机帖留档 + 新帖（8号线）", "kind": "auto", "done": false, "at": "", "ok": null}, {"id": "nsdaily@6.timer", "time": "09:00 起随机", "sort": "09:02", "title": "出机帖留档 + 新帖（6号线）", "kind": "auto", "done": false, "at": "", "ok": null}, {"id": "nsign.timer", "time": "09:00–22:00", "sort": "09:03", "title": "NodeSeek 签到", "kind": "window", "done": false, "at": "", "ok": null}, {"id": "expiry-remind.timer", "time": "10:00", "sort": "10:00", "title": "快到期提醒（机器 + 域名）", "kind": "auto", "done": false, "at": "", "ok": null}], "upcoming": [{"id": "demo", "date": "2026-01-04", "time": "10:00", "title": "合成复核", "kind": "once"}], "tasks": [{"id": "8666a55f560b4ff1a123", "q": 4, "qn": "不重要不紧急", "title": "核对构建队列", "proj": "example", "you": false, "due": "2026-01-03"}, {"id": "1bd53a12e40848bd9125", "q": 4, "qn": "不重要不紧急", "title": "复核改进 · 核对延期回执 · 2026-01-04", "proj": "example", "you": false, "due": ""}], "background": [], "push": {"ok": false, "wx": false, "detail": "读不到"}, "library": [{"id": "vault", "title": "密码库", "desc": "Vaultwarden 和条目说明", "href": "#vault", "ready": true}, {"id": "kb", "title": "知识库", "desc": "东京 AMD 上的笔记库", "href": "#kb", "ready": true}, {"id": "materials", "title": "资料库", "desc": "收集来的资料", "href": "#materials", "ready": true}, {"id": "files", "title": "文件库", "desc": "", "href": "", "ready": false}, {"id": "repos", "title": "代码仓库", "desc": "GitHub 上的项目", "href": "#repos", "ready": true}, {"id": "backups", "title": "备份", "desc": "每晚备份和最近一次", "href": "#backups", "ready": true}, {"id": "hotspots", "title": "热点", "desc": "收集的热点", "href": "#hotspots", "ready": false}], "manual_count": 1, "direction": {"anti": "", "vision": "", "year": "", "month": "", "levers": "", "rules": "", "saved": ""}, "reflect": {"today": "2026-01-03", "answered": 0, "total": 0}}</script>
+</section>
+
+<section id="flow">
+<h2>推送明细</h2>
+<p class="meta">每件自动在跑的事在哪台、多久一次、手机收到什么。</p><details class="rn-fold"><summary>通知订阅</summary><article class="rn" id="rn-notices" aria-labelledby="rn-notice-title">
+<style>
+#rn-notices {--line:#dce8e4;--ink:#124b40;--accent:#096b57;padding:clamp(14px,2vw,24px);font-variant-numeric:tabular-nums}
+#rn-notices .nh,#rn-notices .nq,#rn-notices .na{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#rn-notices .nh{justify-content:space-between;margin-bottom:6px}
+#rn-notices h3{margin:0;font-size:19px}
+#rn-notices .nb{font-size:12px;border-radius:14px;padding:4px 10px;background:#e7f4ef;color:var(--ink)}
+#rn-notices fieldset{min-width:0;border:none;margin:0;padding:0}
+#rn-notices .ne{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin:16px 0}
+#rn-notices .ne label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink);font-weight:600}
+#rn-notices select{width:61%;max-width:185px;font-weight:400}
+#rn-notices input,#rn-notices select,#rn-notices button{min-height:40px;box-sizing:border-box}
+#rn-notices input[type=checkbox]{accent-color:var(--accent);min-height:18px;width:18px;vertical-align:middle;margin:0 7px 2px 0}
+#rn-notices .nq{padding:14px 0 10px;border-top:1px solid var(--line)}
+#rn-notices .nq label{white-space:nowrap}
+#rn-notices .nq input[type=time]{max-width:135px;margin-left:5px}
+#rn-notices .na{margin:14px 0}
+#rn-notices button{padding:6px 14px;border-radius:8px}
+#rn-notices button[type=submit]{background:var(--accent);border-color:var(--accent);color:white;font-weight:600}
+#rn-notices :disabled{opacity:.65;cursor:not-allowed}
+#rn-notices :focus-visible{outline:3px solid #067864;outline-offset:2px}
+#rn-notices .nr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;list-style:none;padding:0;margin:8px 0 0;max-height:300px;overflow:auto}
+#rn-notices .nr li{background:#f5f9f8;border:1px solid var(--line);padding:11px 14px;border-radius:9px}
+#rn-notices .nr small{font-size:12px;color:#526764;display:block;margin-top:4px}
+#rn-notices .nr strong{float:right}
+@media(max-width:900px){#rn-notices .ne{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:630px){#rn-notices .ne{grid-template-columns:1fr;gap:8px}#rn-notices .nq label:first-child{width:100%}#rn-notices select,#rn-notices button{min-height:44px}#rn-notices .nq{gap:6px 10px}}
+</style>
+<div class="nh"><h3 id="rn-notice-title">通知订阅</h3><span class="nb" id="rn-mode">正在读取</span></div>
+<p>按事件选择接收渠道。沿用原通道会保留原发送顺序；指定渠道不可用时不转发。</p>
+<form id="rn-preferences">
+<fieldset disabled aria-label="项目通知偏好">
+<div class="ne"></div>
+<div class="nq"><label><input type="checkbox" name="quiet">免打扰 · 北京时间</label>
+<label>开始<input type="time" name="from" value="22:00" required></label>
+<label>结束<input type="time" name="until" value="08:00" required></label></div>
+<p>可跨午夜。结束后仅发送仍有效且获准的通知。</p>
+</fieldset>
+<div class="na"><button type="submit" disabled>保存订阅</button><button type="button">重新读取</button>
+<span role="status" aria-live="polite"></span></div>
+</form>
+<div class="nh"><b>发送记录</b><span class="meta">最近 50 条 · 待发不等于送达</span></div>
+<ul class="nr" aria-label="发送记录"></ul>
+<script>
+(()=>{
+ const root=document.getElementById('rn-notices'), $=s=>root.querySelector(s);
+ const events={"task": "任务提醒", "progress": "进度汇报", "expiry": "续费到期", "reflect": "自问提醒", "pr": "PR 动态", "ci": "CI 状态"}, channels={"default": "沿用原通道", "wx": "微信机器人", "ntfy": "ntfy", "sct": "Server酱", "off": "关闭"}, example={"editable":true,"history":[{"at":1767402000,"event":"task","ref":"3974460b540f","route":"default","status":"confirmed","tries":1}],"quiet_now":false,"settings":{"quiet":null,"revision":0,"routes":{"ci":"default","expiry":"default","pr":"default","progress":"default","reflect":"default","task":"default"}}};
+ const state={confirmed:'已确认',unknown:'待核对',queued:'待发',failed:'失败',blocked:'已拦截',manual:'待人工核对'};
+ const form=$('form'), fields=$('fieldset'), button=$('[type=submit]'), refresh=$('[type=button]'), msg=$('[role=status]');
+ const quiet=form.elements.quiet, start=form.elements.from, end=form.elements.until;
+ const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
+ let revision, editable=false;
+ for(const [key,label] of Object.entries(events)){
+   const row=el('label',label), select=el('select','');select.name=key;
+   for(const [value,name] of Object.entries(channels))select.add(new Option(name,value));
+   row.append(select);$('.ne').append(row);
+ }
+ function times(){start.disabled=end.disabled=!quiet.checked}
+ function render(data){
+   const s=data.settings;revision=s.revision;editable=data.editable;fields.hidden=false;
+   for(const key in events)form.elements[key].value=s.routes[key];
+   quiet.checked=!!s.quiet;[start.value,end.value]=s.quiet||['22:00','08:00'];times();
+   $('#rn-mode').textContent=(example?'离线预览':editable?'项目设置':'只读')+' · '+(data.quiet_now?'免打扰中':s.quiet?'已设免打扰':'未设免打扰');
+   const list=$('.nr');list.replaceChildren();
+   for(const r of data.history){
+     const li=el('li',''), badge=el('strong',state[r.status]||'待核对');
+     badge.className=r.status==='confirmed'?'ok':'warn';
+     const time=new Date(r.at*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+     li.append(badge,el('b',events[r.event]+' · '+channels[r.route]),el('small',time+' 北京 · '+r.tries+' 次尝试 · '+r.ref));
+     list.append(li);
+   }
+   if(!data.history.length)list.append(el('li','暂无发送记录'));
+ }
+ async function update(cfg){
+   fields.disabled=button.disabled=refresh.disabled=true;msg.textContent='';editable=false;
+   try{
+     if(example){
+       render(example);button.textContent='预览设置';refresh.textContent='重置';
+       msg.textContent='仅供试选，不保存、不发送';return;
+     }
+     const res=await null;
+     if(!res.ok){
+       msg.textContent=res.status===409?'设置已更新，请重新读取后再修改':res.status===403?'没有管理权限，请重新读取':'操作未确认，请重新读取';
+       $('#rn-mode').textContent='状态待核对';
+       if(res.status===401||res.status===403){
+         $('.nr').replaceChildren();form.reset();fields.hidden=true;
+         msg.textContent=res.status===401?'请重新登录':'没有权限，请重新读取';
+       }
+       return;
+     }
+     render(await res.json());msg.textContent=cfg?'订阅已保存':editable?'':'仅有查看权限';
+   }catch{$('#rn-mode').textContent='状态待核对';msg.textContent='连接中断，结果未知，请重新读取'}
+   finally{fields.disabled=button.disabled=!editable;refresh.disabled=false}
+ }
+ quiet.onchange=times;
+ form.oninput=()=>{msg.textContent=example?'仅供试选，不保存、不发送':'尚未保存'};
+ form.onsubmit=e=>{
+   e.preventDefault();if(button.disabled)return;
+   if(quiet.checked&&start.value===end.value){msg.textContent='开始和结束不能相同';return}
+   const routes={};for(const key in events)routes[key]=form.elements[key].value;
+   const q=quiet.checked?[start.value,end.value]:null;
+   if(example){
+     msg.textContent='预览：已开 '+Object.values(routes).filter(x=>x!=='off').length+' 类'+(q?'，免打扰 '+q.join('–'):'，未设免打扰')+'；不保存、不发送';
+     return;
+   }
+   update({revision,routes,quiet:q});
+ };
+ refresh.onclick=()=>update();
+ update();
+})();
+</script>
+</article>
+</details>
+
+
+<div class="hstat">
+<div class="hs-ch"><span class="hs-l">到手机的路</span><span class="hs-c">微信机器人</span><i>失败就</i><span class="hs-c">ntfy App</span><i>再失败</i><span class="hs-c">Server酱</span><i>都不行</i><span class="hs-c">待发箱</span></div>
+<div class="rmh bad"><b>读不到东京 AMD 的推送状态</b><span>这次生成没连上，下个小时再试。</span></div>
+</div>
+
+<div class="grp g-mkt">
+<div class="gh"><h3>盯市场</h3><p>自动在跑，有动静手机会响</p></div>
+<div class="gt">
+<div class="gr gr-h"><div>事情</div><div>在哪台</div><div>多久一次</div><div>手机收到</div><div>开关 / 去哪看</div></div>
+<div class="gr"><div class="c-n">补货与抢机</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-gb">干杯 7号线</span></div><div class="c-f">60 秒查库存<br>9:00 汇总</div><div class="c-p"><ul><li>补货、库存降到一半/10/5 台、售罄</li><li>DMIT 自动下单到待付款，发账单和付款码</li><li>别人抢到甲骨文 A1</li></ul></div><div class="c-g">微信发「开 / 关 商家」「全开」「全关」</div></div>
+<div class="gr"><div class="c-n">线路换 IP</div><div class="c-w"><span class="m m-amd">东京 AMD</span></div><div class="c-f">60 秒</div><div class="c-p"><ul><li>干杯 3号线空闲池出新 IP</li><li>截止前每小时提醒</li></ul></div><div class="c-g">只看不换，换要自己去面板</div></div>
+<div class="gr"><div class="c-n">论坛</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-gb">干杯 6/8号线</span></div><div class="c-f">3 分钟<br>每天签到</div><div class="c-p"><ul><li>NodeSeek、烧饼的回复、@我、私信</li><li>签到、发帖、出机帖结果</li></ul></div><div class="c-g">在微信里引用推送回复，就回到论坛</div></div>
+</div></div>
+
+<div class="grp g-ops">
+<div class="gh"><h3>管机器</h3><p>平时不响，出事或快到期才响</p></div>
+<div class="gt">
+<div class="gr gr-h"><div>事情</div><div>在哪台</div><div>多久一次</div><div>手机收到</div><div>开关 / 去哪看</div></div>
+<div class="gr"><div class="c-n">续费到期</div><div class="c-w"><span class="m m-cy">慈云</span></div><div class="c-f">每天 10:00</div><div class="c-p"><ul><li>机器提前 7、3、1、0 天</li><li>域名提前 30、7、1、0 天</li><li>过期后连推 3 天</li></ul></div><div class="c-g"><a href="#expiry">快到期</a></div></div>
+<div class="gr"><div class="c-n">机器和备份</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-cy">慈云</span></div><div class="c-f">5 分钟</div><div class="c-p"><ul><li>慈云端口、中转、落地、每晚备份：连续 2 次失败报警，恢复再报</li><li>网站挂了（Uptime Kuma，走 Server酱）</li></ul><span class="miss">还没有：Komari 掉线提醒；东京 AMD 自己挂了没人报</span></div><div class="c-g"><a href="#cloud">云服务器</a>、Komari</div></div>
+<div class="gr"><div class="c-n">推送本身</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-cy">慈云</span></div><div class="c-f">15 分钟</div><div class="c-p"><ul><li>微信登录过期</li><li>微信发不出去的原因（同一原因 1 小时一次）</li></ul></div><div class="c-g">给微信机器人发一句就恢复</div><div class="pls"><button type="button" class="pl" data-p="p0"><i class="pd off"></i><span class="pn">合成复核</span><span class="pf">2026-01-04 10:00</span><span class="px">常驻</span></button></div></div>
+</div></div>
+
+<div class="grp g-look">
+<div class="gh"><h3>自己去看</h3><p>不推送，要用时打开</p></div>
+<div class="gt">
+<div class="gr gr-h"><div>事情</div><div>在哪台</div><div>多久更新</div><div>内容</div><div>去哪看</div></div>
+<div class="gr"><div class="c-n">任务待办</div><div class="c-w"><span class="m m-cy">慈云</span></div><div class="c-f">每小时</div><div class="c-p">各项目待办，按四象限分</div><div class="c-g"><a href="#tasks">任务</a></div></div>
+<div class="gr"><div class="c-n">AI 写代码</div><div class="c-w"><span class="m m-cy">慈云</span><span class="m m-win">Windows</span><span class="m m-a1">东京 A1</span></div><div class="c-f">有改动时</div><div class="c-p">慈云放规则和 MCP，Windows 经桥接进来，A1 编译，代码在 GitHub</div><div class="c-g"><a href="#workflow">AI 工作流</a>、<a href="#repos">代码仓库</a></div></div>
+<div class="gr"><div class="c-n">密码、收藏、邮箱</div><div class="c-w"><span class="m m-cy">慈云</span><span class="m m-a1">东京 A1</span><span class="m m-amd">东京 AMD</span></div><div class="c-f">随时</div><div class="c-p">密码库、收信面板、订阅后台在慈云；收藏夹在 A1；知识库在东京 AMD</div><div class="c-g"><a href="#sites">网址</a></div></div>
+</div></div>
+
+<details class="mkey"><summary>机器颜色对照</summary><div class="chips">
+<span class="m m-cy">慈云 香港：中枢</span><span class="m m-amd">东京 AMD：推送中心</span><span class="m m-a1">东京 A1：编译和托管</span><span class="m m-gb">干杯云 5 台：线路</span><span class="m m-syd">悉尼：落地</span><span class="m m-win">Windows 开发机、生产机</span>
+</div></details>
+<p class="meta" style="margin-top:12px">绿点表示在跑，点一条看它推什么、什么时候推、怎么开关。已停用：无。</p>
+</section>
+
+
+@@SECTION:sites@@
+
+<section id="tasks">
+<h2>任务</h2>
+<a class="dir-strip" id="dir-strip" href="#direction"></a>
+<p class="meta" style="margin-bottom:14px">共 2 条未完成（已完成和已移除的都留着，点「显示已完成」看）。从各项目 /root/ops/projects/&lt;项目&gt;.md 的待办（正本，在那里勾掉）、快到期和运维待定自动汇总；象限按关键词初分，点象限只看那一格。</p><div class="quad"><div class="q q1" data-q="1"><h3>重要且紧急<b>0</b></h3><div class="sub">先做</div><ul></ul></div><div class="q q2" data-q="2"><h3>重要不紧急<b>0</b></h3><div class="sub">排时间做</div><ul></ul></div><div class="q q3" data-q="3"><h3>紧急不重要<b>0</b></h3><div class="sub">交给项目 AI 顺手做</div><ul></ul></div><div class="q q4" data-q="4"><h3>不重要不紧急<b>2</b></h3><div class="sub">写进文档就行</div><ul><li title="核对构建队列">example：核对构建队列</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div></div><div class="tg-bar"><h3>明细 · 按标签</h3><span class="meta" id="tg-hint">点标签切换；任务拖到标签上换组，标签可拖动排序</span><span style="flex:1"></span><button class="tb" id="tg-man">管理标签</button><button class="tb" id="tg-reset" title="清掉手动换组和排序，全部按自动识别（编辑过的内容和截止时间保留）">恢复自动分组</button></div><div id="tg"></div><script id="tasks-data" type="application/json">{"groups": [{"id": "renew", "name": "续费与到期"}, {"id": "ops", "name": "运维与机器"}, {"id": "fork", "name": "二开同步"}, {"id": "ci", "name": "CI 与编译"}, {"id": "pr", "name": "PR 与合并"}, {"id": "test", "name": "测试"}, {"id": "dev", "name": "开发环境"}, {"id": "login", "name": "登录与发版"}, {"id": "doc", "name": "交接与文档"}, {"id": "手工", "name": "手工"}, {"id": "other", "name": "其他"}], "tasks": [{"id": "8666a55f560b4ff1a123", "q": 4, "qa": 4, "qm": false, "qn": "不重要不紧急", "proj": "example", "text": "核对构建队列", "full": "核对构建队列", "date": "", "you": false, "auto": "other", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "1bd53a12e40848bd9125", "q": 4, "qa": 4, "qm": false, "qn": "不重要不紧急", "proj": "example", "text": "复核改进 · 核对延期回执 · 2026-01-04", "full": "复核改进 · 核对延期回执 · 2026-01-04", "date": "", "you": false, "auto": "other", "added": "2026-01-03 09:30", "due": "", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "old-7", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "example", "text": "核对延期回执", "full": "核对延期回执", "date": "", "you": false, "auto": "手工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "已完成", "fin_at": ""}]}</script>
+</section>
+<div class="dw-mask" id="tkdm"></div>
+<aside class="dw tkd" id="tkd" role="dialog" aria-modal="true" aria-label="任务详情" hidden><div class="dw-top"><button type="button" class="dw-x" id="tkdx" aria-label="关闭">×</button></div><div class="dw-b" id="tkdb"></div></aside>
+
+<div class="dirm-mask" id="dirm-mask"></div>
+<div class="dirm" id="direction" role="dialog" aria-modal="true" aria-label="方向" hidden>
+<button type="button" class="dirm-x" id="dirm-x" aria-label="关闭">×</button>
+<div class="lf">
+<div class="lf-head"><div><h2>方向</h2><p class="meta">一年、一个月、明天，三副不同焦距的镜片：让你明天一睁眼就知道手往哪放。自己拿纸笔想清楚再写进来，别让 AI 代答。</p></div>
+<div class="lf-act"><span class="meta" id="dir-saved"></span><button class="tb" id="dir-edit" type="button">编辑</button></div></div>
+<div class="dir" id="dir"></div>
+</div>
+</div>
+
+
+
+
+
+@@SECTION:overview@@
+
+@@SECTION:cloud@@
+
+@@SECTION:local@@
+
+@@SECTION:projects@@
+
+
+@@SECTION:repos@@
+
+<section id="workflow">
+<h2>AI 工作流（RunNorm）</h2><div class="hero"><b>所有项目共用的一套做事方式</b><p>在「做事规则」里复制开场白。先选项目、核对本机规则和交接，再等你说需求。不连接旧服务器。</p></div><div class="wtabs"><button class="wtab" data-p="live">现在卡在哪</button><button class="wtab" data-p="flow">流程图</button><button class="wtab" data-p="rules">做事规则</button><button class="wtab" data-p="ci">CI 与机器</button></div>
+<div class="wpane" data-p="live"><div id="cilive" class="meta">读取中…</div><details class="rn-fold"><summary>调度对照</summary><article class="rn" id="rn-shadow"><h3>调度对照</h3><p>只读模拟，不派单 · ci-state · 2026-01-03 09:30 北京</p><div class="rn-scroll" role="region" tabindex="0" aria-label="调度对照"><table><thead><tr><th>作业</th><th>页面</th><th>原选择器</th><th>建议</th><th>接单回执</th><th>预留代次</th><th>依据</th></tr></thead><tbody><tr><td>example / 41</td><td>ci</td><td>ci</td><td>—</td><td>—</td><td>—</td><td>ci：内存或预留不足</td></tr></tbody></table></div></article></details><details class="rn-fold"><summary>执行与回收</summary><article class="rn" id="rn-runs"><h3>执行与回收</h3><div class="rn-scroll" role="region" tabindex="0" aria-label="执行回执"><table><thead><tr><th>作业</th><th>机器</th><th>排队</th><th>预计结束</th><th>最近状态</th><th>证据时间</th><th>终态</th><th>占位</th></tr></thead><tbody><tr><td><a aria-disabled="true">example / 41 · 尝试 1 / 代次 1</a></td><td>ci</td><td>2026-01-03 09:29 北京</td><td>2026-01-03 09:35 北京</td><td>queued</td><td>无回执</td><td>未核实</td><td>保留</td></tr></tbody></table></div></article></details><details class="rn-fold"><summary>独立巡检</summary><article class="rn" id="rn-health"><h3>独立巡检</h3><p>页面变化不代表任务进展。只读，不自动终止。</p><div class="rn-scroll" role="region" tabindex="0" aria-label="独立巡检"><table><thead><tr><th>机器</th><th>判断</th><th>采集</th><th>主循环</th><th>执行端</th><th>进展</th><th>告警</th><th>下次检查</th><th>建议</th></tr></thead><tbody><tr><td>ci</td><td>等待依赖</td><td>2026-01-03 09:30 北京</td><td>2026-01-03 09:30 北京 · 随采集</td><td>2026-01-03 09:30 北京</td><td>2026-01-03 09:29 北京</td><td>观察</td><td>2026-01-03 09:32 北京</td><td>复核依赖和持有人</td></tr></tbody></table></div></article></details></div>
+<div class="wpane" data-p="flow"><div class="wfc2"><div class="wfc2-top"><b>整体流程图（从左往右看，可左右滑动）</b><span class="wfc2-lg">左边竖条颜色＝谁做：<i style="background:#b45309"></i>你 <i style="background:#2563eb"></i>AI <i style="background:#7fd6e0"></i>服务器 / GitHub · 菱形＝判断 · 橙字＝跳到哪一步</span></div><div class="wfc2-sc">离线预览 · 未接入流程图
+</div><p class="wfc-ft">接手先核对当前文件。交接写明已完成、待办和未核事项；发布、合并和部署另行批准。</p></div>
+</div>
+<div class="wpane" data-p="rules"><details class="rn-fold"><summary>规则同步回执</summary><article class="rn" id="rn-sync"><h3>规则同步回执</h3><p>只读 · 页面刷新不代表执行端生效。</p><div class="rn-scroll" role="region" aria-label="逐端同步状态" tabindex="0"><table><thead><tr><th scope='col'>项目 / 执行端</th><th scope='col'>状态</th><th scope='col'>期望</th><th scope='col'>送达</th><th scope='col'>已加载</th><th scope='col'>已验证</th><th scope='col'>任务</th><th scope='col'>最后回执</th><th scope='col'>下一步</th></tr></thead><tbody><tr><td>example / 在线演示</td><td class="ok">验证通过</td><td>v1</td><td>v1</td><td>v1</td><td>v1</td><td>8666a55f560b4ff1a123c51857b7a407</td><td>2026-01-03 09:29 北京</td><td>无需操作</td></tr><tr><td>example / 待加载</td><td class="warn">已送达 · 加载未知</td><td>v1</td><td>v1</td><td>未知</td><td>未知</td><td>8666a55f560b4ff1a123c51857b7a407</td><td>2026-01-03 09:29 北京</td><td>等待加载回执</td></tr><tr><td>example / 未登记样例</td><td class="warn">未登记</td><td>v1</td><td>未知</td><td>未知</td><td>未知</td><td>—</td><td>无回执</td><td>核对归属后登记</td></tr><tr><td>example / 离线恢复</td><td class="ok">验证通过</td><td>v1</td><td>v1</td><td>v1</td><td>v1</td><td>8666a55f560b4ff1a123c51857b7a407</td><td>2026-01-03 09:29 北京</td><td>无需操作</td></tr><tr><td>example / 等待联网</td><td class="warn">已登记 · 无回执</td><td>v1</td><td>未知</td><td>未知</td><td>未知</td><td>8666a55f560b4ff1a123c51857b7a407</td><td>无回执</td><td>检查通道</td></tr><tr><td>example / 纯聊天</td><td class="warn">封闭端 · 加载未知</td><td>v1</td><td>未知</td><td>未知</td><td>未知</td><td>8666a55f560b4ff1a123c51857b7a407 · 无通道 · 进度未安排</td><td>无回执</td><td>按现行版本复核交付 1/1，不授写权</td></tr></tbody></table></div></article></details><style>#rn-opening{field-sizing:content;min-height:5em}</style>
+<details class="wr-det" id="rn-intake"><summary>接手项目 · 开场白</summary>
+<div style="padding:0 14px 12px"><p>复制给新对话。填「RunNorm」直接接手，留空先选项目。</p>
+<textarea readonly id="rn-opening" aria-label="开场白" rows="4"
+ style="display:block;width:100%;box-sizing:border-box;resize:vertical;background:transparent;color:inherit;
+ font:inherit;line-height:1.6;border:1px solid var(--line);border-radius:6px;padding:10px">@@SHORT@@</textarea>
+<button type="button" class="tb" style="margin:8px 0;min-height:38px" data-copy="rn-opening">复制开场白</button>
+<span role="status" class="meta"></span>
+<details><summary>没有技能或看不到目录？展开完整步骤</summary>
+<textarea readonly id="rn-steps" aria-label="完整步骤" rows="10"
+ style="display:block;width:100%;box-sizing:border-box;resize:vertical;background:transparent;color:inherit;
+ font:inherit;line-height:1.6;border:1px solid var(--line);border-radius:6px;padding:10px">@@OPENING@@</textarea>
+<button type="button" class="tb" style="margin:8px 0;min-height:38px" data-copy="rn-steps">复制完整步骤</button>
+<span role="status" class="meta"></span></details></div></details>
+<script>
+document.querySelectorAll('#rn-intake button[data-copy]').forEach(button=>{
+ button.onclick=async()=>{
+  const box=document.getElementById(button.dataset.copy), notice=button.nextElementSibling;
+  try{await navigator.clipboard.writeText(box.value);notice.textContent='已复制'}
+  catch{box.focus();box.select();notice.textContent='已选中文字，请手动复制'}
+ };
+});
+</script><p class="meta" style="margin:12px 0">以下内容来自本机 WORKFLOW.md。</p><div class="wr-grid"><div class="wr-card"><h3>选择今天要做的事</h3><ol class="wr-ol"><li><span class="wn">1</span>打开「<b>今日</b>」，先核对负责人、截止时间和等待原因，再确认当天计划。</li><li><span class="wn">2</span>发现来源不一致，先看证据。没有读到数据时显示未知，不把它当成没有任务。</li></ol></div><div class="wr-card"><h3>提醒与通知</h3><ol class="wr-ol"><li><span class="wn">1</span>在「<b>推送明细</b>」里选择事件、接收渠道和免打扰时段。</li><li><span class="wn">2</span>沿用已有的提醒记录。一次只允许一个发送方，回执不明时先核对，不补发。</li></ol></div><div class="wr-card"><h3>复盘与回退</h3><ol class="wr-ol"><li><span class="wn">1</span>自问与项目复盘分开。建议只有经确认才会变成任务。</li><li><span class="wn">2</span>本地预览只使用示例，刷新后不会保留修改。真实接入、上线和退役都要单独批准。</li></ol></div></div>
+<div class="two" style="margin-top:14px"><div class="card"><h3>关键文件</h3><ul>
+<li><b>README / onboarding</b>：入口和接入步骤</li>
+<li><b>GLOBAL-RULES</b>：所有项目通用规则</li>
+<li><b>WORKFLOW</b>：日常协作与回退</li><li><b>STANDARD / CI / skills</b>：项目规范、离线验证和技能导出</li><li><b>templates/OPENING.md</b>：完整接入步骤</li><li><b>handoff/state.md</b>：项目交接与待核事项</li></ul></div></div></div>
+<div class="wpane" data-p="ci"><p class="meta" style="margin:0 0 12px">以下内容来自本机 CI.md。外部队列和机器状态未核。</p><details class="wr-det" open><summary>本机检查<span class="c">2 条</span></summary><ul><li>用已缓存的依赖离线构建 Rust 核心，执行合成场景和兼容性测试。</li><li>本机预览不访问 GitHub，不启动服务，不向真实渠道发送通知。</li></ul></details><details class="wr-det" open><summary>外部验收<span class="c">2 条</span></summary><ul><li>缺少机器、权限或独立验收记录时保留未验证状态。离线通过不代表已上线。</li><li>原版仍负责实际运行。禁止新旧两端同时写入或重复发送提醒。</li></ul></details></div>
+</section>
+
+@@SECTION:kb@@
+
+@@SECTION:backups@@
+
+<section id="changelog">
+<h2>运维记录</h2>
+<p class="meta" style="margin-bottom:14px">正本是服务器 /root/ops/CHANGELOG-private.md，每条都写了改了什么、怎么回滚。这里只列最近 18 条标题，新的在上。</p>
+合成记录
+</section>
+
+@@SECTION:daily@@
+
+@@MATERIALS@@
+
+@@SECTION:hotspots@@
+
+@@SECTION:vault@@
+</main>
+<script>
+function show(){var id=(location.hash||'#home').slice(1);if(id==='reflect'||id==='expiry')id='ag-'+id;if(!document.getElementById(id))id='home';var DM=id==='direction';if(DM)id='tasks';var AG=(id==='ag-reflect'||id==='ag-expiry')?id:'';if(AG){id='home';document.querySelectorAll('.ag-tabs .tab').forEach(function(x){x.classList.toggle('on',x.dataset.ag===AG)});document.querySelectorAll('.ag-p').forEach(function(p){p.hidden=p.id!==AG})}var dm=document.getElementById('direction');if(dm){dm.hidden=!DM;document.getElementById('dirm-mask').classList.toggle('open',DM)}
+document.querySelectorAll('section').forEach(function(x){x.classList.toggle('on',x.id===id)});
+document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+id)});document.querySelectorAll('.dd').forEach(function(d){d.classList.remove('open');d.querySelector('.ddb').classList.toggle('on',!!d.querySelector('.menu a.on'))});
+window.scrollTo(0,0);var on=document.querySelector('nav a.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
+document.querySelectorAll('.exp tr[data-d]').forEach(function(r){var t=new Date(r.dataset.d+(r.dataset.d.length>10?':00':'T00:00:00')+'+08:00');var n=Math.ceil((t-(1767403800000))/864e5);r.querySelector('.left').textContent=n<0?'已过期':n+' 天';if(n<=30)r.classList.add('soon')});
+var QF='';
+document.querySelectorAll('.q').forEach(function(c){c.addEventListener('click',function(){var on=!c.classList.contains('sel');document.querySelectorAll('.q').forEach(function(x){x.classList.remove('sel')});if(on)c.classList.add('sel');QF=on?c.dataset.q:'';TG.render()})});
+var TG=(function(){var el=document.getElementById('tasks-data');if(!el)return{render:function(){}};
+var D=JSON.parse(el.textContent),S=blank(),byId={};D.tasks.forEach(function(t){byId[t.id]=t});
+function blank(){return{groups:[],assign:{},order:{},names:{},gorder:[],edits:{},due:{},remind:{},done:{},showdone:false,qset:{}}}
+var QN={1:'重要且紧急',2:'重要不紧急',3:'紧急不重要',4:'不重要不紧急'},QS={1:1,2:2,3:1,4:1};
+function applyQ(){D.tasks.forEach(function(t){if(t.qa==null)t.qa=t.q;t.q=(S.qset&&S.qset[t.id])||t.qa;t.qn=QN[t.q]})}
+function rq(){document.querySelectorAll('.quad .q[data-q]').forEach(function(c){var q=+c.dataset.q,ts=D.tasks.filter(function(t){return t.q===q&&!fin(t)});var b=c.querySelector('h3 b');if(b)b.textContent=ts.length;var ul=c.querySelector('ul');if(!ul)return;ul.innerHTML='';
+ts.slice(0,QS[q]).forEach(function(t){var li=E('li','',t.proj+'：'+txt(t));li.title=t.full||txt(t)+'\n拖到别的格子改象限';li.draggable=true;if(t.you)li.appendChild(E('span','you','等你定'));li.addEventListener('dragstart',function(e){e.stopPropagation();e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/x-q',t.id)});ul.appendChild(li)});
+if(ts.length>QS[q]){var m=E('li','','还有 '+(ts.length-QS[q])+' 条，在下面明细里按序号排');m.style.color='var(--mute)';ul.appendChild(m)}
+if(!c.dataset.dz){c.dataset.dz=1;c.addEventListener('dragover',function(e){if([].indexOf.call(e.dataTransfer.types,'text/x-q')>=0){e.preventDefault();c.classList.add('over')}});c.addEventListener('dragleave',function(e){if(!c.contains(e.relatedTarget))c.classList.remove('over')});c.addEventListener('drop',function(e){c.classList.remove('over');var id=e.dataTransfer.getData('text/x-q');if(id){e.preventDefault();setQ(id,q)}})}})}
+function setQ(id,v){var t=byId[id];if(!t)return;S.qset=S.qset||{};v=+v||0;if(!v||v===t.qa)delete S.qset[id];else S.qset[id]=v;applyQ();rq();render();save();hint(v&&v!==t.qa?'已改到「'+QN[v]+'」，只改这页':'已恢复自动（'+QN[t.qa]+'）');if(DT===id)detail(t)}
+function rms(t){return(S.remind&&S.remind[t.id])||[]}
+function rfmt(w){return w.slice(5,10)+" "+w.slice(11,16)}
+function E(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function groups(){var gs=D.groups.map(function(g){return{id:g.id,name:S.names[g.id]||g.name,auto:1}}).concat(S.groups),o=S.gorder||[];
+return gs.map(function(g,i){var k=o.indexOf(g.id);return[k<0?1e6+i:k,g]}).sort(function(a,b){return a[0]-b[0]}).map(function(x){return x[1]})}
+function gid(t){var g=S.assign[t.id];if(g&&groups().some(function(x){return x.id===g}))return g;return t.auto}
+function fin(t){return t.fin||(S.done&&S.done[t.id]?'页面标完成':'')}
+function list(g){var ts=D.tasks.filter(function(t){return gid(t)===g&&(S.showdone||!fin(t))}),o=S.order[g]||[];return ts.sort(function(a,b){var i=o.indexOf(a.id),j=o.indexOf(b.id);if(i<0)i=1e6+D.tasks.indexOf(a);if(j<0)j=1e6+D.tasks.indexOf(b);return i-j})}
+var PF=rnMemory.getItem('tg-proj')||'';function pf(t){return !PF||t.proj===PF}
+function vis(g){return list(g).filter(function(t){return (!QF||String(t.q)===QF)&&pf(t)})}
+function txt(t){return S.edits[t.id]||t.text}
+function due(t){return S.due[t.id]||t.due||''}
+function left(d){if(!d)return null;return Math.round((new Date(d+'T00:00:00+08:00')-new Date(new Date(1767403800000).toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'})+'T00:00:00+08:00'))/864e5)}
+function hint(m){document.getElementById('tg-hint').textContent=m}
+function save(){hint('保存中…');rnLocal('/__tasks/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(function(r){return r.json()}).then(function(j){hint(j.ok?'已保存 '+j.saved.slice(11,16):'没保存上：'+(j.msg||''))}).catch(function(){hint('没保存上，网络出错')})}
+function move(id,g,before){var t=byId[id];if(g===t.auto)delete S.assign[id];else S.assign[id]=g;
+Object.keys(S.order).forEach(function(k){S.order[k]=S.order[k].filter(function(x){return x!==id})});
+var ids=list(g).map(function(x){return x.id}).filter(function(x){return x!==id});var k=before?ids.indexOf(before):-1;if(k<0)ids.push(id);else ids.splice(k,0,id);S.order[g]=ids;render();save()}
+function ask(m,v){var n=prompt(m,v||'');if(n==null)return null;n=n.trim().slice(0,40);return n||null}
+function newGroup(){var n=ask('新标签名');if(!n)return;var id='u'+(1767403800000).toString(36);S.groups.push({id:id,name:n});CUR=id;keep();render();save()}
+function rename(g){var n=ask('标签名',g.name);if(!n)return;if(g.auto)S.names[g.id]=n;else S.groups.forEach(function(x){if(x.id===g.id)x.name=n});render();save()}
+function del(g){if(!confirm('删除标签「'+g.name+'」？里面的任务回到自动识别的标签'))return;S.groups=S.groups.filter(function(x){return x.id!==g.id});Object.keys(S.assign).forEach(function(k){if(S.assign[k]===g.id)delete S.assign[k]});delete S.order[g.id];if(CUR===g.id)CUR='';render();save()}
+function shift(g,d){var ids=groups().map(function(x){return x.id}),i=ids.indexOf(g.id),j=i+d;if(j<0||j>=ids.length)return;ids.splice(i,1);ids.splice(j,0,g.id);S.gorder=ids;render();save()}
+var ALL='__all',CUR=rnMemory.getItem('tg-cur')||'',MAN=false,EDIT='',ADD=false;
+function allList(){var r=[];groups().forEach(function(x){r=r.concat(list(x.id))});return r}
+function addForm(g){var c=E('div','tgc tadd');var h=E('div','gh');h.appendChild(E('b','','新建任务'));h.appendChild(E('span','c',g?'放进「'+g.name+'」，写进运维待办':'自动识别标签，写进运维待办'));c.appendChild(h);
+var ta=E('textarea');ta.rows=3;ta.placeholder='要做什么';c.appendChild(ta);var f=E('div','ef');
+var l0=E('label','','象限 ');var qs=E('select');[['1','重要且紧急'],['2','重要不紧急'],['3','紧急不重要'],['4','不重要不紧急']].forEach(function(x){var o=E('option','',x[1]);o.value=x[0];if(x[0]==='2')o.selected=true;qs.appendChild(o)});l0.appendChild(qs);f.appendChild(l0);
+var l1=E('label','','截止 ');var di=E('input');di.type='date';l1.appendChild(di);f.appendChild(l1);c.appendChild(f);
+var b=E('div','ef');var sv=E('button','tb sm pri','添加');sv.type='button';sv.onclick=function(){var v=ta.value.trim();if(!v){ta.focus();return}sv.disabled=true;sv.textContent='添加中…';
+rnLocal('/__tasks/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v,q:+qs.value,due:di.value,group:g?g.id:''})}).then(function(r){return r.json()}).then(function(j){if(j.ok){hint('已添加，刷新中…');setTimeout(function(){location.reload()},400)}else{sv.disabled=false;sv.textContent='添加';hint(j.msg||'没加上')}}).catch(function(){sv.disabled=false;sv.textContent='添加';hint('没连上服务器')})};
+ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))sv.click()});b.appendChild(sv);var cc=E('button','tb sm','取消');cc.type='button';cc.onclick=function(){ADD=false;render()};b.appendChild(cc);c.appendChild(b);return c}function keep(){rnMemory.setItem('tg-cur',CUR)}
+/* 拖动：鼠标和手指都用 pointer 事件，按住左边 ⋮⋮ 拖 */
+var P=null;
+function pstart(e,t,r){if(e.button>0)return;e.preventDefault();var R=r.getBoundingClientRect();
+P={id:t.id,row:r,ghost:r.cloneNode(true),ph:E('div','ph'),dx:e.clientX-R.left,dy:e.clientY-R.top,over:null};
+P.ghost.className='tk ghost';P.ghost.style.width=R.width+'px';document.body.appendChild(P.ghost);r.classList.add('drag');r.parentNode.insertBefore(P.ph,r.nextSibling);
+pmove(e);document.addEventListener('pointermove',pmove);document.addEventListener('pointerup',pend);document.addEventListener('pointercancel',pend)}
+function pmove(e){if(!P)return;P.ghost.style.left=(e.clientX-P.dx)+'px';P.ghost.style.top=(e.clientY-P.dy)+'px';
+var m=document.scrollingElement,MR={top:document.querySelector('header').getBoundingClientRect().bottom,bottom:innerHeight};if(e.clientY<MR.top+60)m.scrollTop-=12;else if(e.clientY>MR.bottom-60)m.scrollTop+=12;
+var bar=document.querySelector('.tabs');if(bar){var BR=bar.getBoundingClientRect();if(e.clientY>BR.top&&e.clientY<BR.bottom){if(e.clientX<BR.left+40)bar.scrollLeft-=10;else if(e.clientX>BR.right-40)bar.scrollLeft+=10}}
+P.ghost.style.display='none';var x=document.elementFromPoint(e.clientX,e.clientY);P.ghost.style.display='';
+document.querySelectorAll('.tab.over').forEach(function(z){z.classList.remove('over')});P.over=null;if(!x)return;
+var tb=x.closest('.tab[data-g]');if(tb){tb.classList.add('over');P.over=tb.dataset.g;return}
+var row=x.closest('.gb .tk:not(.thd)');if(row&&row!==P.row){var R=row.getBoundingClientRect();row.parentNode.insertBefore(P.ph,e.clientY<R.top+R.height/2?row:row.nextSibling)}}
+function pend(){if(!P)return;var p=P;P=null;document.removeEventListener('pointermove',pmove);document.removeEventListener('pointerup',pend);document.removeEventListener('pointercancel',pend);
+p.ghost.remove();p.row.classList.remove('drag');
+if(p.over){var g=groups().filter(function(x){return x.id===p.over})[0];if(p.over!==gid(byId[p.id])){move(p.id,p.over,null);hint('已移到「'+g.name+'」');return}}
+var nx=p.ph.nextElementSibling,prev=p.ph.previousElementSibling;var n=nx;while(n&&(!n.classList.contains('tk')||n.classList.contains('thd')||n===p.row))n=n.nextElementSibling;p.ph.remove();
+if(prev===p.row||nx===p.row){render();return}move(p.id,gid(byId[p.id]),n?n.dataset.id:null)}
+/* 标签栏 */
+function tabs(gs){var bar=E('div','tabs ctabs'),td=null;
+(function(){var n=allList().filter(function(t){return (!QF||String(t.q)===QF)&&pf(t)}).length,tb=E('button','tab tab-all'+(CUR===ALL?' on':'')+(n?'':' zero'));tb.type='button';tb.title='所有标签的任务，不分组';tb.appendChild(E('span','nm','全部分类'));tb.appendChild(E('span','n',String(n)));tb.onclick=function(){CUR=ALL;EDIT='';keep();render()};bar.appendChild(tb)})();
+gs.forEach(function(g){var n=vis(g.id).length,tb=E('button','tab'+(g.id===CUR?' on':'')+(n?'':' zero'));tb.type='button';tb.dataset.g=g.id;
+tb.appendChild(E('span','nm',g.name));tb.appendChild(E('span','n',String(n)));tb.onclick=function(){CUR=g.id;EDIT='';keep();render()};
+if(matchMedia('(pointer:fine)').matches){tb.draggable=true;tb.addEventListener('dragstart',function(e){td=g.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',g.id)});
+tb.addEventListener('dragover',function(e){if(td&&td!==g.id){e.preventDefault();tb.classList.add('over')}});tb.addEventListener('dragleave',function(){tb.classList.remove('over')});
+tb.addEventListener('drop',function(e){e.preventDefault();if(!td)return;var ids=groups().map(function(x){return x.id}).filter(function(x){return x!==td});ids.splice(ids.indexOf(g.id),0,td);td=null;S.gorder=ids;render();save()})}
+bar.appendChild(tb)});
+var TB=document.querySelector('.tg-bar'),MB=document.getElementById('tg-man');if(TB)TB.querySelectorAll('.tgx').forEach(function(x){x.remove()});function PUT(x){if(TB&&MB)TB.insertBefore(x,MB);else bar.appendChild(x)}
+var nt=E('button','tb tgx'+(ADD?' pri':''),'＋ 任务');nt.type='button';nt.onclick=function(){ADD=!ADD;MAN=false;render();var x=document.querySelector('.tadd textarea');if(x)x.focus()};PUT(nt);
+var add=E('button','tb tgx','＋ 标签');add.type='button';add.onclick=newGroup;PUT(add);
+var sd=E('button','tb tgx'+(S.showdone?' on':''),S.showdone?'隐藏已完成':'显示已完成');sd.type='button';sd.title='已完成和已从正本移除的任务都留着，只是默认不显示';sd.onclick=function(){S.showdone=!S.showdone;render();save()};bar.appendChild(sd);
+PUT(sd);if(MB)MB.classList.toggle('on',MAN);return WR(bar)}
+function ptabs(){var base=(CUR===ALL?allList():list(CUR)).filter(function(t){return !QF||String(t.q)===QF}),cnt={},ord=[];
+base.forEach(function(t){var k=t.proj||'其他';if(!(k in cnt)){cnt[k]=0;ord.push(k)}cnt[k]++});ord.sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b)});
+var AP={};D.tasks.forEach(function(t){AP[t.proj||'其他']=1});GHR.forEach(function(k){AP[k]=1});if(PF)AP[PF]=1;Object.keys(AP).sort(function(a,b){return a.localeCompare(b)}).forEach(function(k){if(!(k in cnt)){cnt[k]=0;ord.push(k)}});var bar=E('div','tabs ptabs');
+function B(k,lab,n){var tb=E('button','tab'+(PF===k?' on':'')+(n?'':' zero'));tb.type='button';tb.appendChild(E('span','nm',lab));tb.appendChild(E('span','n',String(n)));tb.onclick=function(){PF=k;rnMemory.setItem('tg-proj',PF);EDIT='';render()};bar.appendChild(tb)}
+B('','全部项目',base.length);ord.forEach(function(k){B(k,k,cnt[k])});return WR(bar)}
+function WR(bar){var f=bar.firstChild,r=E('div','trest');while(f&&f.nextSibling)r.appendChild(f.nextSibling);bar.appendChild(r);return bar}
+function manage(gs){var c=E('div','tgc man');var h=E('div','gh');h.appendChild(E('b','','管理标签'));h.appendChild(E('span','c','改名、删除、调顺序；自动识别的标签只能改名'));c.appendChild(h);
+gs.forEach(function(g,i){var r=E('div','mrow');r.appendChild(E('span','mn',g.name));r.appendChild(E('span','c',list(g.id).length+' 条'+(g.auto?' · 自动':' · 自建')));r.appendChild(E('span','sp'));
+[['↑',function(){shift(g,-1)},i===0],['↓',function(){shift(g,1)},i===gs.length-1],['改名',function(){rename(g)}],['删除',function(){del(g)},g.auto]].forEach(function(b){var x=E('button','tb sm',b[0]);x.type='button';x.onclick=b[1];if(b[2])x.disabled=true;r.appendChild(x)});c.appendChild(r)});
+var f=E('div','mrow');var a=E('button','tb','＋ 新建标签');a.type='button';a.onclick=newGroup;f.appendChild(a);var d=E('button','tb','完成');d.type='button';d.onclick=function(){MAN=false;render()};f.appendChild(E('span','sp'));f.appendChild(d);c.appendChild(f);return c}
+/* 一条任务 */
+function row(t,gs,g,no){var F=fin(t);var r=E('div','tk'+(S.assign[t.id]?' man':'')+(F?' fin':''));r.dataset.id=t.id;
+var hd=E('span','h','⋮⋮');hd.title='按住拖动：拖到别的位置调顺序，拖到上面的标签换组';hd.addEventListener('pointerdown',function(e){if(CUR===ALL){hint('「全部」里不能拖动换组；到具体标签里拖，或在右边详情的「分组」里改');return}if(SO.k){hint('现在按列排序中，先点表头 # 回到默认顺序再拖');return}pstart(e,t,r)});r.appendChild(hd);
+var bd=E('div','bd');
+/* 一行显示（方案 B，2026-12-12）：点一行右边出详情 */
+r.classList.add('q'+t.q);r.style.cursor='pointer';var X=txt(t),ci=X.indexOf('：'),T1=X,T2='';if(ci>0&&ci<46){T1=X.slice(0,ci);T2=X.slice(ci+1)}else{var mm=X.slice(0,46).search(/[（(，,；;]/);if(mm>0){T1=X.slice(0,mm);T2=X.slice(mm).replace(/^[，,；;]/,'')}}
+if(!t.fin){var ck=E('button','ck'+(S.done&&S.done[t.id]?' on':''));ck.type='button';ck.title=S.done&&S.done[t.id]?'取消完成':'标完成（只在这页标记，记录保留）';ck.onclick=function(e){e.stopPropagation();doneT(t)};r.appendChild(ck)}else r.appendChild(E('span','ck on lock'));
+var pj=E('span','pjt',t.proj);pj.title='项目：'+t.proj;r.appendChild(pj);
+var tl=E('div','tt1');tl.appendChild(E('b','',T1));if(T2)tl.appendChild(E('span','t2',T2));tl.title=X;bd.appendChild(tl);r.appendChild(bd);
+var rt=E('div','rt');if(t.you)rt.appendChild(E('span','you','等你定'));if(S.edits[t.id])rt.appendChild(E('span','ed','已改'));
+var d=due(t),n=left(d);if(d)rt.appendChild(E('span','du'+(n<0?' late':n<=3?' near':''),n<0?'过 '+(-n)+' 天':n===0?'今天截止':'剩 '+n+' 天'));
+var R=rms(t);if(R.length)rt.appendChild(E('span','rmi','提醒 '+R.length));
+var cs=E('span','chs');if(F)cs.appendChild(E('span','chip c-done','✓ 完成'));else if(t.st){var sx=t.st.replace(/ → .*/,'').split('，')[0];cs.appendChild(E('span','chip c-'+t.stk,(t.stk==='done'?'✓ ':t.stk==='part'?'◐ ':'')+sx))}rt.appendChild(cs);
+rt.appendChild(E('span','dt',String(t.added).slice(5,10)));r.appendChild(rt);
+r.onclick=function(e){if(e.target.closest('.h,.ck'))return;if(EDIT&&EDIT!==t.id)EDIT='';detail(t)};return r}
+/* 编辑在右边详情里（2026-12-12）*/
+function editForm(t){var W=E('div','tked');W.appendChild(E('div','dq q'+t.q,'● 编辑这条'));var ta=E('textarea');ta.value=txt(t);ta.rows=3;W.appendChild(ta);
+var f=E('div','ef');var l1=E('label','','截止 ');var di=E('input');di.type='date';di.value=due(t);l1.appendChild(di);f.appendChild(l1);
+f.appendChild(E('span','ro','添加 '+t.added+'（不可改）'));W.appendChild(f);var RL=rms(t).slice();var rf=E('div','ef rmf');var rdraw=function(){rf.innerHTML='';rf.appendChild(E('span','','提醒 '));RL.sort().forEach(function(w,ix){var c=E('span','rmc',rfmt(w)+' ');var x=E('button','tb sm','×');x.type='button';x.title='删掉这个提醒';x.onclick=function(){RL.splice(ix,1);rdraw()};c.appendChild(x);rf.appendChild(c)});var ri=E('input');ri.type='datetime-local';rf.appendChild(ri);var ra=E('button','tb sm','＋ 加提醒');ra.type='button';ra.onclick=function(){if(ri.value&&RL.indexOf(ri.value.slice(0,16))<0){RL.push(ri.value.slice(0,16));rdraw()}};rf.appendChild(ra);if(t.rdef)rf.appendChild(E('span','ro','另有默认：'+t.rdef))};rdraw();W.appendChild(rf);
+var b=E('div','ef');[['保存','pri',function(){var v=ta.value.trim();if(v&&v!==t.text)S.edits[t.id]=v.slice(0,1000);else delete S.edits[t.id];
+if(di.value&&di.value!==t.due)S.due[t.id]=di.value;else delete S.due[t.id];S.remind=S.remind||{};if(RL.length)S.remind[t.id]=RL.slice().sort();else delete S.remind[t.id];EDIT='';render();save();detail(t)}],['取消','',function(){EDIT='';detail(t)}],
+['恢复原文','',function(){delete S.edits[t.id];ta.value=t.text}]].forEach(function(x){var k=E('button','tb sm '+x[1],x[0]);k.type='button';k.onclick=x[2];b.appendChild(k)});
+if(t.full&&t.full!==t.text){var o=E('details','src');o.appendChild(E('summary','','看原始待办'));o.appendChild(E('div','',t.full));W.appendChild(o)}
+W.appendChild(E('div','ro','改的是这页的显示；正本在 /root/ops/projects/'+t.proj+'.md'));W.appendChild(b);return W}
+
+function doneT(t){S.done=S.done||{};if(S.done[t.id]){delete S.done[t.id];hint('已取消完成')}else{S.done[t.id]=new Date((1767403800000)+8*36e5).toISOString().slice(0,16).replace('T',' ');hint(S.showdone?'已标完成':'已标完成，已藏起；点「显示已完成」能看到')}render();save();if(DT===t.id)detail(t)}
+/* 表头：点一下按这列排（升→降→回默认顺序），只改显示不改拖好的顺序 */
+var LIM={},SO=(function(){try{return JSON.parse(rnMemory.getItem('tk-sort'))||{}}catch(e){return {}}})();
+var SK={proj:function(t){return (t.proj||'').toLowerCase()},task:function(t){return txt(t)},st:function(t){var d=due(t),n=d?left(d):9999;return (fin(t)?4:t.you?0:t.stk==='done'?1:t.stk==='stale'?2:3)*1e5+n},added:function(t){return String(t.added)}};
+function sorted(vs){if(!SO.k||!SK[SO.k])return vs;var f=SK[SO.k];return vs.slice().sort(function(a,b){var x=f(a),y=f(b);var c=typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh');return SO.d?-c:c})}
+function thead(){var r=E('div','tk thd');function H(k,lab,cls){var x=E('button','th '+(cls||'')+(SO.k===k?' on':''),lab+(SO.k===k?(SO.d?' ↓':' ↑'):''));x.type='button';x.title=k?'按'+lab+'排序（再点反过来，第三次回到默认）':'回到默认顺序（拖动排好的）';x.onclick=function(e){e.stopPropagation();if(!k||(SO.k===k&&SO.d))SO={};else if(SO.k===k)SO.d=1;else SO={k:k};rnMemory.setItem('tk-sort',JSON.stringify(SO));render()};return x}
+r.appendChild(H('','#','c0'+(SO.k?'':' on')));r.appendChild(H('proj','项目','pjt'));var m=E('div','bd');m.appendChild(H('task','任务'));if(SO.k)m.appendChild(E('span','sohint','按列排序中，拖动换序先点 # 回默认'));r.appendChild(m);var rt=E('div','rt');var s=H('st','状态','chs');rt.appendChild(s);rt.appendChild(H('added','添加','dt'));r.appendChild(rt);return r}
+var DT='',GHR=['douyin-console','feigebot','GoPlus','botark','sub2api-hark','DeskBox','github-chinese-groups','proxy-vps','ai-workflow','annals','mail-workbench'];var QN2={1:'重要且紧急',2:'重要不紧急',3:'紧急不重要',4:'不重要不紧急'};
+function WIDE(){return matchMedia('(min-width:1000px)').matches}
+function detail(t){DT=t.id;var sp=WIDE()&&document.getElementById('tkp');var w=document.getElementById('tkd'),b=sp||document.getElementById('tkdb');b.innerHTML='';var F=fin(t),X=txt(t);if(EDIT===t.id){b.appendChild(editForm(t));document.querySelectorAll('.tk.sel').forEach(function(x){x.classList.remove('sel')});var r0=document.querySelector('.tk[data-id="'+t.id+'"]');if(r0)r0.classList.add('sel');if(!sp){w.hidden=false;requestAnimationFrame(function(){if(DT!==t.id)return;w.classList.add('open');document.getElementById('tkdm').classList.add('open')})}return}
+b.appendChild(E('div','dq q'+t.q,'● '+(t.qn||QN2[t.q]||'')+(t.you?' · 等你定':'')));
+var ci=X.indexOf('：'),H3=ci>0&&ci<46?X.slice(0,ci):X.length>60?X.slice(0,60)+'…':X;b.appendChild(E('h3','',H3));if(H3!==X)b.appendChild(E('p','full',ci>0&&ci<46?X.slice(ci+1):X));
+if(t.full&&t.full!==X){var o=E('details','src');o.appendChild(E('summary','','看原始待办'));o.appendChild(E('div','',t.full));b.appendChild(o)}
+var dl=E('dl');function kv(k,v){dl.appendChild(E('dt','',k));var dd=E('dd');if(typeof v==='string')dd.textContent=v;else dd.appendChild(v);dl.appendChild(dd);return dd}
+kv('项目',t.proj);kv('添加',t.added);if(t.st)kv('GitHub',E('span','chip c-'+t.stk,(t.stk==='done'?'✓ ':t.stk==='part'?'◐ ':'')+t.st));
+var d=due(t),n=left(d);function ED(){EDIT=t.id;detail(t);var a=b.querySelector('textarea');if(a)a.focus()}function SET(dd,lab){dd.className='dm';dd.appendChild(document.createTextNode(' · '));var a=E('a','lk',lab);a.href='javascript:void 0';a.onclick=ED;dd.appendChild(a)}
+var d1=kv('截止',d?d+'（'+(n<0?'已过 '+(-n)+' 天':n===0?'今天':'剩 '+n+' 天')+'）':'未设');if(!d)SET(d1,'设一个');
+var R=rms(t);var d2=kv('提醒',R.length?R.map(rfmt).join(' · '):t.rdef?t.rdef+'（默认）':'未设');if(!R.length&&!t.rdef)SET(d2,'加提醒');
+var sel=E('select','gs');groups().forEach(function(x){var o=E('option','',x.name);o.value=x.id;if(x.id===gid(t))o.selected=true;sel.appendChild(o)});sel.onchange=function(){move(t.id,sel.value,null);hint('已移到「'+sel.options[sel.selectedIndex].text+'」')};kv('分组',sel);
+var qs=E('select','gs');[['','自动（'+QN[t.qa]+'）'],[1,QN[1]],[2,QN[2]],[3,QN[3]],[4,QN[4]]].forEach(function(x){var o=E('option','',x[1]);o.value=x[0];if(String((S.qset&&S.qset[t.id])||'')===String(x[0]))o.selected=true;qs.appendChild(o)});qs.onchange=function(){setQ(t.id,qs.value)};kv('象限',qs);
+if(F)kv('完成',F+' '+(t.fin_at||(S.done&&S.done[t.id])||''));b.appendChild(dl);
+var bar=E('div','bar');if(!t.fin){var fb=E('button','tb'+(S.done&&S.done[t.id]?'':' pri'),S.done&&S.done[t.id]?'取消完成':t.stk==='done'?'确认完成':'标完成');fb.type='button';fb.onclick=function(){doneT(t)};bar.appendChild(fb)}
+var eb=E('button','tb','编辑');eb.type='button';eb.onclick=ED;bar.appendChild(eb);var gm=/#(\d+)/.exec(t.st||'');if(gm&&GHR.indexOf(t.proj)>=0){var ga=E('a','tb','去 GitHub 看');ga.href='https://github.com/GOXF/'+t.proj+'/pull/'+gm[1];ga.target='_blank';ga.rel='noopener';bar.appendChild(ga)}b.appendChild(bar);
+b.appendChild(E('p','ro','改的只是这页的显示；正本在 /root/ops/projects/'+t.proj+'.md'));
+document.querySelectorAll('.tk.sel').forEach(function(x){x.classList.remove('sel')});var rr=document.querySelector('.tk[data-id="'+t.id+'"]');if(rr)rr.classList.add('sel');if(sp)return;
+w.hidden=false;requestAnimationFrame(function(){if(DT!==t.id)return;w.classList.add('open');document.getElementById('tkdm').classList.add('open')})}
+function tkclose(){var w=document.getElementById('tkd');DT='';w.classList.remove('open');document.getElementById('tkdm').classList.remove('open');setTimeout(function(){if(!DT)w.hidden=true},230);document.querySelectorAll('.tk.sel').forEach(function(x){x.classList.remove('sel')})}
+document.getElementById('tkdx').onclick=tkclose;matchMedia('(min-width:1000px)').addEventListener('change',function(){tkclose();render()});document.getElementById('tkdm').onclick=tkclose;document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(ADD){ADD=false;render();return}if(EDIT){var t0=byId[EDIT];EDIT='';if(t0)detail(t0);return}if(DT)tkclose()}});
+function render(){var box=document.getElementById('tg');var sl=box.querySelector('.ctabs'),psl=box.querySelector('.ptabs');sl=sl?sl.scrollLeft:0;psl=psl?psl.scrollLeft:0;box.innerHTML='';var all=groups(),gs=all.filter(function(g){return PF?list(g.id).some(pf):(list(g.id).length||!g.auto||g.id===CUR)});
+if(PF&&CUR!==ALL&&!gs.some(function(g){return g.id===CUR}))CUR=ALL;
+if(CUR!==ALL&&!gs.some(function(g){return g.id===CUR}))CUR=(gs.filter(function(g){return vis(g.id).length})[0]||gs[0]||{}).id;
+if(!MAN){var pb=ptabs();box.appendChild(pb);pb.scrollLeft=psl}var bar=tabs(gs);box.appendChild(bar);bar.scrollLeft=sl;var on=bar.querySelector('.tab.on');if(on&&!sl)on.scrollIntoView({block:'nearest',inline:'nearest'});
+if(MAN){box.appendChild(manage(all));return}
+var IA=CUR===ALL,g=IA?{id:ALL,name:'全部',all:1}:gs.filter(function(x){return x.id===CUR})[0];if(!g)return;var oa=document.getElementById('tkadd');if(oa)oa.remove();if(ADD){var ov=E('div','tkmodal');ov.id='tkadd';ov.appendChild(addForm(IA?null:g));ov.onclick=function(e){if(e.target===ov){ADD=false;render()}};document.body.appendChild(ov)}var ts=IA?allList():list(g.id),vs=IA?ts.filter(function(t){return (!QF||String(t.q)===QF)&&pf(t)}):vis(g.id);
+var c=E('div','tgc');var h=E('div','gh');h.appendChild(E('b','',g.name+(PF?' · '+PF:'')));h.appendChild(E('span','c',vs.length+(QF?' / '+ts.length:'')+' 条'));h.appendChild(E('span','sp'));
+if(IA)h.appendChild(E('span','c','不分标签 · 拖动换组请到具体标签里'));else{var rn=E('button','tb sm','改名');rn.type='button';rn.onclick=function(){rename(g)};h.appendChild(rn)}if(!IA&&!g.auto){var dl=E('button','tb sm','删除');dl.type='button';dl.onclick=function(){del(g)};h.appendChild(dl)}
+c.appendChild(h);var b=E('div','gb');if(vs.length)b.appendChild(thead());var ss=sorted(vs),lim=LIM[g.id]||20;ss.slice(0,lim).forEach(function(t,i){b.appendChild(row(t,all,g,i+1))});if(ss.length>lim){var mo=E('button','tkmore','再显示 '+Math.min(20,ss.length-lim)+' 条（还有 '+(ss.length-lim)+' 条）');mo.type='button';mo.onclick=function(){LIM[g.id]=lim+20;render()};b.appendChild(mo)}
+if(!vs.length)b.appendChild(E('div','none',ts.length?'这一象限没有':IA?'没有任务':'空的。按住任务左边 ⋮⋮ 拖到这个标签上，或在任务右边的下拉里选它'));
+if(WIDE()&&vs.length){var spl=E('div','tsplit');c.appendChild(b);spl.appendChild(c);var pn=E('aside','tkp tkd');pn.id='tkp';spl.appendChild(pn);box.appendChild(spl);var cur=vs.filter(function(x){return x.id===DT})[0]||vs[0];detail(cur);return}
+c.appendChild(b);box.appendChild(c)}
+var mb=document.getElementById('tg-man');if(mb)mb.onclick=function(){MAN=!MAN;render()};
+document.getElementById('tg-reset').onclick=function(){if(!confirm('清掉所有手动换组和排序？自建标签保留但变空；改过的内容和截止时间保留'))return;S.assign={};S.order={};render();save()};
+render();rnLocal('/__tasks/state',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.assign){var b=blank();Object.keys(b).forEach(function(k){S[k]=j[k]||b[k]});applyQ();rq();render();if(j.saved)hint('点标签切换；按住 ⋮⋮ 拖到标签上换组 · 上次保存 '+j.saved.slice(5,16))}}).catch(function(){hint('读不到服务器上的分组，先按自动识别显示')});
+return{render:render,open:function(id){if(byId[id])detail(byId[id])}}})();
+document.querySelectorAll('[data-rn-open]').forEach(a=>a.addEventListener('click',function(){
+ setTimeout(()=>TG.open(a.dataset.rnOpen),0)}));
+document.getElementById('rf').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='更新中…';rnLocal('/__refresh',{method:'POST'}).then(function(r){return r.json()}).then(function(j){if(j.ok){b.textContent='已更新';setTimeout(function(){location.reload()},600)}else{b.textContent=j.msg||'没更新';setTimeout(function(){b.disabled=false;b.textContent='更新'},4000)}}).catch(function(){b.textContent='失败';setTimeout(function(){b.disabled=false;b.textContent='更新'},4000)})});
+
+/* AI 工作流：分页签 + 编译排队实况（Hark 2026-12-13） */
+(function(){var tabs=document.querySelectorAll('#workflow .wtab');if(!tabs.length)return;var P=rnMemory.getItem('wf-tab')||'live',box=document.getElementById('cilive'),T=null;
+function sw(p){P=p;rnMemory.setItem('wf-tab',p);tabs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});document.querySelectorAll('#workflow .wpane').forEach(function(d){d.hidden=d.dataset.p!==p});if(p==='live')load()}
+tabs.forEach(function(b){b.onclick=function(){sw(b.dataset.p)}});
+var NEED={'goxf-server':['linux','x64'],'goxf-a1':['linux'],'goxf-win':['windows'],'goxf-any':[],'self-hosted':[],'light':[]};
+var CAP={'a1':['linux','arm64'],'main-server':['linux','x64','docker'],'prod':['windows','x64'],'dev':['windows','x64']};
+var NM={'main-server':'慈云主服务器','a1':'东京 A1','prod':'生产机','dev':'开发机','ai-sandbox':'AI 云端环境','github-public':'GitHub 自带（公开库）','github-private':'GitHub 自带（私有库）','tokyo-amd':'东京 AMD'};
+function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function needs(l){var n=[];(l||[]).forEach(function(x){var v=NEED[x];if(v===undefined)v=/dev|win/.test(x)?['windows']:[x];v.forEach(function(y){if(n.indexOf(y)<0)n.push(y)})});return n}
+function dur(s){if(s==null)return'-';var m=Math.max(0,Math.round(s/60));return m<60?m+' 分':Math.floor(m/60)+' 小时 '+(m%60)+' 分'}
+function where(r){r=r||'';return /^server-/.test(r)?'慈云主服务器':/^a1-/.test(r)?'东京 A1':/^dev-/.test(r)?'开发机':/prod|bridge/.test(r)?'生产机':/^GitHub Actions/.test(r)?'GitHub 自带':r||'-'}
+function render(j){var now=(1767403800000)/1e3,M={};const jobs=new Map(),machines=new Set();
+function unique(x){
+ if(!x||!j.repos.includes(x.repo)||!Number.isSafeInteger(x.created)||x.created<=0||x.created>now||
+    !Array.isArray(x.labels)||!x.labels.every(l=>typeof l==='string')||
+    !['mem','disk','tmp'].every(k=>!(k in x)||(Number.isFinite(x[k])&&x[k]>=0&&x[k]<2**53))||
+    !['queued','in_progress','waiting','pending'].includes(x.status))return false;
+ const url=x.url===undefined?'':x.url;
+ if(typeof url!=='string')return false;
+ const m=url.match(/^https:\/\/[^?#\s]+\/job\/([0-9]{1,16})\/*(?:[?#].*)?$/);
+ const id=x.id===undefined&&m?Number(m[1]):x.id,key=JSON.stringify([x.repo,id]);
+ if(!Number.isSafeInteger(id)||id<=0||(url&&(!m||Number(m[1])!==id)))return false;
+ const row={...x,id},prior=jobs.get(key);
+ if(prior)return JSON.stringify(prior,Object.keys(prior).sort())===JSON.stringify(row,Object.keys(row).sort());
+ jobs.set(key,row);return true;
+}
+if(!j||j.err||j.error||!Number.isSafeInteger(j.at)||j.at<=0||j.at>now||j.at<lastSeen||now-j.at>300||
+ !Array.isArray(j.repos)||!j.repos.length||!j.repos.every(r=>typeof r==='string'&&r.trim())||
+ !Array.isArray(j.jobs)||!j.jobs.every(unique)||!Array.isArray(j.machines)||!j.machines.length||
+ !j.machines.every(m=>m&&typeof m.name==='string'&&m.name.trim()&&typeof m.ok==='boolean'&&
+    !machines.has(m.name)&&machines.add(m.name))){
+ const at=j&&j.at, valid=Number.isSafeInteger(at)&&at>0&&at<=now;
+ unknown(valid&&now-at>300?'采集过期':'采集结果不完整',valid?at:0);
+ return;}
+lastSeen=j.at;
+box.removeAttribute('role');
+clearTimeout(expiry);
+expiry=setTimeout(()=>unknown('采集过期'),300001-((1767403800000)-j.at*1000));
+j={...j,jobs:Array.from(jobs.values())};(j.machines||[]).forEach(function(m){M[m.name]=m});var q=j.jobs.filter(function(x){return x.status!=='in_progress'}),r=j.jobs.filter(function(x){return x.status==='in_progress'});
+var oldest=q.reduce(function(a,x){return Math.max(a,now-x.created)},0),s=[];
+s.push('<div class="cl-sum"><span><b>'+r.length+'</b>个在跑</span><span class="'+(q.length?'bad':'')+'"><b>'+q.length+'</b>个排队</span>'+(q.length?'<span>最久排了 <b style="font-size:20px">'+dur(oldest)+'</b></span>':'')+'<span class="meta">更新于 '+new Date(j.at*1e3).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'})+' 北京 · 每 2 分钟</span></div>');
+if(j.err)s.push('<p class="cl-no" style="font-size:13px">'+h(j.err)+'</p>');
+s.push('<p class="cl-note">谁先接：东京 A1 排队就接 → 慈云主服务器排队超 1 分钟才接 → 生产机超 2 分钟才接（CPU 或内存 ≥80% 不接）。重任务按空闲内存开，草稿 PR 和纯文档改动不编译。下面「能接的机器」按任务要求推出来，括号里是它现在为什么不能再接。</p>');
+if(q.length){s.push('<h3 class="cl-h">排队中</h3><div class="cl-wrap"><table class="cl-t"><tr><th>仓库</th><th>任务</th><th>要什么机器</th><th>排了多久</th><th>能接的机器现在</th></tr>');
+q.sort(function(a,b){return a.created-b.created}).forEach(function(x){var n=needs(x.labels),c=Object.keys(CAP).filter(function(k){return n.every(function(y){return CAP[k].indexOf(y)>=0})});
+var cc=c.length?c.map(function(k){var m=M[k]||{};return '<span class="'+(m.ok?'cl-ok':'cl-no')+'">'+h(NM[k])+'（'+h(m.why||'不明')+'）</span>'}).join('<br>'):'<span class="cl-no">没有机器满足，会一直排队</span>';
+s.push('<tr><td>'+h(x.repo)+(x.pr?' #'+x.pr:'')+'</td><td><a aria-disabled="true" target="_blank" rel="noopener">'+h(x.job)+'</a><div class="meta">'+h(x.wf)+'</div></td><td>'+h(n.join(' · ')||'任意')+'</td><td>'+dur(now-x.created)+'</td><td>'+cc+'</td></tr>')});s.push('</table></div>')}
+s.push('<h3 class="cl-h">在跑</h3>');if(!r.length)s.push('<p class="meta">没有任务在跑</p>');else{s.push('<div class="cl-wrap"><table class="cl-t"><tr><th>仓库</th><th>任务</th><th>在哪台</th><th>跑了多久</th></tr>');
+r.sort(function(a,b){return a.started-b.started}).forEach(function(x){s.push('<tr><td>'+h(x.repo)+(x.pr?' #'+x.pr:'')+'</td><td><a aria-disabled="true" target="_blank" rel="noopener">'+h(x.job)+'</a><div class="meta">'+h(x.wf)+'</div></td><td>'+h(where(x.runner))+'</td><td>'+dur(now-(x.started||x.created))+'</td></tr>')});s.push('</table></div>')}
+s.push('<h3 class="cl-h">各机器现在</h3><div class="cl-wrap"><table class="cl-t"><tr><th>机器</th><th>能派吗</th><th>负载 / 核</th><th>空闲内存</th><th>空闲磁盘</th><th>在跑</th></tr>');
+(j.machines||[]).forEach(function(m){s.push('<tr><td>'+h(NM[m.name]||m.name)+'</td><td class="'+(m.ok?'cl-ok':'cl-no')+'">'+(m.ok?'能':'不能')+' · '+h(m.why)+'</td><td>'+(m.LOAD!=null?m.LOAD+' / '+m.CORES:'-')+'</td><td>'+(m.MEM!=null?m.MEM+' G':'-')+'</td><td>'+(m.DISK!=null?m.DISK+' G':'-')+'</td><td>'+(m.BUSY!=null?m.BUSY:'-')+'</td></tr>')});s.push('</table></div>');
+box.className='';box.innerHTML=s.join('')}
+let pending,expiry,lastSeen=0;
+function unknown(reason,at=0){
+ clearTimeout(expiry);
+ const stamp=Math.max(at,lastSeen);
+ box.className='meta';
+ box.setAttribute('role','status');
+ box.textContent='实况未知 · '+reason+' · 最近采集：'+(stamp?
+  new Date(stamp*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' 北京':'无回执');
+}
+async function load(){
+ if(!box)return;
+ if(pending)pending.abort();
+ const request=pending=new AbortController();
+ const timer=setTimeout(()=>{
+  if(pending===request){request.abort();unknown('读取超时')}
+ },10000);
+ try{
+  const response=await rnLocal('/__ci/state',{cache:'no-store',signal:request.signal});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(request.signal.aborted)return;
+  try{render(data)}catch{unknown('工作台显示异常')}
+ }catch{if(!request.signal.aborted)unknown('读取失败')}
+ finally{clearTimeout(timer);if(pending===request)pending=null}
+}
+function resumeLive(){
+ if(P!=='live'||document.hidden||location.hash!=='#workflow')return;
+ if(lastSeen&&(1767403800000)-lastSeen*1000>300000)unknown('采集过期');
+ load();
+}
+document.addEventListener('visibilitychange',resumeLive);
+window.addEventListener('hashchange',resumeLive);
+window.addEventListener('pageshow',event=>{if(event.persisted)resumeLive()});
+sw(P);setInterval(function(){if(P==='live'&&!document.hidden&&location.hash.indexOf('workflow')>=0)load()},60000)})();
+window.addEventListener('hashchange',show);show();
+(function(){function cl(){var eb=document.getElementById('dir-edit');if(eb&&eb.textContent==='保存'&&!confirm('方向还没保存，确定关闭？'))return;history.replaceState(null,'','#tasks');show()}
+document.getElementById('dirm-x').addEventListener('click',cl);document.getElementById('dirm-mask').addEventListener('click',cl);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.getElementById('direction').hidden)cl()})})();
+document.querySelectorAll('.ddb').forEach(function(b){b.addEventListener('click',function(ev){ev.stopPropagation();var d=b.parentNode,o=!d.classList.contains('open');document.querySelectorAll('.dd').forEach(function(x){x.classList.remove('open')});if(o)d.classList.add('open')})});
+document.addEventListener('click',function(){document.querySelectorAll('.dd.open').forEach(function(x){x.classList.remove('open')})});
+</script>
+<div class="dw-mask" id="dwm"></div>
+<aside class="dw" id="dw" role="dialog" aria-modal="true" aria-label="推送详情" hidden><div class="dw-top"><button type="button" class="dw-x" id="dwx" aria-label="关闭">×</button></div><div class="dw-b" id="dwb"></div></aside>
+<div hidden><template id="p0"><h3>合成复核</h3><p class="dw-st off">状态未知</p><p class="dw-what">合成复核</p><dl><dt>什么时候推</dt><dd>明日</dd><dt>多久一次</dt><dd>2026-01-04 10:00</dd><dt>跑在哪</dt><dd>合成端<br><code>demo</code>（一次性）</dd><dt>上次运行</dt><dd>启动于 —</dd><dt>下次运行</dt><dd>常驻</dd><dt>怎么开关</dt><dd>未启用</dd><dt>脚本</dt><dd><code>未启用</code></dd></dl></template></div>
+<script>
+(function(){var dw=document.getElementById('dw'),m=document.getElementById('dwm'),b=document.getElementById('dwb'),last=null;
+function open(id,src){var tp=document.getElementById(id);if(!tp)return;b.innerHTML='';b.appendChild(tp.content.cloneNode(true));last=src;dw.hidden=false;requestAnimationFrame(function(){dw.classList.add('open');m.classList.add('open');document.getElementById('dwx').focus();});}
+function close(){dw.classList.remove('open');m.classList.remove('open');setTimeout(function(){dw.hidden=true;},230);if(last)last.focus();}
+document.addEventListener('click',function(ev){var p=ev.target.closest('.pl');if(p){open(p.dataset.p,p);}});
+m.addEventListener('click',close);document.getElementById('dwx').addEventListener('click',close);
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!dw.hidden)close();});})();
+</script>
+<script>
+(function(){var el=document.getElementById('board-data');if(!el)return;var B=JSON.parse(el.textContent);
+function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var KN={auto:'自动',window:'时间窗',manual:'我做',remind:'叫我',once:'一次性'},WD='日一二三四五六';
+var d=new Date((1767403800000)+8*36e5),hm=('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2);
+document.getElementById('ag-day').textContent=(d.getUTCMonth()+1)+' 月 '+d.getUTCDate()+' 日 星期'+WD[d.getUTCDay()];
+var S=B.schedule,done=S.filter(function(s){return s.done&&s.kind!=='remind'}).length;
+var RF=B.reflect||{};document.getElementById('ag-sum').textContent='今天 '+S.filter(function(s){return s.kind!=='remind'}).length+' 件事，已跑 '+done+' 件；自问 '+(RF.answered||0)+'/'+(RF.total||0)+'。数据 '+B.generated+' 北京';
+var P=B.push,bg=B.background,ok=bg.filter(function(b){return b.ok}).length,st=document.getElementById('ag-st');
+var unknown=!P||!P.detail||P.detail==='读不到';
+st.className='ag-st'+(unknown?' warn':P.ok?(P.wx&&ok===bg.length?'':' warn'):' bad');
+st.textContent=(unknown?'推送状态未知':P.ok?(P.wx?'推送正常':'微信不通，走 ntfy'):'手机收不到推送')+
+  (!bg.length?' · 后台未接入':bg.some(b=>b.state==='未知')?' · 后台状态不全':' · 后台 '+ok+'/'+bg.length+' 在跑');
+function row(time,s,sub,cls){var tp=String(time).match(/^(\S+?)(?:[ –](.*))?$/)||[0,time,''];var tm=String(time).indexOf('–')>0?E(tp[1])+'–'+E(tp[2]):E(tp[1])+(tp[2]?'<small>'+E(tp[2])+'</small>':'');var tg=s.href?'a':'div';return '<'+tg+(s.href?' href="'+E(s.href)+'"':'')+' class="ar '+cls+'"><span class="t">'+tm+'</span><span class="n">'+E(s.title)+'</span><span class="k k-'+s.kind+'">'+(KN[s.kind]||'')+'</span><span class="s">'+E(sub)+'</span></'+tg+'>'}
+var h='',put=false;
+S.forEach(function(s){if(!put&&s.sort>hm){h+='<div class="ar-now"><span>现在 '+hm+'</span></div>';put=true}
+var sub=s.id.indexOf('d:')===0?'':s.id.indexOf('reflect:')===0?(s.done?'已回答':'推到手机，点开回答'):s.id.indexOf('lever:')===0?'今天的关键动作':s.ok==null?'状态未知':!s.ok?'没在跑':(s.done===true?'今天 '+s.at+' 已跑':(s.at?'今天 '+s.at+' 会跑':(s.done===false?'今天还没跑':'按时推送')));
+h+=row(s.time,s,sub,s.done?'done':(!s.ok?'off':''))});
+if(!put)h+='<div class="ar-now"><span>现在 '+hm+'</span></div>';
+document.getElementById('ag').innerHTML=h;
+document.getElementById('ag-man').textContent=B.manual_count?'':'你自己每天要做的事还没加，告诉我就排进来。';
+var U=B.upcoming||[];document.getElementById('ag-n1').textContent=S.length;document.getElementById('ag-n2').textContent=U.length;
+document.querySelectorAll('.ag-tabs .tab').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.ag-tabs .tab').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.ag-p').forEach(function(p){p.hidden=p.id!==b.dataset.ag});var g=b.dataset.ag;history.replaceState(null,'',/^ag-/.test(g)?'#'+g.slice(3):'#home')})});
+document.getElementById('ag-up').innerHTML=U.length?U.map(function(u){return row(u.date.slice(5).replace('-','/')+' '+u.time,u,'到点推送','')}).join(''):'<div class="ar"><span class="t">—</span><span class="n" style="color:var(--mute);font-weight:400">没有</span></div>';
+})();
+</script>
+<script>
+(function(){
+var F=[['anti','反愿景','赌注','一旦放弃，我会沦为什么下场？一句话，读起来要戳痛自己。'],['vision','愿景','通关条件','现阶段“赢了”是什么样的生活？允许边走边改。'],
+['year','今年主线','主线任务','一年后发生哪件具体的事，能证明旧循环真断了？'],['month','本月项目','Boss 战','一个月后要到什么状态才保得住主线？这 30 天学什么、做什么？'],
+['levers','每日杠杆','日常任务','明天能直接排进日程的 2 到 3 个关键动作，一行一个。会出现在「日程」里。'],['rules','约束','游戏规则','为了守住愿景，绝对不拿什么去换？']];
+var L={direction:{},reflect:{},analysis:[],questions:[]},ED=false;
+function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function bj(o){var d=new Date((1767403800000)+8*36e5+(o||0)*864e5);return d.toISOString().slice(0,10)}
+function post(u,o){return rnLocal(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function strip(){var d=L.direction,el=document.getElementById('dir-strip');if(!el)return;
+if(!d.year&&!d.month){el.className='dir-strip empty-s';el.textContent='还没定今年主线和本月项目，点这里写';return}
+el.className='dir-strip';el.innerHTML='<div><span>今年主线</span><b>'+E(d.year||'未写')+'</b></div><div><span>本月项目</span><b>'+E(d.month||'未写')+'</b></div>'}
+function dir(){var d=L.direction,h='';F.forEach(function(f){var v=d[f[0]]||'';h+='<div class="dr'+(f[0]==='year'||f[0]==='month'?' big':'')+'"><div class="dk">'+f[1]+'<small>'+f[2]+'</small></div>'+
+(ED?'<div><textarea data-k="'+f[0]+'" rows="'+(f[0]==='levers'?3:2)+'">'+E(v)+'</textarea></div>':'<div class="dv'+(v?'':' nil')+'">'+(v?E(v):'还没写')+'</div>')+'<div class="dq">'+f[3]+'</div></div>'});
+document.getElementById('dir').innerHTML=h;document.getElementById('dir-edit').textContent=ED?'保存':'编辑';
+document.getElementById('dir-saved').textContent=d.saved?'改于 '+d.saved:'';strip()}
+document.getElementById('dir-edit').addEventListener('click',function(){var b=this;if(!ED){ED=true;dir();var t=document.querySelector('#dir textarea');if(t)t.focus();return}
+var o={};document.querySelectorAll('#dir textarea').forEach(function(t){o[t.dataset.k]=t.value.trim()});b.disabled=true;b.textContent='保存中';
+post('/__life/direction',o).then(function(r){b.disabled=false;if(r.ok){o.saved=r.saved;L.direction=o;ED=false;dir()}else{b.textContent='保存';alert(r.msg||'没保存上')}}).catch(function(){b.disabled=false;b.textContent='保存';alert('没保存上，可能登录过期了，刷新页面再试')})});
+function rq(){var day=document.getElementById('rf-day').value||bj(),A=L.reflect[day]||{},today=day===bj(),d=new Date((1767403800000)+8*36e5),hm=('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2),h='';
+L.questions.forEach(function(q){var a=A[q.slot],later=today&&q.slot>hm&&!a;
+h+='<div class="rq'+(a?' ans':'')+(later?' later':'')+'"><div class="rt">'+q.slot+'<small>'+(a?'已答':later?'还没到':'没答')+'</small></div><div><div class="rqq">'+E(q.q)+'</div><textarea rows="2" data-s="'+q.slot+'" placeholder="写一两句">'+E(a?a.a:'')+'</textarea><div class="rs">'+(a?'存于 '+E(a.t):'')+'</div></div></div>'});
+document.getElementById('rq').innerHTML=h||'<p class="meta">读不到题目</p>'}
+document.getElementById('rq').addEventListener('change',function(ev){var t=ev.target;if(t.tagName!=='TEXTAREA')return;var day=document.getElementById('rf-day').value,st=t.parentNode.querySelector('.rs');st.textContent='保存中…';
+post('/__life/reflect',{date:day,slot:t.dataset.s,a:t.value}).then(function(r){if(r.ok){L.reflect[day]=L.reflect[day]||{};if(t.value.trim())L.reflect[day][t.dataset.s]={a:t.value,t:r.saved};else delete L.reflect[day][t.dataset.s];st.textContent='存于 '+r.saved;var w=t.closest('.rq');w.classList.toggle('ans',!!t.value.trim());w.querySelector('.rt small').textContent=t.value.trim()?'已答':'没答'}else st.textContent='没保存上：'+(r.msg||'')}).catch(function(){st.textContent='没保存上，可能登录过期了，刷新页面再试'})});
+function days(){var s=document.getElementById('rf-day'),h='';for(var i=0;i<7;i++){var k=bj(-i),n=(L.reflect[k]?Object.keys(L.reflect[k]).length:0);h+='<option value="'+k+'">'+(i===0?'今天':i===1?'昨天':k.slice(5).replace('-','/'))+' · '+n+'/'+L.questions.length+'</option>'}s.innerHTML=h}
+document.getElementById('rf-day').addEventListener('change',rq);
+function an(){document.getElementById('ran').innerHTML=L.analysis.length?L.analysis.map(function(a){return '<div class="ran"><b>'+E(a.date)+'</b>'+E(a.text)+'</div>'}).join(''):'<p class="meta">攒满 3 天回答后，第一份复盘会出现在这里，同时推到手机。</p>'}
+rnLocal('/__life/state',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(o){L={direction:o.direction||{},reflect:o.reflect||{},analysis:o.analysis||[],questions:o.questions||[]};days();dir();rq();an()}).catch(function(){
+var el=document.getElementById('board-data');if(el){L.direction=(JSON.parse(el.textContent).direction)||{}}dir();document.getElementById('rq').innerHTML='<p class="meta">读不到自问记录，可能登录过期了，刷新页面再试。</p>';an()});
+})();
+</script>
+<script>/* 页面变了自己刷新（Hark 2026-12-12）：每 30 秒看 index 修改时间；正在编辑、拖动或输入时只提示 */
+(function(){var LM=null;function busy(){try{return (typeof EDIT!=='undefined'&&EDIT)||(typeof ADD!=='undefined'&&ADD)||(typeof MAN!=='undefined'&&MAN)||(typeof P!=='undefined'&&P)||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')}catch(e){return false}}
+function ck(){if(document.hidden)return;rnLocal(location.pathname,{method:'HEAD',cache:'no-store',credentials:'same-origin'}).then(function(r){var v=r.headers.get('last-modified')||r.headers.get('etag');if(!v)return;if(LM===null){LM=v;return}if(v!==LM){if(!busy()){rnMemory.setItem('live-y',String(document.scrollingElement.scrollTop));location.reload()}else{var h=document.getElementById('tg-hint');if(h)h.textContent='有新内容，改完后刷新页面就能看到'}}}).catch(function(){})}
+var y=rnMemory.getItem('live-y');if(y){rnMemory.removeItem('live-y');setTimeout(function(){document.scrollingElement.scrollTop=+y},50)}
+ck();setInterval(ck,30000);document.addEventListener('visibilitychange',ck)})();</script>
+<style>html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important;width:0!important}#vsb{position:fixed;top:calc(var(--navh,64px) + 4px);right:2px;bottom:4px;width:8px;z-index:70}#vsb[hidden]{display:none}#vsb i{position:absolute;left:1px;right:1px;border-radius:6px;background:#3d4648;cursor:grab;transition:background .15s}#vsb:hover i,#vsb.drag i{left:0;right:0;background:#5a6568}#vsb.drag i{cursor:grabbing}.ar .t small{display:inline;margin-left:6px}.ar .s:empty::before{display:none}</style><div id="vsb" hidden><i></i></div><script>(function(){var B=document.getElementById('vsb'),T=B.firstChild,M=document.scrollingElement,dr=null;
+function up(){var h=innerHeight,s=M.scrollHeight,H=B.clientHeight||1;if(s<=h+1){B.hidden=true;return}B.hidden=false;H=B.clientHeight;var th=Math.max(32,H*h/s);T.style.height=th+'px';T.style.top=((H-th)*M.scrollTop/(s-h))+'px'}
+addEventListener('scroll',up,{passive:true});addEventListener('resize',up);if(window.ResizeObserver)new ResizeObserver(up).observe(document.body);setInterval(up,1500);up();
+T.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();dr={y:e.clientY,s:M.scrollTop};B.classList.add('drag');T.setPointerCapture(e.pointerId)});
+T.addEventListener('pointermove',function(e){if(!dr)return;var H=B.clientHeight,th=T.offsetHeight,r=(M.scrollHeight-innerHeight)/Math.max(1,H-th);M.scrollTop=dr.s+(e.clientY-dr.y)*r});
+function end(){dr=null;B.classList.remove('drag')}T.addEventListener('pointerup',end);T.addEventListener('pointercancel',end);
+B.addEventListener('pointerdown',function(e){if(e.target!==B)return;var R=T.getBoundingClientRect();M.scrollBy({top:(e.clientY<R.top?-1:1)*innerHeight*0.9,behavior:'smooth'})})})();</script></body>
+</html>
