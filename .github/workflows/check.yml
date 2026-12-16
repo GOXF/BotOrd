@@ -1,0 +1,36 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [codex/runnorm-local, main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust stable
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Fetch locked deps
+        run: cargo --config net.offline=false fetch --locked
+      - name: Build
+        run: cargo build --workspace --release --locked --offline --target-dir target
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked --offline --target-dir target -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked --offline --target-dir target -- --include-ignored
