@@ -33,6 +33,7 @@ async function run(browser,width,edit) {
     })
     const page=await ctx.newPage()
     page.on('pageerror',e=>errors.push(e.name))
+    page.on('console',m=>{if(m.type()==='error'&&/Content Security Policy/i.test(m.text()))errors.push('csp')})
     page.on('dialog',d=>d.accept())
     page.setDefaultTimeout(6500)
     const click=locator=>width===390?locator.tap():locator.click()

@@ -119,6 +119,8 @@ references/README.md
 RunNorm.cmd
 runnorm/local_plan.js
 runnorm/local.js
+runnorm/desk.js
+runnorm/direction.js
 runnorm/notifications.html
 runnorm/README.md
 runnorm/trial.html
