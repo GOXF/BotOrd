@@ -1,4 +1,4 @@
-//! Pinned public inputs only. Check historical definitions as text; never run or install them.
+//! Offline resource integrity and recovery. No service definitions are executed or installed.
 use crate::*;
 use serde_json::json;
 use std::{
@@ -9,8 +9,8 @@ use std::{
     process::Command,
 };
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
-pub const REVISION: &str = "758939ca01371352e909cb831f6454374388dd7b";
-const PIN: &str = "9356b99447483f62688459a6991459bc3e39a4de53b7b427858a5bbcba28ba37";
+pub const REVISION: &str = "ffa678825136c920172b64400a51b9eb573a90abd666cba65c67115106e13286";
+const UNITS_SHA: &str = "ecc264dfe3e28807aec9872d7c980d5176e8b35f28189f420c83d06da6570453";
 type Files = BTreeMap<String, Vec<u8>>;
 use crate::merge_review::valid_sha as valid;
 fn hashes(files: &Files) -> Value {
@@ -19,37 +19,70 @@ fn hashes(files: &Files) -> Value {
         .map(|(k, b)| (k, sha(b)))
         .collect::<BTreeMap<_, _>>())
 }
-pub(crate) fn fixtures(root: &Path) -> Result<Files> {
-    fn walk(base: &Path, dir: &Path, out: &mut Files) -> Result<()> {
+pub fn audit(root: &Path) -> Result<Value> {
+    // No unlisted files, links or nested packages in the offline resource directory.
+    fn check_dir(root: &Path, dir: &Path) -> Result<()> {
         rules::unlinked(dir)?;
-        for entry in fs::read_dir(dir)? {
-            let entry = entry?;
-            let path = entry.path();
-            if entry.file_type()?.is_dir() {
-                walk(base, &path, out)?;
-                continue;
-            }
+        for item in fs::read_dir(dir)? {
+            let path = item?.path();
+            rules::unlinked(&path)?;
             let name = path
-                .strip_prefix(base)
+                .strip_prefix(root)
                 .map_err(|_| Error::Invalid)?
                 .to_str()
                 .ok_or(Error::Invalid)?
                 .replace('\\', "/");
-            let key = name.strip_suffix(".in").ok_or(Error::Invalid)?;
-            require(out.insert(key.into(), rules::read_file(&path)?).is_none())?;
+            if path.is_dir() {
+                require(matches!(
+                    name.as_str(),
+                    "compat/pulse" | "compat/pulse/fonts"
+                ))?;
+                check_dir(root, &path)?;
+            } else {
+                require(
+                    include_str!("../rules/public-files.txt")
+                        .lines()
+                        .any(|p| name == p)
+                        && store::regular(&path)?,
+                )?;
+            }
         }
         Ok(())
     }
-    let dir = root.join("compat/199");
-    let mut files = Files::new();
-    walk(&dir, &dir, &mut files)?;
-    require(digest(&hashes(&files)) == PIN)?;
-    Ok(files)
-}
-pub fn audit(root: &Path) -> Result<Value> {
-    let files = fixtures(root)?;
+    check_dir(root, &root.join("compat"))?;
     // A stale binary must not certify a different checkout's embedded resources.
     let assets: &[(&str, &[u8])] = &[
+        (
+            "app/ui/sections.html",
+            include_bytes!("../ui/sections.html"),
+        ),
+        (
+            "app/ui/materials.html",
+            include_bytes!("../ui/materials.html"),
+        ),
+        ("app/ui/local.html", include_bytes!("../ui/local.html")),
+        ("app/ui/preview.html", include_bytes!("../ui/preview.html")),
+        (
+            "references/items/teamai-cli.md",
+            include_bytes!("../../references/items/teamai-cli.md"),
+        ),
+        (
+            "templates/OPENING.md",
+            include_bytes!("../../templates/OPENING.md"),
+        ),
+        (
+            "templates/OPENING-SHORT.md",
+            include_bytes!("../../templates/OPENING-SHORT.md"),
+        ),
+        ("runnorm/local.js", include_bytes!("../../runnorm/local.js")),
+        (
+            "runnorm/local_plan.js",
+            include_bytes!("../../runnorm/local_plan.js"),
+        ),
+        (
+            "runnorm/notifications.html",
+            include_bytes!("../../runnorm/notifications.html"),
+        ),
         ("app/ui/pulse.css", include_bytes!("../ui/pulse.css")),
         (
             "app/ui/trial-board.html",
@@ -68,12 +101,12 @@ pub fn audit(root: &Path) -> Result<Value> {
             include_bytes!("../../compat/pulse/fonts/space.woff2"),
         ),
         (
-            "compat/references-199.json",
-            include_bytes!("../../compat/references-199.json"),
+            "compat/units.json",
+            include_bytes!("../../compat/units.json"),
         ),
         (
-            "compat/routes-199.json",
-            include_bytes!("../../compat/routes-199.json"),
+            "compat/routes.json",
+            include_bytes!("../../compat/routes.json"),
         ),
         (
             "app/rules/catalog.json",
@@ -100,51 +133,33 @@ pub fn audit(root: &Path) -> Result<Value> {
     ui::preview()?;
     ui::trial()?;
     let references = sources::historical()?;
-    let refresh =
-        std::str::from_utf8(&files["console/src/refresh.py"]).map_err(|_| Error::Damaged)?;
-    let forced = refresh.matches("D+'/gen.py','--force'").count();
-    require(forced == 2)?;
-    let vars = parse_json(&files["console/vars.example.json"])?;
-    let mut units = json!({});
+    let raw = include_bytes!("../../compat/units.json");
+    require(sha(raw) == UNITS_SHA)?;
+    let mut units = parse_json(raw)?;
+    let expected = acceptance::units();
+    require(object(&units)?.keys().eq(expected.keys()))?;
     let mut sources = json!({});
-    for (name, period) in acceptance::units() {
-        let path = format!("console/systemd/{name}");
-        let raw = files.get(&path).ok_or(Error::Damaged)?;
-        let mut rendered = std::str::from_utf8(raw)
-            .map_err(|_| Error::Damaged)?
-            .to_string();
-        for (k, v) in object(&vars)? {
-            rendered = rendered.replace(&format!("@@{k}@@"), string(v)?);
-        }
-        require(!rendered.contains("@@"))?;
-        let source = sha(raw);
-        let mut row = json!({"source":source,"rendered":sha(&rendered),"loaded":null,"running":null,"active":null});
-        if let Some(period) = period {
-            let calendar = rendered
-                .lines()
-                .filter_map(|s| s.strip_prefix("OnCalendar="))
-                .collect::<Vec<_>>();
-            require(!calendar.is_empty())?;
-            row["calendar"] = json!(calendar);
-            row["period"] = json!(period);
-            row["persistent"] = json!(rendered.lines().any(|s| s == "Persistent=true"));
-        } else {
+    for (name, period) in expected {
+        let row = &mut units[&name];
+        require(acceptance::hash(&row["rendered"]).is_some())?;
+        if let Some(seconds) = period {
             require(
-                rendered
-                    .lines()
-                    .filter(|s| s.starts_with("ExecStart="))
-                    .count()
-                    == 1,
+                row["period"] == seconds
+                    && !list(&row["calendar"])?.is_empty()
+                    && row["persistent"].is_boolean(),
             )?;
         }
-        sources[&name] = json!(source);
-        units[&name] = row;
+        sources[&name] = row["source"].clone();
+        // A fingerprint identifies a contract, not an observation on a machine.
+        for field in ["loaded", "running", "active"] {
+            row[field] = Value::Null;
+        }
     }
     require(digest(&sources) == acceptance::TEMPLATES)?;
     let routes = retirement::inventory()?;
     Ok(
-        json!({"revision":REVISION,"inputs":files.len(),"units":units,"routes":object(&routes)?.len(),
-            "references":object(&references)?.len(),"style":ui::STYLE_ID,"original_force_calls":forced,
+        json!({"revision":REVISION,"inputs":assets.len(),"units":units,"routes":object(&routes)?.len(),
+            "references":object(&references)?.len(),"style":ui::STYLE_ID,
             "installed":false,"observed":false}),
     )
 }
@@ -310,7 +325,9 @@ pub fn restore(root: &Path, source: &Path, expected: &str, target: &Path) -> Res
             manifest["format"].as_str(),
             Some("runnorm-compat-v1" | "runnorm-compat-v2")
         ) && valid(string(&manifest["revision"])?)
-            && manifest["console"] == REVISION
+            && (manifest["console"] == REVISION
+                // Older RunNorm recovery bundles used a different fixed manifest identity.
+                || sha(string(&manifest["console"])?) == "66dfa7e689de3a2ae0647af16e461067026c5f3fd2fd6ca4032ec596567de237")
             && !files.is_empty()
             && hashes(&files) == manifest["files"],
     )?;

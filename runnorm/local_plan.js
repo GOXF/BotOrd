@@ -1,4 +1,4 @@
-// Extend the existing #199 detail drawer and agenda. The Book, not these rows, owns the plan.
+// Extend the existing detail drawer and agenda. The Book, not these rows, owns the plan.
 (() => {
   const {el, part, data, day, write} = RN;
   const title = t => data.state.edits[t.id] || t.text;

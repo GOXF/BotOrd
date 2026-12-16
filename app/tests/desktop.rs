@@ -369,7 +369,7 @@ fn original_dashboard_and_versioned_sheet_are_intact() -> Result<()> {
     );
     assert_eq!(
         sha(ui::trial()?),
-        "3aa6a368463edeb9c53c779aa65b09747baf529c7af7f30a9a6005e1427f3c83"
+        "76a364c8af78a1a1c3eafb60feefd8913be1ae05941f9475a6cb831350a1524b"
     );
     let answers = (0..10)
         .map(|i| json!([i, 10000, 2, i, i]))

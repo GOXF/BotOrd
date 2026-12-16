@@ -1,4 +1,4 @@
-//! Synthetic data for the #199 browser checks. Does not open a user ledger or socket.
+//! Synthetic data for the RunNorm browser checks. Does not open a user ledger or socket.
 use runnorm::*;
 use rusqlite::Connection;
 use serde_json::{json, Value};

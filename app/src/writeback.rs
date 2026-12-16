@@ -48,7 +48,7 @@ impl Port for Guard<'_> {
         self.checked(reply)
     }
 }
-/// SHA-1 is only the original ten-character #199 display alias, not approval or data integrity.
+/// SHA-1 is only the ten-character compatibility display alias, not approval or data integrity.
 pub fn alias(project: &str, line: &str) -> String {
     let hash = sha1::Sha1::digest(format!("{project}|{}", line.trim()));
     hex(&hash[..5])

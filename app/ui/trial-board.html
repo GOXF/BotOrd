@@ -396,12 +396,12 @@ a.ar{color:inherit;text-decoration:none}a.ar:hover .n{color:var(--blue)}
   <nav>
     <a href="#home"><b>日程</b></a>
     <a href="#tasks">任务</a>
-    <div class="dd"><button type="button" class="ddb">后台 ▾</button><div class="menu"><span class="ng">后台</span><a href="#flow">推送明细</a><a href="#sites">网址</a><a href="#cloud">云服务器</a><a href="#local">本地电脑</a><a href="#overview">总览</a><span class="ng">外部</span><a aria-disabled="true" target="_blank" rel="noopener">探针 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">VPS 站 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">网盘 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">密码库 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">收信面板 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">sub2api 后台 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">Uptime Kuma ↗</a><a aria-disabled="true" target="_blank" rel="noopener">ntfy ↗</a><a aria-disabled="true" target="_blank" rel="noopener">KaraKeep 收藏夹 ↗</a><a aria-disabled="true" target="_blank" rel="noopener">GoPlus ↗</a><a aria-disabled="true" target="_blank" rel="noopener">抖音店铺控制台 ↗</a></div></div>
+    <div class="dd"><button type="button" class="ddb">后台 ▾</button><div class="menu"><span class="ng">后台</span><a href="#flow">推送明细</a><a href="#sites">网址</a><a href="#cloud">云服务器</a><a href="#local">本地电脑</a><a href="#overview">总览</a></div></div>
     <div class="dd"><button type="button" class="ddb">库 ▾</button><div class="menu"><span class="ng">库</span><a href="#vault">密码库</a><a href="#kb">知识库</a><a href="#materials">资料库</a><a href="#hotspots">热点</a><a href="#repos">代码仓库</a><a href="#backups">备份</a></div></div>
-    <div class="dd"><button type="button" class="ddb">更多 ▾</button><div class="menu"><span class="ng">更多</span><a href="#projects">项目 × 机器</a><a href="#workflow">AI 工作流</a><a href="#changelog">运维记录</a></div></div>
+    <div class="dd"><button type="button" class="ddb">更多 ▾</button><div class="menu"><span class="ng">更多</span><a href="#projects">项目 × 机器</a><a href="#workflow">项目协作</a><a href="#changelog">运维记录</a></div></div>
   </nav>
-  <div class="when">2026-01-03 09:30 北京</div><button id="rf" class="rf" title="从服务器重新生成整页">更新</button><a class="rf lo" aria-disabled="true" title="退出登录">退出</a>
-</header><div id="rn-demo">本地候选 · 未发布测试版本 · 合成快照 2026-01-03 09:30 北京 · 离线预览，不保存、不派工、不发送</div>
+  <div class="when">2026-01-03 09:30 北京</div><button id="rf" class="rf" title="刷新当前视图">更新</button><a class="rf lo" aria-disabled="true" title="退出登录">退出</a>
+</header><div id="rn-demo">任务练习 · 合成快照 2026-01-03 09:30 北京 · 离线预览，不保存、不派工、不发送</div>
 <main>
 <section id="home">
 <div class="ag-wrap">
@@ -512,55 +512,17 @@ a.ar{color:inherit;text-decoration:none}a.ar:hover .n{color:var(--blue)}
 </div>
 </div>
 <div class="ag-p" id="ag-expiry" hidden>
-<p class="meta" style="margin-bottom:14px">机器和域名合在一张表，按日期排，30 天内标红。剩余天数打开页面时按当天算；到期日写在服务器 /root/infra-page/expiry.json，续费后改那里（或告诉我）。</p>
+<p class="meta">合成到期示例，不会读取外部资源或触发通知。</p>
 <table class="exp"><tr><th>项目</th><th>账号</th><th>IPv4</th><th>类型</th><th>价格</th><th>到期（北京）</th><th>剩余</th></tr><tr data-d="2026-03-01T10:00"><td>示例资源</td><td class="acct">未登记<small class="vmiss">没登记</small></td><td class="mono">—</td><td>域名</td><td>—</td><td>2026-03-01 10:00</td><td class="left"></td></tr></table>
-<p class="meta" style="margin-top:10px">Oracle 东京两台没有固定到期日，排在最后，不推送到期提醒。</p>
+
 </div>
 </div>
-<script id="board-data" type="application/json">{"version": 1, "generated": "2026-01-03 09:30", "tz": "Asia/Shanghai", "schedule": [{"id": "stockwatch.service", "time": "09:00", "sort": "09:00", "title": "补货日汇总推送", "kind": "auto", "done": null, "at": "", "ok": null}, {"id": "d:合成日程", "time": "09:00", "sort": "09:00", "title": "合成日程", "kind": "manual", "done": null, "at": "", "ok": true}, {"id": "nsdaily@8.timer", "time": "09:00 起随机", "sort": "09:01", "title": "出机帖留档 + 新帖（8号线）", "kind": "auto", "done": false, "at": "", "ok": null}, {"id": "nsdaily@6.timer", "time": "09:00 起随机", "sort": "09:02", "title": "出机帖留档 + 新帖（6号线）", "kind": "auto", "done": false, "at": "", "ok": null}, {"id": "nsign.timer", "time": "09:00–22:00", "sort": "09:03", "title": "NodeSeek 签到", "kind": "window", "done": false, "at": "", "ok": null}, {"id": "expiry-remind.timer", "time": "10:00", "sort": "10:00", "title": "快到期提醒（机器 + 域名）", "kind": "auto", "done": false, "at": "", "ok": null}], "upcoming": [{"id": "demo", "date": "2026-01-04", "time": "10:00", "title": "合成复核", "kind": "once"}], "tasks": [{"id": "406b09c8c9d1344a2eee", "q": 1, "qn": "重要且紧急", "title": "确认本次上线范围", "proj": "有序", "you": false, "due": "2026-01-03"}, {"id": "b8b45c39e1598c503c4a", "q": 1, "qn": "重要且紧急", "title": "补充发布检查", "proj": "有序", "you": false, "due": "2026-01-08"}, {"id": "cf06e35159c4bdab6363", "q": 1, "qn": "重要且紧急", "title": "复核提醒时点", "proj": "有序", "you": false, "due": "2026-01-08"}, {"id": "2ab150b79e3585a717d7", "q": 2, "qn": "重要不紧急", "title": "验收修复候选", "proj": "协作", "you": false, "due": "2026-01-08"}, {"id": "74970099d26f5b15427e", "q": 2, "qn": "重要不紧急", "title": "核对回写凭证", "proj": "协作", "you": false, "due": "2026-01-03"}, {"id": "1c2e8567558c7d4d30be", "q": 2, "qn": "重要不紧急", "title": "接管离线任务", "proj": "协作", "you": false, "due": "2026-01-08"}, {"id": "303dc213f191e68dfa44", "q": 3, "qn": "紧急不重要", "title": "复核来源修订", "proj": "有序", "you": false, "due": "2026-01-08"}, {"id": "deb3236c37eac5dadaa5", "q": 3, "qn": "紧急不重要", "title": "恢复工作流同步", "proj": "有序", "you": false, "due": "2026-01-03"}, {"id": "0e3ae7076ea7910cf38d", "q": 4, "qn": "不重要不紧急", "title": "确认构建队列", "proj": "协作", "you": false, "due": "2026-01-08"}, {"id": "b79cdac4d816a14ad873", "q": 4, "qn": "不重要不紧急", "title": "检查构建记录", "proj": "协作", "you": false, "due": "2026-01-08"}], "background": [], "push": {"ok": false, "wx": false, "detail": "读不到"}, "library": [{"id": "vault", "title": "密码库", "desc": "Vaultwarden 和条目说明", "href": "#vault", "ready": true}, {"id": "kb", "title": "知识库", "desc": "东京 AMD 上的笔记库", "href": "#kb", "ready": true}, {"id": "materials", "title": "资料库", "desc": "收集来的资料", "href": "#materials", "ready": true}, {"id": "files", "title": "文件库", "desc": "", "href": "", "ready": false}, {"id": "repos", "title": "代码仓库", "desc": "GitHub 上的项目", "href": "#repos", "ready": true}, {"id": "backups", "title": "备份", "desc": "每晚备份和最近一次", "href": "#backups", "ready": true}, {"id": "hotspots", "title": "热点", "desc": "收集的热点", "href": "#hotspots", "ready": false}], "manual_count": 1, "direction": {"anti": "", "vision": "", "year": "", "month": "", "levers": "", "rules": "", "saved": ""}, "reflect": {"today": "2026-01-03", "answered": 0, "total": 0}}</script>
+<script id="board-data" type="application/json">{"version":1,"generated":"2026-01-03 09:30","tz":"Asia/Shanghai","schedule":[{"id":"d:合成日程","time":"09:00","sort":"09:00","title":"合成日程","kind":"manual","done":null,"at":"","ok":true}],"upcoming":[{"id":"demo","date":"2026-01-04","time":"10:00","title":"合成复核","kind":"once"}],"tasks":[{"id":"406b09c8c9d1344a2eee","q":1,"qn":"重要且紧急","title":"确认本次上线范围","proj":"有序","you":false,"due":"2026-01-03"},{"id":"b8b45c39e1598c503c4a","q":1,"qn":"重要且紧急","title":"补充发布检查","proj":"有序","you":false,"due":"2026-01-08"},{"id":"cf06e35159c4bdab6363","q":1,"qn":"重要且紧急","title":"复核提醒时点","proj":"有序","you":false,"due":"2026-01-08"},{"id":"2ab150b79e3585a717d7","q":2,"qn":"重要不紧急","title":"验收修复候选","proj":"协作","you":false,"due":"2026-01-08"},{"id":"74970099d26f5b15427e","q":2,"qn":"重要不紧急","title":"核对回写凭证","proj":"协作","you":false,"due":"2026-01-03"},{"id":"1c2e8567558c7d4d30be","q":2,"qn":"重要不紧急","title":"接管离线任务","proj":"协作","you":false,"due":"2026-01-08"},{"id":"303dc213f191e68dfa44","q":3,"qn":"紧急不重要","title":"复核来源修订","proj":"有序","you":false,"due":"2026-01-08"},{"id":"deb3236c37eac5dadaa5","q":3,"qn":"紧急不重要","title":"恢复工作流同步","proj":"有序","you":false,"due":"2026-01-03"},{"id":"0e3ae7076ea7910cf38d","q":4,"qn":"不重要不紧急","title":"确认构建队列","proj":"协作","you":false,"due":"2026-01-08"},{"id":"b79cdac4d816a14ad873","q":4,"qn":"不重要不紧急","title":"检查构建记录","proj":"协作","you":false,"due":"2026-01-08"}],"background":[],"push":{"ok":false,"wx":false,"detail":"读不到"},"library":[{"id":"vault","title":"密码库","desc":"凭据安全说明","href":"#vault","ready":true},{"id":"kb","title":"知识库","desc":"规则与接手步骤","href":"#kb","ready":true},{"id":"materials","title":"资料库","desc":"项目文档与参考","href":"#materials","ready":true},{"id":"repos","title":"代码仓库","desc":"RunNorm 源码与发行包","href":"#repos","ready":true},{"id":"backups","title":"备份","desc":"本机账本备份与恢复","href":"#backups","ready":true},{"id":"hotspots","title":"热点","desc":"近期任务与截止时间","href":"#hotspots","ready":true}],"manual_count":1,"direction":{"anti":"","vision":"","year":"","month":"","levers":"","rules":"","saved":""},"reflect":{"today":"2026-01-03","answered":0,"total":0}}</script>
 </section>
 
 <section id="flow">
 <h2>推送明细</h2>
-<p class="meta">每件自动在跑的事在哪台、多久一次、手机收到什么。</p>
-
-
-<div class="hstat">
-<div class="hs-ch"><span class="hs-l">到手机的路</span><span class="hs-c">微信机器人</span><i>失败就</i><span class="hs-c">ntfy App</span><i>再失败</i><span class="hs-c">Server酱</span><i>都不行</i><span class="hs-c">待发箱</span></div>
-<div class="rmh bad"><b>读不到东京 AMD 的推送状态</b><span>这次生成没连上，下个小时再试。</span></div>
-</div>
-
-<div class="grp g-mkt">
-<div class="gh"><h3>盯市场</h3><p>自动在跑，有动静手机会响</p></div>
-<div class="gt">
-<div class="gr gr-h"><div>事情</div><div>在哪台</div><div>多久一次</div><div>手机收到</div><div>开关 / 去哪看</div></div>
-<div class="gr"><div class="c-n">补货与抢机</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-gb">干杯 7号线</span></div><div class="c-f">60 秒查库存<br>9:00 汇总</div><div class="c-p"><ul><li>补货、库存降到一半/10/5 台、售罄</li><li>DMIT 自动下单到待付款，发账单和付款码</li><li>别人抢到甲骨文 A1</li></ul></div><div class="c-g">微信发「开 / 关 商家」「全开」「全关」</div></div>
-<div class="gr"><div class="c-n">线路换 IP</div><div class="c-w"><span class="m m-amd">东京 AMD</span></div><div class="c-f">60 秒</div><div class="c-p"><ul><li>干杯 3号线空闲池出新 IP</li><li>截止前每小时提醒</li></ul></div><div class="c-g">只看不换，换要自己去面板</div></div>
-<div class="gr"><div class="c-n">论坛</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-gb">干杯 6/8号线</span></div><div class="c-f">3 分钟<br>每天签到</div><div class="c-p"><ul><li>NodeSeek、烧饼的回复、@我、私信</li><li>签到、发帖、出机帖结果</li></ul></div><div class="c-g">在微信里引用推送回复，就回到论坛</div></div>
-</div></div>
-
-<div class="grp g-ops">
-<div class="gh"><h3>管机器</h3><p>平时不响，出事或快到期才响</p></div>
-<div class="gt">
-<div class="gr gr-h"><div>事情</div><div>在哪台</div><div>多久一次</div><div>手机收到</div><div>开关 / 去哪看</div></div>
-<div class="gr"><div class="c-n">续费到期</div><div class="c-w"><span class="m m-cy">慈云</span></div><div class="c-f">每天 10:00</div><div class="c-p"><ul><li>机器提前 7、3、1、0 天</li><li>域名提前 30、7、1、0 天</li><li>过期后连推 3 天</li></ul></div><div class="c-g"><a href="#expiry">快到期</a></div></div>
-<div class="gr"><div class="c-n">机器和备份</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-cy">慈云</span></div><div class="c-f">5 分钟</div><div class="c-p"><ul><li>慈云端口、中转、落地、每晚备份：连续 2 次失败报警，恢复再报</li><li>网站挂了（Uptime Kuma，走 Server酱）</li></ul><span class="miss">还没有：Komari 掉线提醒；东京 AMD 自己挂了没人报</span></div><div class="c-g"><a href="#cloud">云服务器</a>、Komari</div></div>
-<div class="gr"><div class="c-n">推送本身</div><div class="c-w"><span class="m m-amd">东京 AMD</span><span class="m m-cy">慈云</span></div><div class="c-f">15 分钟</div><div class="c-p"><ul><li>微信登录过期</li><li>微信发不出去的原因（同一原因 1 小时一次）</li></ul></div><div class="c-g">给微信机器人发一句就恢复</div><div class="pls"><button type="button" class="pl" data-p="p0"><i class="pd off"></i><span class="pn">合成复核</span><span class="pf">2026-01-04 10:00</span><span class="px">常驻</span></button></div></div>
-</div></div>
-
-<div class="grp g-look">
-<div class="gh"><h3>自己去看</h3><p>不推送，要用时打开</p></div>
-<div class="gt">
-<div class="gr gr-h"><div>事情</div><div>在哪台</div><div>多久更新</div><div>内容</div><div>去哪看</div></div>
-<div class="gr"><div class="c-n">任务待办</div><div class="c-w"><span class="m m-cy">慈云</span></div><div class="c-f">每小时</div><div class="c-p">各项目待办，按四象限分</div><div class="c-g"><a href="#tasks">任务</a></div></div>
-<div class="gr"><div class="c-n">AI 写代码</div><div class="c-w"><span class="m m-cy">慈云</span><span class="m m-win">Windows</span><span class="m m-a1">东京 A1</span></div><div class="c-f">有改动时</div><div class="c-p">慈云放规则和 MCP，Windows 经桥接进来，A1 编译，代码在 GitHub</div><div class="c-g"><a href="#workflow">AI 工作流</a>、<a href="#repos">代码仓库</a></div></div>
-<div class="gr"><div class="c-n">密码、收藏、邮箱</div><div class="c-w"><span class="m m-cy">慈云</span><span class="m m-a1">东京 A1</span><span class="m m-amd">东京 AMD</span></div><div class="c-f">随时</div><div class="c-p">密码库、收信面板、订阅后台在慈云；收藏夹在 A1；知识库在东京 AMD</div><div class="c-g"><a href="#sites">网址</a></div></div>
-</div></div>
-
-<details class="mkey"><summary>机器颜色对照</summary><div class="chips">
-<span class="m m-cy">慈云 香港：中枢</span><span class="m m-amd">东京 AMD：推送中心</span><span class="m m-a1">东京 A1：编译和托管</span><span class="m m-gb">干杯云 5 台：线路</span><span class="m m-syd">悉尼：落地</span><span class="m m-win">Windows 开发机、生产机</span>
-</div></details>
-<p class="meta" style="margin-top:12px">绿点表示在跑，点一条看它推什么、什么时候推、怎么开关。已停用：无。</p>
+<div class="hstat"><div class="rmh"><b>仅作演示，不会发送消息</b><a href="#home">查看日程</a></div></div>
 </section>
 
 
@@ -569,7 +531,7 @@ a.ar{color:inherit;text-decoration:none}a.ar:hover .n{color:var(--blue)}
 <section id="tasks">
 <h2>任务</h2>
 <a class="dir-strip" id="dir-strip" href="#direction"></a>
-<p class="meta" style="margin-bottom:14px">共 10 条未完成（已完成和已移除的都留着，点「显示已完成」看）。从各项目 /root/ops/projects/&lt;项目&gt;.md 的待办（正本，在那里勾掉）、快到期和运维待定自动汇总；象限按关键词初分，点象限只看那一格。</p><div class="quad"><div class="q q1" data-q="1"><h3>重要且紧急<b>3</b></h3><div class="sub">先做</div><ul><li title="确认本次上线范围">有序：确认本次上线范围</li><li style="color:var(--mute)">还有 2 条，在下面明细里按序号排</li></ul></div><div class="q q2" data-q="2"><h3>重要不紧急<b>3</b></h3><div class="sub">排时间做</div><ul><li title="验收修复候选">协作：验收修复候选</li><li title="核对回写凭证">协作：核对回写凭证</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div><div class="q q3" data-q="3"><h3>紧急不重要<b>2</b></h3><div class="sub">交给项目 AI 顺手做</div><ul><li title="复核来源修订">有序：复核来源修订</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div><div class="q q4" data-q="4"><h3>不重要不紧急<b>2</b></h3><div class="sub">写进文档就行</div><ul><li title="确认构建队列">协作：确认构建队列</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div></div><div class="tg-bar"><h3>明细 · 按标签</h3><span class="meta" id="tg-hint">点标签切换；任务拖到标签上换组，标签可拖动排序</span><span style="flex:1"></span><button class="tb" id="tg-man">管理标签</button><button class="tb" id="tg-reset" title="清掉手动换组和排序，全部按自动识别（编辑过的内容和截止时间保留）">恢复自动分组</button></div><div id="tg"></div><script id="tasks-data" type="application/json">{"groups": [{"id": "renew", "name": "续费与到期"}, {"id": "ops", "name": "运维与机器"}, {"id": "fork", "name": "二开同步"}, {"id": "ci", "name": "CI 与编译"}, {"id": "pr", "name": "PR 与合并"}, {"id": "test", "name": "测试"}, {"id": "dev", "name": "开发环境"}, {"id": "login", "name": "登录与发版"}, {"id": "doc", "name": "交接与文档"}, {"id": "人工", "name": "人工"}, {"id": "other", "name": "其他"}], "tasks": [{"id": "406b09c8c9d1344a2eee", "q": 1, "qa": 1, "qm": false, "qn": "重要且紧急", "proj": "有序", "text": "确认本次上线范围", "full": "确认本次上线范围", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "b8b45c39e1598c503c4a", "q": 1, "qa": 1, "qm": false, "qn": "重要且紧急", "proj": "有序", "text": "补充发布检查", "full": "补充发布检查", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "cf06e35159c4bdab6363", "q": 1, "qa": 1, "qm": false, "qn": "重要且紧急", "proj": "有序", "text": "复核提醒时点", "full": "复核提醒时点", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "2ab150b79e3585a717d7", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "协作", "text": "验收修复候选", "full": "验收修复候选", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "74970099d26f5b15427e", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "协作", "text": "核对回写凭证", "full": "核对回写凭证", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "1c2e8567558c7d4d30be", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "协作", "text": "接管离线任务", "full": "接管离线任务", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "303dc213f191e68dfa44", "q": 3, "qa": 3, "qm": false, "qn": "紧急不重要", "proj": "有序", "text": "复核来源修订", "full": "复核来源修订", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "deb3236c37eac5dadaa5", "q": 3, "qa": 3, "qm": false, "qn": "紧急不重要", "proj": "有序", "text": "恢复工作流同步", "full": "恢复工作流同步", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "0e3ae7076ea7910cf38d", "q": 4, "qa": 4, "qm": false, "qn": "不重要不紧急", "proj": "协作", "text": "确认构建队列", "full": "确认构建队列", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "b79cdac4d816a14ad873", "q": 4, "qa": 4, "qm": false, "qn": "不重要不紧急", "proj": "协作", "text": "检查构建记录", "full": "检查构建记录", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}]}</script>
+<p class="meta" style="margin-bottom:14px">共 10 条未完成（已完成和已移除的都留着，点「显示已完成」看）。仅展示合成任务；象限按关键词初分，点象限只看那一格。</p><div class="quad"><div class="q q1" data-q="1"><h3>重要且紧急<b>3</b></h3><div class="sub">先做</div><ul><li title="确认本次上线范围">有序：确认本次上线范围</li><li style="color:var(--mute)">还有 2 条，在下面明细里按序号排</li></ul></div><div class="q q2" data-q="2"><h3>重要不紧急<b>3</b></h3><div class="sub">排时间做</div><ul><li title="验收修复候选">协作：验收修复候选</li><li title="核对回写凭证">协作：核对回写凭证</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div><div class="q q3" data-q="3"><h3>紧急不重要<b>2</b></h3><div class="sub">交给项目 AI 顺手做</div><ul><li title="复核来源修订">有序：复核来源修订</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div><div class="q q4" data-q="4"><h3>不重要不紧急<b>2</b></h3><div class="sub">写进文档就行</div><ul><li title="确认构建队列">协作：确认构建队列</li><li style="color:var(--mute)">还有 1 条，在下面明细里按序号排</li></ul></div></div><div class="tg-bar"><h3>明细 · 按标签</h3><span class="meta" id="tg-hint">点标签切换；任务拖到标签上换组，标签可拖动排序</span><span style="flex:1"></span><button class="tb" id="tg-man">管理标签</button><button class="tb" id="tg-reset" title="清掉手动换组和排序，全部按自动识别（编辑过的内容和截止时间保留）">恢复自动分组</button></div><div id="tg"></div><script id="tasks-data" type="application/json">{"groups": [{"id": "renew", "name": "续费与到期"}, {"id": "ops", "name": "运维与机器"}, {"id": "fork", "name": "二开同步"}, {"id": "ci", "name": "CI 与编译"}, {"id": "pr", "name": "PR 与合并"}, {"id": "test", "name": "测试"}, {"id": "dev", "name": "开发环境"}, {"id": "login", "name": "登录与发版"}, {"id": "doc", "name": "交接与文档"}, {"id": "人工", "name": "人工"}, {"id": "other", "name": "其他"}], "tasks": [{"id": "406b09c8c9d1344a2eee", "q": 1, "qa": 1, "qm": false, "qn": "重要且紧急", "proj": "有序", "text": "确认本次上线范围", "full": "确认本次上线范围", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "b8b45c39e1598c503c4a", "q": 1, "qa": 1, "qm": false, "qn": "重要且紧急", "proj": "有序", "text": "补充发布检查", "full": "补充发布检查", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "cf06e35159c4bdab6363", "q": 1, "qa": 1, "qm": false, "qn": "重要且紧急", "proj": "有序", "text": "复核提醒时点", "full": "复核提醒时点", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "2ab150b79e3585a717d7", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "协作", "text": "验收修复候选", "full": "验收修复候选", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "74970099d26f5b15427e", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "协作", "text": "核对回写凭证", "full": "核对回写凭证", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "1c2e8567558c7d4d30be", "q": 2, "qa": 2, "qm": false, "qn": "重要不紧急", "proj": "协作", "text": "接管离线任务", "full": "接管离线任务", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "303dc213f191e68dfa44", "q": 3, "qa": 3, "qm": false, "qn": "紧急不重要", "proj": "有序", "text": "复核来源修订", "full": "复核来源修订", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "deb3236c37eac5dadaa5", "q": 3, "qa": 3, "qm": false, "qn": "紧急不重要", "proj": "有序", "text": "恢复工作流同步", "full": "恢复工作流同步", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-03", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "0e3ae7076ea7910cf38d", "q": 4, "qa": 4, "qm": false, "qn": "不重要不紧急", "proj": "协作", "text": "确认构建队列", "full": "确认构建队列", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}, {"id": "b79cdac4d816a14ad873", "q": 4, "qa": 4, "qm": false, "qn": "不重要不紧急", "proj": "协作", "text": "检查构建记录", "full": "检查构建记录", "date": "", "you": false, "auto": "人工", "added": "2026-01-03 09:30", "due": "2026-01-08", "st": "", "stk": "", "rdef": "", "fin": "", "fin_at": ""}]}</script>
 </section>
 <div class="dw-mask" id="tkdm"></div>
 <aside class="dw tkd" id="tkd" role="dialog" aria-modal="true" aria-label="任务详情" hidden><div class="dw-top"><button type="button" class="dw-x" id="tkdx" aria-label="关闭">×</button></div><div class="dw-b" id="tkdb"></div></aside>
@@ -600,24 +562,13 @@ a.ar{color:inherit;text-decoration:none}a.ar:hover .n{color:var(--blue)}
 @@SECTION:repos@@
 
 <section id="workflow">
-<h2>AI 工作流（GOXF/ai-workflow）</h2>
-<div class="hero"><b>所有项目共用的一套做事方式</b>
-<p>仓库 <code>github.com/GOXF/ai-workflow</code> 管规则，服务器 <code>/root/ops</code> 是它的运行副本加私密值。任何 AI 来，只发开场白、登服务器，就能按这套接手。</p></div>
-<div class="wtabs"><button class="wtab" data-p="live">现在卡在哪</button><button class="wtab" data-p="flow">流程图</button><button class="wtab" data-p="rules">做事规则</button><button class="wtab" data-p="ci">CI 与机器</button></div>
-<div class="wpane" data-p="live"><div id="cilive" class="meta">读取中…</div></div>
-<div class="wpane" data-p="flow"><div class="wfc2"><div class="wfc2-top"><b>整体流程图（从左往右看，可左右滑动）</b><span class="wfc2-lg">左边竖条颜色＝谁做：<i style="background:#b45309"></i>你 <i style="background:#2563eb"></i>AI <i style="background:#15803d"></i>服务器 / GitHub · 菱形＝判断 · 橙字＝跳到哪一步</span></div><div class="wfc2-sc">离线预览 · 未接入流程图
-</div><p class="wfc-ft">记住三条就不乱：你只在<b>开工前</b>（说需求、批计划）和<b>完工后</b>（说合并、同意上线）出场；任何时候 AI 额度剩约 10% 就先写交接再停，下一个 AI 从交接接着做；钥匙只在密码库。</p></div>
+<h2>RunNorm · 项目协作</h2><div class="hero"><b>所有项目共用的一套做事方式</b><p>在「做事规则」里复制开场白。先选项目、核对本机规则和交接，再等你说需求。不连接外部服务。</p></div><div class="wtabs"><button class="wtab" data-p="live">现在卡在哪</button><button class="wtab" data-p="flow">流程图</button><button class="wtab" data-p="rules">做事规则</button><button class="wtab" data-p="ci">CI 与机器</button></div>
+<div class="wpane" data-p="live"><div id="cilive" class="meta">读取中…</div><details class="rn-fold"><summary>调度对照</summary><article class="rn" id="rn-shadow"><h3>调度对照</h3><p>只读模拟，不派单 · ci-state · 2026-01-03 09:30 北京</p><div class="rn-scroll" role="region" tabindex="0" aria-label="调度对照"><table><thead><tr><th>作业</th><th>页面</th><th>原选择器</th><th>建议</th><th>接单回执</th><th>预留代次</th><th>依据</th></tr></thead><tbody><tr><td>example / 41</td><td>ci</td><td>ci</td><td>—</td><td>—</td><td>—</td><td>ci：内存或预留不足</td></tr></tbody></table></div></article></details><details class="rn-fold"><summary>执行与回收</summary><article class="rn" id="rn-runs"><h3>执行与回收</h3><div class="rn-scroll" role="region" tabindex="0" aria-label="执行回执"><table><thead><tr><th>作业</th><th>机器</th><th>排队</th><th>预计结束</th><th>最近状态</th><th>证据时间</th><th>终态</th><th>占位</th></tr></thead><tbody><tr><td><a aria-disabled="true">example / 41 · 尝试 1 / 代次 1</a></td><td>ci</td><td>2026-01-03 09:29 北京</td><td>2026-01-03 09:35 北京</td><td>queued</td><td>无回执</td><td>未核实</td><td>保留</td></tr></tbody></table></div></article></details><details class="rn-fold"><summary>独立巡检</summary><article class="rn" id="rn-health"><h3>独立巡检</h3><p>页面变化不代表任务进展。只读，不自动终止。</p><div class="rn-scroll" role="region" tabindex="0" aria-label="独立巡检"><table><thead><tr><th>机器</th><th>判断</th><th>采集</th><th>主循环</th><th>执行端</th><th>进展</th><th>告警</th><th>下次检查</th><th>建议</th></tr></thead><tbody><tr><td>ci</td><td>等待依赖</td><td>2026-01-03 09:30 北京</td><td>2026-01-03 09:30 北京 · 随采集</td><td>2026-01-03 09:30 北京</td><td>2026-01-03 09:29 北京</td><td>观察</td><td>2026-01-03 09:32 北京</td><td>复核依赖和持有人</td></tr></tbody></table></div></article></details></div>
+<div class="wpane" data-p="flow"><div class="wfc2"><div class="wfc2-top"><b>整体流程图（从左往右看，可左右滑动）</b><span class="wfc2-lg">左边竖条颜色＝谁做：<i style="background:#b45309"></i>你 <i style="background:#2563eb"></i>AI <i style="background:#7fd6e0"></i>获准的执行端 · 菱形＝判断 · 橙字＝跳到哪一步</span></div><div class="wfc2-sc">离线预览 · 未接入流程图
+</div><p class="wfc-ft">接手先核对当前文件。交接写明已完成、待办和未核事项；发布、合并和部署另行批准。</p></div>
 </div>
-<div class="wpane" data-p="rules"><p class="meta" style="margin:0 0 12px">直接按 WORKFLOW.md 原文生成，文档一改这里就跟着变（最近改动 未发布测试版本）。灰色小字是日期和依据。</p><div class="wr-grid"><div class="wr-card"><h3>选择今天要做的事</h3><ol class="wr-ol"><li><span class="wn">1</span>打开「<b>今日</b>」，先核对负责人、截止时间和等待原因，再确认当天计划。</li><li><span class="wn">2</span>发现来源不一致，先看证据。没有读到数据时显示未知，不把它当成没有任务。</li></ol></div><div class="wr-card"><h3>提醒与通知</h3><ol class="wr-ol"><li><span class="wn">1</span>在「<b>推送明细</b>」里选择事件、接收渠道和免打扰时段。</li><li><span class="wn">2</span>沿用已有的提醒记录。一次只允许一个发送方，回执不明时先核对，不补发。</li></ol></div><div class="wr-card"><h3>复盘与回退</h3><ol class="wr-ol"><li><span class="wn">1</span>自问与项目复盘分开。建议只有经确认才会变成任务。</li><li><span class="wn">2</span>本地预览只使用示例，刷新后不会保留修改。真实接入、上线和退役都要单独批准。</li></ol></div></div>
-<div class="two" style="margin-top:14px"><div class="card"><h3>关键文件</h3><ul>
-<li><b>README / onboarding</b>：入口和接入步骤</li>
-<li><b>GLOBAL-RULES</b>：所有项目通用规则</li>
-<li><b>WORKFLOW</b>：上面这五步的原文</li>
-<li><b>STANDARD / CI / skills</b>：仓库规范、编译分工、技能清单</li>
-<li><b>docs/shell-mcp</b>：服务器命令 MCP 用法、换钥匙、停用回滚</li>
-<li><b>LESSONS / ALERTS</b>：教训收件箱、告警（服务器私密）</li>
-<li><b>projects.md / machines.md</b>：项目和机器登记（服务器私密）</li></ul></div></div></div>
-<div class="wpane" data-p="ci"><p class="meta" style="margin:0 0 12px">直接按 CI.md 原文生成：编译机怎么派活、排队怎么接、资源上限。实时状态看「现在卡在哪」。</p><details class="wr-det" open><summary>本机检查<span class="c">2 条</span></summary><ul><li>用已缓存的依赖离线构建 Rust 核心，执行合成场景和兼容性测试。</li><li>本机预览不访问 GitHub，不启动服务，不向真实渠道发送通知。</li></ul></details><details class="wr-det" open><summary>外部验收<span class="c">2 条</span></summary><ul><li>缺少机器、权限或独立验收记录时保留未验证状态。离线通过不代表已上线。</li><li>原版仍负责实际运行。禁止新旧两端同时写入或重复发送提醒。</li></ul></details></div>
+<div class="wpane" data-p="rules"><p>先核对任务、负责人、进度和凭据，再作判断。本练习不修改真实项目。</p></div>
+<div class="wpane" data-p="ci"><p class="meta" style="margin:0 0 12px">以下内容来自本机 CI.md。外部队列和机器状态未核。</p><details class="wr-det" open><summary>本机检查<span class="c">2 条</span></summary><ul><li>用已缓存的依赖离线构建 Rust 核心，执行合成场景和兼容性测试。</li><li>本机预览不访问 GitHub，不启动服务，不向真实渠道发送通知。</li></ul></details><details class="wr-det" open><summary>外部验收<span class="c">2 条</span></summary><ul><li>缺少机器、权限或独立验收记录时保留未验证状态。离线通过不代表已上线。</li><li>本机不接管外部任务。禁止新旧两端同时写入或重复发送提醒。</li></ul></details></div>
 </section>
 
 @@SECTION:kb@@
@@ -626,16 +577,12 @@ a.ar{color:inherit;text-decoration:none}a.ar:hover .n{color:var(--blue)}
 
 <section id="changelog">
 <h2>运维记录</h2>
-<p class="meta" style="margin-bottom:14px">正本是服务器 /root/ops/CHANGELOG-private.md，每条都写了改了什么、怎么回滚。这里只列最近 18 条标题，新的在上。</p>
-合成记录
+<p class="meta">当前没有接入运维日志。任务的保存、改期与完成记录，请在任务详情中查看。</p>
 </section>
 
 @@SECTION:daily@@
 
-<section id="materials">
-<h2>资料库</h2>
-<div class="note"><p><b>网盘：</b><a aria-disabled="true" target="_blank">pan.example-domain</a>（备用 pan-example-sslip）· Nextcloud 34，装在慈云，数据在 /data/nextcloud</p><ul><li>账号 goxf，密码见密码库 ai-workflow/pan.example-domain/goxf</li><li>/收件箱：只读挂载慈云 example-inbound_dir/storage，原文件不动</li><li>电脑、手机装 Nextcloud 客户端填上面地址即可同步；AI 走 WebDAV 读写</li><li>每 5 分钟后台任务（root crontab）；还没进每晚备份</li></ul></div>
-</section>
+<section id="materials"><h2>资料库</h2><p class="meta">练习只使用合成任务。完整项目资料请在本机工作台查看。</p></section>
 
 @@SECTION:hotspots@@
 
@@ -689,7 +636,7 @@ var ta=E('textarea');ta.rows=3;ta.placeholder='要做什么';c.appendChild(ta);v
 var l0=E('label','','象限 ');var qs=E('select');[['1','重要且紧急'],['2','重要不紧急'],['3','紧急不重要'],['4','不重要不紧急']].forEach(function(x){var o=E('option','',x[1]);o.value=x[0];if(x[0]==='2')o.selected=true;qs.appendChild(o)});l0.appendChild(qs);f.appendChild(l0);
 var l1=E('label','','截止 ');var di=E('input');di.type='date';l1.appendChild(di);f.appendChild(l1);c.appendChild(f);
 var b=E('div','ef');var sv=E('button','tb sm pri','添加');sv.type='button';sv.onclick=function(){var v=ta.value.trim();if(!v){ta.focus();return}sv.disabled=true;sv.textContent='添加中…';
-rnLocal('/__tasks/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v,q:+qs.value,due:di.value,group:g?g.id:''})}).then(function(r){return r.json()}).then(function(j){if(j.ok){hint('已添加，刷新中…');setTimeout(function(){location.reload()},400)}else{sv.disabled=false;sv.textContent='添加';hint(j.msg||'没加上')}}).catch(function(){sv.disabled=false;sv.textContent='添加';hint('没连上服务器')})};
+rnLocal('/__tasks/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:v,q:+qs.value,due:di.value,group:g?g.id:''})}).then(function(r){return r.json()}).then(function(j){if(j.ok){hint('已添加，刷新中…');setTimeout(function(){location.reload()},400)}else{sv.disabled=false;sv.textContent='添加';hint(j.msg||'没加上')}}).catch(function(){sv.disabled=false;sv.textContent='添加';hint('无法读取示例状态')})};
 ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))sv.click()});b.appendChild(sv);var cc=E('button','tb sm','取消');cc.type='button';cc.onclick=function(){ADD=false;render()};b.appendChild(cc);c.appendChild(b);return c}function keep(){rnMemory.setItem('tg-cur',CUR)}
 /* 拖动：鼠标和手指都用 pointer 事件，按住左边 ⋮⋮ 拖 */
 var P=null;
@@ -725,7 +672,7 @@ var sd=E('button','tb tgx'+(S.showdone?' on':''),S.showdone?'隐藏已完成':'�
 PUT(sd);if(MB)MB.classList.toggle('on',MAN);return WR(bar)}
 function ptabs(){var base=(CUR===ALL?allList():list(CUR)).filter(function(t){return !QF||String(t.q)===QF}),cnt={},ord=[];
 base.forEach(function(t){var k=t.proj||'其他';if(!(k in cnt)){cnt[k]=0;ord.push(k)}cnt[k]++});ord.sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b)});
-var AP={};D.tasks.forEach(function(t){AP[t.proj||'其他']=1});GHR.forEach(function(k){AP[k]=1});if(PF)AP[PF]=1;Object.keys(AP).sort(function(a,b){return a.localeCompare(b)}).forEach(function(k){if(!(k in cnt)){cnt[k]=0;ord.push(k)}});var bar=E('div','tabs ptabs');
+var AP={};D.tasks.forEach(function(t){AP[t.proj||'其他']=1});if(PF)AP[PF]=1;Object.keys(AP).sort(function(a,b){return a.localeCompare(b)}).forEach(function(k){if(!(k in cnt)){cnt[k]=0;ord.push(k)}});var bar=E('div','tabs ptabs');
 function B(k,lab,n){var tb=E('button','tab'+(PF===k?' on':'')+(n?'':' zero'));tb.type='button';tb.appendChild(E('span','nm',lab));tb.appendChild(E('span','n',String(n)));tb.onclick=function(){PF=k;rnMemory.setItem('tg-proj',PF);EDIT='';render()};bar.appendChild(tb)}
 B('','全部项目',base.length);ord.forEach(function(k){B(k,k,cnt[k])});return WR(bar)}
 function WR(bar){var f=bar.firstChild,r=E('div','trest');while(f&&f.nextSibling)r.appendChild(f.nextSibling);bar.appendChild(r);return bar}
@@ -756,7 +703,7 @@ var b=E('div','ef');[['保存','pri',function(){var v=ta.value.trim();if(v&&v!==
 if(di.value&&di.value!==t.due)S.due[t.id]=di.value;else delete S.due[t.id];S.remind=S.remind||{};if(RL.length)S.remind[t.id]=RL.slice().sort();else delete S.remind[t.id];EDIT='';render();save();detail(t)}],['取消','',function(){EDIT='';detail(t)}],
 ['恢复原文','',function(){delete S.edits[t.id];ta.value=t.text}]].forEach(function(x){var k=E('button','tb sm '+x[1],x[0]);k.type='button';k.onclick=x[2];b.appendChild(k)});
 if(t.full&&t.full!==t.text){var o=E('details','src');o.appendChild(E('summary','','看原始待办'));o.appendChild(E('div','',t.full));W.appendChild(o)}
-W.appendChild(E('div','ro','改的是这页的显示；正本在 /root/ops/projects/'+t.proj+'.md'));W.appendChild(b);return W}
+W.appendChild(E('div','ro','仅调整本页示例，刷新后不会保留。'));W.appendChild(b);return W}
 
 function doneT(t){S.done=S.done||{};if(S.done[t.id]){delete S.done[t.id];hint('已取消完成')}else{S.done[t.id]=new Date((1767403800000)+8*36e5).toISOString().slice(0,16).replace('T',' ');hint(S.showdone?'已标完成':'已标完成，已藏起；点「显示已完成」能看到')}render();save();if(DT===t.id)detail(t)}
 /* 表头：点一下按这列排（升→降→回默认顺序），只改显示不改拖好的顺序 */
@@ -765,7 +712,7 @@ var SK={proj:function(t){return (t.proj||'').toLowerCase()},task:function(t){ret
 function sorted(vs){if(!SO.k||!SK[SO.k])return vs;var f=SK[SO.k];return vs.slice().sort(function(a,b){var x=f(a),y=f(b);var c=typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh');return SO.d?-c:c})}
 function thead(){var r=E('div','tk thd');function H(k,lab,cls){var x=E('button','th '+(cls||'')+(SO.k===k?' on':''),lab+(SO.k===k?(SO.d?' ↓':' ↑'):''));x.type='button';x.title=k?'按'+lab+'排序（再点反过来，第三次回到默认）':'回到默认顺序（拖动排好的）';x.onclick=function(e){e.stopPropagation();if(!k||(SO.k===k&&SO.d))SO={};else if(SO.k===k)SO.d=1;else SO={k:k};rnMemory.setItem('tk-sort',JSON.stringify(SO));render()};return x}
 r.appendChild(H('','#','c0'+(SO.k?'':' on')));r.appendChild(H('proj','项目','pjt'));var m=E('div','bd');m.appendChild(H('task','任务'));if(SO.k)m.appendChild(E('span','sohint','按列排序中，拖动换序先点 # 回默认'));r.appendChild(m);var rt=E('div','rt');var s=H('st','状态','chs');rt.appendChild(s);rt.appendChild(H('added','添加','dt'));r.appendChild(rt);return r}
-var DT='',GHR=['douyin-console','feigebot','GoPlus','botark','sub2api-hark','DeskBox','github-chinese-groups','proxy-vps','ai-workflow','annals','mail-workbench'];var QN2={1:'重要且紧急',2:'重要不紧急',3:'紧急不重要',4:'不重要不紧急'};
+var DT='';var QN2={1:'重要且紧急',2:'重要不紧急',3:'紧急不重要',4:'不重要不紧急'};
 function WIDE(){return matchMedia('(min-width:1000px)').matches}
 function detail(t){DT=t.id;var sp=WIDE()&&document.getElementById('tkp');var w=document.getElementById('tkd'),b=sp||document.getElementById('tkdb');b.innerHTML='';var F=fin(t),X=txt(t);if(EDIT===t.id){b.appendChild(editForm(t));document.querySelectorAll('.tk.sel').forEach(function(x){x.classList.remove('sel')});var r0=document.querySelector('.tk[data-id="'+t.id+'"]');if(r0)r0.classList.add('sel');if(!sp){w.hidden=false;requestAnimationFrame(function(){if(DT!==t.id)return;w.classList.add('open');document.getElementById('tkdm').classList.add('open')})}return}
 b.appendChild(E('div','dq q'+t.q,'● '+(t.qn||QN2[t.q]||'')+(t.you?' · 等你定':'')));
@@ -780,8 +727,8 @@ var sel=E('select','gs');groups().forEach(function(x){var o=E('option','',x.name
 var qs=E('select','gs');[['','自动（'+QN[t.qa]+'）'],[1,QN[1]],[2,QN[2]],[3,QN[3]],[4,QN[4]]].forEach(function(x){var o=E('option','',x[1]);o.value=x[0];if(String((S.qset&&S.qset[t.id])||'')===String(x[0]))o.selected=true;qs.appendChild(o)});qs.onchange=function(){setQ(t.id,qs.value)};kv('象限',qs);
 if(F)kv('完成',F+' '+(t.fin_at||(S.done&&S.done[t.id])||''));b.appendChild(dl);
 var bar=E('div','bar');if(!t.fin){var fb=E('button','tb'+(S.done&&S.done[t.id]?'':' pri'),S.done&&S.done[t.id]?'取消完成':t.stk==='done'?'确认完成':'标完成');fb.type='button';fb.onclick=function(){doneT(t)};bar.appendChild(fb)}
-var eb=E('button','tb','编辑');eb.type='button';eb.onclick=ED;bar.appendChild(eb);var gm=/#(\d+)/.exec(t.st||'');if(gm&&GHR.indexOf(t.proj)>=0){var ga=E('a','tb','去 GitHub 看');ga.href='https://github.com/GOXF/'+t.proj+'/pull/'+gm[1];ga.target='_blank';ga.rel='noopener';bar.appendChild(ga)}b.appendChild(bar);
-b.appendChild(E('p','ro','改的只是这页的显示；正本在 /root/ops/projects/'+t.proj+'.md'));
+var eb=E('button','tb','编辑');eb.type='button';eb.onclick=ED;bar.appendChild(eb);b.appendChild(bar);
+b.appendChild(E('p','ro','仅调整本页示例，刷新后不会保留。'));
 document.querySelectorAll('.tk.sel').forEach(function(x){x.classList.remove('sel')});var rr=document.querySelector('.tk[data-id="'+t.id+'"]');if(rr)rr.classList.add('sel');if(sp)return;
 w.hidden=false;requestAnimationFrame(function(){if(DT!==t.id)return;w.classList.add('open');document.getElementById('tkdm').classList.add('open')})}
 function tkclose(){var w=document.getElementById('tkd');DT='';w.classList.remove('open');document.getElementById('tkdm').classList.remove('open');setTimeout(function(){if(!DT)w.hidden=true},230);document.querySelectorAll('.tk.sel').forEach(function(x){x.classList.remove('sel')})}
@@ -806,18 +753,17 @@ document.querySelectorAll('[data-rn-open]').forEach(a=>a.addEventListener('click
  setTimeout(()=>TG.open(a.dataset.rnOpen),0)}));
 document.getElementById('rf').addEventListener('click',function(){var b=this;b.disabled=true;b.textContent='更新中…';rnLocal('/__refresh',{method:'POST'}).then(function(r){return r.json()}).then(function(j){if(j.ok){b.textContent='已更新';setTimeout(function(){location.reload()},600)}else{b.textContent=j.msg||'没更新';setTimeout(function(){b.disabled=false;b.textContent='更新'},4000)}}).catch(function(){b.textContent='失败';setTimeout(function(){b.disabled=false;b.textContent='更新'},4000)})});
 
-/* AI 工作流：分页签 + 编译排队实况（Hark 2026-12-13） */
+/* 项目协作：分页签 + 编译排队实况（Hark 2026-12-13） */
 (function(){var tabs=document.querySelectorAll('#workflow .wtab');if(!tabs.length)return;var P=rnMemory.getItem('wf-tab')||'live',box=document.getElementById('cilive'),T=null;
 function sw(p){P=p;rnMemory.setItem('wf-tab',p);tabs.forEach(function(b){b.classList.toggle('on',b.dataset.p===p)});document.querySelectorAll('#workflow .wpane').forEach(function(d){d.hidden=d.dataset.p!==p});if(p==='live')load()}
 tabs.forEach(function(b){b.onclick=function(){sw(b.dataset.p)}});
-var NEED={'goxf-server':['linux','x64'],'goxf-a1':['linux'],'goxf-win':['windows'],'goxf-any':[],'self-hosted':[],'light':[]};
-var CAP={'a1':['linux','arm64'],'main-server':['linux','x64','docker'],'prod':['windows','x64'],'dev':['windows','x64']};
-var NM={'main-server':'慈云主服务器','a1':'东京 A1','prod':'生产机','dev':'开发机','ai-sandbox':'AI 云端环境','github-public':'GitHub 自带（公开库）','github-private':'GitHub 自带（私有库）','tokyo-amd':'东京 AMD'};
+var NEED={'self-hosted':[],'light':[]};
+var NM={'github-public':'GitHub 托管（公开库）','github-private':'GitHub 托管（私有库）'};
 function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function needs(l){var n=[];(l||[]).forEach(function(x){var v=NEED[x];if(v===undefined)v=/dev|win/.test(x)?['windows']:[x];v.forEach(function(y){if(n.indexOf(y)<0)n.push(y)})});return n}
 function dur(s){if(s==null)return'-';var m=Math.max(0,Math.round(s/60));return m<60?m+' 分':Math.floor(m/60)+' 小时 '+(m%60)+' 分'}
-function where(r){r=r||'';return /^server-/.test(r)?'慈云主服务器':/^a1-/.test(r)?'东京 A1':/^dev-/.test(r)?'开发机':/prod|bridge/.test(r)?'生产机':/^GitHub Actions/.test(r)?'GitHub 自带':r||'-'}
-function render(j){var now=(1767403800000)/1e3,M={};const jobs=new Map(),machines=new Set();
+function where(r){return NM[r]||r||'-'}
+function render(j){var now=(1767403800000)/1e3,M=Object.create(null);const jobs=new Map(),machines=new Set();
 function unique(x){
  if(!x||!j.repos.includes(x.repo)||!Number.isSafeInteger(x.created)||x.created<=0||x.created>now||
     !Array.isArray(x.labels)||!x.labels.every(l=>typeof l==='string')||
@@ -848,10 +794,10 @@ j={...j,jobs:Array.from(jobs.values())};(j.machines||[]).forEach(function(m){M[m
 var oldest=q.reduce(function(a,x){return Math.max(a,now-x.created)},0),s=[];
 s.push('<div class="cl-sum"><span><b>'+r.length+'</b>个在跑</span><span class="'+(q.length?'bad':'')+'"><b>'+q.length+'</b>个排队</span>'+(q.length?'<span>最久排了 <b style="font-size:20px">'+dur(oldest)+'</b></span>':'')+'<span class="meta">更新于 '+new Date(j.at*1e3).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'})+' 北京 · 每 2 分钟</span></div>');
 if(j.err)s.push('<p class="cl-no" style="font-size:13px">'+h(j.err)+'</p>');
-s.push('<p class="cl-note">谁先接：东京 A1 排队就接 → 慈云主服务器排队超 1 分钟才接 → 生产机超 2 分钟才接（CPU 或内存 ≥80% 不接）。重任务按空闲内存开，草稿 PR 和纯文档改动不编译。下面「能接的机器」按任务要求推出来，括号里是它现在为什么不能再接。</p>');
+s.push('<p class="cl-note">机器能力和队列只按当前可核对的资料显示。没有回执时不能推定已接单。</p>');
 if(q.length){s.push('<h3 class="cl-h">排队中</h3><div class="cl-wrap"><table class="cl-t"><tr><th>仓库</th><th>任务</th><th>要什么机器</th><th>排了多久</th><th>能接的机器现在</th></tr>');
-q.sort(function(a,b){return a.created-b.created}).forEach(function(x){var n=needs(x.labels),c=Object.keys(CAP).filter(function(k){return n.every(function(y){return CAP[k].indexOf(y)>=0})});
-var cc=c.length?c.map(function(k){var m=M[k]||{};return '<span class="'+(m.ok?'cl-ok':'cl-no')+'">'+h(NM[k])+'（'+h(m.why||'不明')+'）</span>'}).join('<br>'):'<span class="cl-no">没有机器满足，会一直排队</span>';
+q.sort(function(a,b){return a.created-b.created}).forEach(function(x){var n=needs(x.labels),c=Object.keys(M).filter(function(k){return Array.isArray(M[k].labels)&&n.every(function(y){return M[k].labels.indexOf(y)>=0})});
+var cc=c.length?c.map(function(k){var m=M[k]||{};return '<span class="'+(m.ok?'cl-ok':'cl-no')+'">'+h(NM[k]||k)+'（'+h(m.why||'不明')+'）</span>'}).join('<br>'):'<span class="cl-no">机器能力未核实或要求不匹配</span>';
 s.push('<tr><td>'+h(x.repo)+(x.pr?' #'+x.pr:'')+'</td><td><a aria-disabled="true" target="_blank" rel="noopener">'+h(x.job)+'</a><div class="meta">'+h(x.wf)+'</div></td><td>'+h(n.join(' · ')||'任意')+'</td><td>'+dur(now-x.created)+'</td><td>'+cc+'</td></tr>')});s.push('</table></div>')}
 s.push('<h3 class="cl-h">在跑</h3>');if(!r.length)s.push('<p class="meta">没有任务在跑</p>');else{s.push('<div class="cl-wrap"><table class="cl-t"><tr><th>仓库</th><th>任务</th><th>在哪台</th><th>跑了多久</th></tr>');
 r.sort(function(a,b){return a.started-b.started}).forEach(function(x){s.push('<tr><td>'+h(x.repo)+(x.pr?' #'+x.pr:'')+'</td><td><a aria-disabled="true" target="_blank" rel="noopener">'+h(x.job)+'</a><div class="meta">'+h(x.wf)+'</div></td><td>'+h(where(x.runner))+'</td><td>'+dur(now-(x.started||x.created))+'</td></tr>')});s.push('</table></div>')}
@@ -921,7 +867,7 @@ var RF=B.reflect||{};document.getElementById('ag-sum').textContent='今天 '+S.f
 var P=B.push,bg=B.background,ok=bg.filter(function(b){return b.ok}).length,st=document.getElementById('ag-st');
 var unknown=!P||!P.detail||P.detail==='读不到';
 st.className='ag-st'+(unknown?' warn':P.ok?(P.wx&&ok===bg.length?'':' warn'):' bad');
-st.textContent=(unknown?'推送状态未知':P.ok?(P.wx?'推送正常':'微信不通，走 ntfy'):'手机收不到推送')+
+st.textContent=(unknown?'推送状态未知':P.ok?(P.wx?'推送正常':'通道未连接'):'仅演示，不发送')+
   (!bg.length?' · 后台未接入':bg.some(b=>b.state==='未知')?' · 后台状态不全':' · 后台 '+ok+'/'+bg.length+' 在跑');
 function row(time,s,sub,cls){var tp=String(time).match(/^(\S+?)(?:[ –](.*))?$/)||[0,time,''];var tm=String(time).indexOf('–')>0?E(tp[1])+'–'+E(tp[2]):E(tp[1])+(tp[2]?'<small>'+E(tp[2])+'</small>':'');var tg=s.href?'a':'div';return '<'+tg+(s.href?' href="'+E(s.href)+'"':'')+' class="ar '+cls+'"><span class="t">'+tm+'</span><span class="n">'+E(s.title)+'</span><span class="k k-'+s.kind+'">'+(KN[s.kind]||'')+'</span><span class="s">'+E(sub)+'</span></'+tg+'>'}
 var h='',put=false;

@@ -10,6 +10,7 @@ use std::{
 type Files = BTreeMap<String, Vec<u8>>;
 pub fn inventory(root: &Path) -> Result<Value> {
     rules::validate_catalog()?;
+    compat::audit(root)?;
     let relations = parse_json(include_bytes!("../rules/relations.json"))?;
     let mut rows = json!({});
     let mut paths = BTreeSet::new();
@@ -38,74 +39,47 @@ pub fn inventory(root: &Path) -> Result<Value> {
         "历史",
         "复盘",
         json!([]),
-        "旧仓只读，不随包",
+        "仅登记历史入口，不随包分发",
     )?;
-    for name in compat::fixtures(root)?.keys() {
-        let template = name.starts_with("console/src/") || name.starts_with("console/systemd/");
-        if template {
-            let rel = name
-                .strip_prefix("console/src/")
-                .or_else(|| name.strip_prefix("console/"))
-                .ok_or(Error::Invalid)?;
-            add(
-                &format!("generated:{rel}"),
-                &format!("runtime/{rel}"),
-                "生成物",
-                "控制台",
-                json!([name, "console/render.py", "runtime/console.vars.json"]),
-                "运行侧",
-            )?;
-        }
-        let (prefix, kind) = if template || name == "console/vars.example.json" {
-            ("template", "模板")
-        } else {
-            ("code", "实现或检查")
-        };
+    for (k, section, mut inputs) in [
+        (
+            "page.workflow",
+            "rules",
+            vec!["WORKFLOW.md", "templates/OPENING.md"],
+        ),
+        ("page.ci", "ci", vec!["CI.md"]),
+        ("chart.workflow", "flow", vec!["WORKFLOW.md"]),
+    ] {
+        inputs.extend(["app/src/ui.rs", "app/ui/local.html"]);
         add(
-            &format!("{prefix}:{name}"),
+            k,
+            &format!("workbench#workflow-{section}"),
+            "生成物",
+            "工作台",
+            json!(inputs),
+            "仅本机",
+        )?;
+    }
+    for name in [
+        "compat/units.json",
+        "compat/routes.json",
+        "app/ui/sections.html",
+        "app/ui/materials.html",
+    ] {
+        add(
+            &format!("template:{name}"),
             name,
-            kind,
-            if name.starts_with("console/") {
-                "控制台"
-            } else {
-                "工程"
-            },
+            "公开资料",
+            "工作台",
             json!([name]),
             "公开",
         )?;
     }
-    for (k, section, mut inputs) in [
-        (
-            "page.workflow",
-            "wfrules",
-            vec!["WORKFLOW.md", "console/src/wfgen.py"],
-        ),
-        ("page.ci", "wfci", vec!["CI.md", "console/src/wfgen.py"]),
-        (
-            "chart.workflow",
-            "wfflow",
-            vec![
-                "WORKFLOW.md",
-                "workflow-flow.json",
-                "console/src/flowgen.py",
-            ],
-        ),
-    ] {
-        inputs.extend(["console/src/gen.py", "console/src/template.html"]);
-        add(
-            k,
-            &format!("runtime/out.html#{section}"),
-            "生成物",
-            "控制台",
-            json!(inputs),
-            "运行侧",
-        )?;
-    }
     for file in [
-        "console.vars.json",
+        "settings.json",
         "auth.json",
         "groups-state.json",
-        "ops-tasks.json",
+        "local.db",
         "life/",
     ] {
         add(
@@ -122,7 +96,7 @@ pub fn inventory(root: &Path) -> Result<Value> {
         "runtime/board.json",
         "生成物",
         "控制台",
-        json!(["console/src/gen.py", "运行侧状态"]),
+        json!(["app/src/desk.rs", "工作台状态"]),
         "运行侧",
     )?;
     Ok(rows)

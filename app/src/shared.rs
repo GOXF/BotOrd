@@ -6,7 +6,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::json;
 use std::path::Path;
 
-/// Both #199 refresh paths use the same external generator lock supplied by the trusted host.
+/// Both refresh paths use the same external generator lock supplied by the trusted host.
 /// This port does not mount a new desktop route or run the historical generator.
 pub fn refresh(
     ops: &actions::Ops<'_>,

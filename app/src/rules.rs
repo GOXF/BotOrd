@@ -228,15 +228,15 @@ pub fn opening(body: &Value) -> Result<[(&'static str, String); 3]> {
         .collect::<Vec<_>>();
     require(
         parts == b"012345"
-            && head.starts_with("---\nname: aiw-init\n")
+            && head.starts_with("---\nname: runnorm-init\n")
             && head.trim_end().ends_with("\n---")
-            && short.contains("aiw-init"),
+            && short.contains("runnorm-init"),
     )?;
     Ok([
         ("OPENING-SHORT.md", short.into()),
         ("init.txt", main.into()),
         (
-            "skills/aiw-init/SKILL.md",
+            "skills/runnorm-init/SKILL.md",
             format!("{}\n\n{main}", head.trim_end()),
         ),
     ])

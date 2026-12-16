@@ -225,6 +225,16 @@ fn references_and_consumers_use_public_objects_not_live_repositories() -> Result
     assert!(sources::adopt(&db, &root, "a", "adopt", &r, false)?);
     assert!(!sources::adopt(&db, &root, "a", "adopt", &r, false)?);
     assert_eq!(sources::adoption_status(&db, &root, "a")?.len(), 1);
+    let mut offline = r.clone();
+    offline["ref"] = json!("opening-short");
+    assert!(sources::adopt(&db, &root, "a", "offline", &offline, true)?);
+    let statuses = sources::adoption_status(&db, &root, "a")?;
+    let snapshot = statuses
+        .iter()
+        .find(|s| s["ref"] == "opening-short")
+        .unwrap();
+    assert_eq!(snapshot["state"], "unknown");
+    assert_eq!(snapshot["version"], "templates/OPENING-SHORT.md");
     Ok(())
 }
 fn machine() -> Value {

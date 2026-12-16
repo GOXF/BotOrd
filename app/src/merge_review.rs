@@ -140,10 +140,8 @@ pub fn walkthrough(paths: &[String], body: &str) -> bool {
         let member = rules::catalog().iter().any(|m| m[1] == path)
             || matches!(
                 path.as_str(),
-                "bin/rulecatalog.py"
-                    | "bin/rulefp.py"
-                    | "bin/mcp-rules.py"
-                    | "app/src/mcp.rs"
+                "app/src/mcp.rs"
+                    | "app/src/rule_preview.rs"
                     | "app/src/rules.rs"
                     | "app/rules/catalog.json"
                     | "app/rules/relations.json"

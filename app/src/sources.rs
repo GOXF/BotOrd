@@ -88,20 +88,24 @@ pub fn consumer_report(projects: &[String], registered: &Value, observed: &Value
     }
     Ok(json!({"projects":projects.len(),"matched":matched,"gaps":gaps,"approved":false}))
 }
+/// The offline directory is built from this release's public catalog, never from a user checkout.
 pub fn historical() -> Result<Value> {
-    let raw = include_bytes!("../../compat/references-199.json");
-    if sha(raw) != "6205e7f7f542365b4de86f216b6d51b8ef1a3811fa1988a46c289bcbc00077c9" {
-        return Err(Error::Damaged);
+    let mut items = json!({});
+    for &[slug, path, kind, topic, summary] in rules::catalog() {
+        items[slug] = json!({"title":summary,"type":kind,"tags":[topic,kind],"file":path,
+            "license":"","version":path,"revision":digest(&json!([slug,path,kind,topic,summary]))});
     }
-    let mut data = parse_json(raw)?;
-    let commit = string(&data["commit"])?.to_owned();
-    for (k, item) in data["items"].as_object_mut().ok_or(Error::Damaged)? {
-        item["version"] = json!(format!("{commit}:references/items/{k}.md"));
-    }
-    Ok(data["items"].take())
+    let mut item = reference(
+        "teamai-cli",
+        include_str!("../../references/items/teamai-cli.md"),
+    )?;
+    item["revision"] = json!(digest(&item));
+    item["version"] = item["snapshot"].clone();
+    items["teamai-cli"] = item;
+    Ok(items)
 }
 const STATUSES: [&str; 4] = ["借鉴", "参考", "备用", "弃用"];
-const BEGIN: &str = "<!-- 索引开始：由 bin/ref index 生成，勿手改 -->";
+const BEGIN: &str = "<!-- 索引开始：由 runnorm references --index 生成，勿手改 -->";
 const END: &str = "<!-- 索引结束 -->";
 fn reference(slug: &str, content: &str) -> Result<Value> {
     require(
@@ -416,7 +420,6 @@ pub fn adopt(
 }
 pub fn adoption_status(db: &Connection, root: &Path, project: &str) -> Result<Vec<Value>> {
     let live = library(root).ok();
-    let history = historical().ok();
     let mut out = Vec::new();
     let mut q = db.prepare("SELECT ref,record FROM adoption WHERE project=? ORDER BY ref,point")?;
     let mut rows = q.query([project])?;
@@ -432,12 +435,7 @@ pub fn adoption_status(db: &Connection, root: &Path, project: &str) -> Result<Ve
                     "changed"
                 }
             }
-            _ if history
-                .as_ref()
-                .is_none_or(|h| h[&slug]["revision"] == item["revision"]) =>
-            {
-                "unknown"
-            }
+            _ if item["historical"] == true => "unknown",
             _ => "withdrawn",
         };
         item["project"] = json!(project);

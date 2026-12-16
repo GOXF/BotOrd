@@ -71,10 +71,10 @@ fn unit_diagnostics<'a>(
         .is_some_and(|m| m.keys().eq(expected.keys()))
         || digest(&sources) != TEMPLATES
     {
-        gaps.entry("#199".into()).or_default().push("templates");
+        gaps.entry("units".into()).or_default().push("templates");
     }
     if at.is_none() {
-        gaps.entry("#199".into())
+        gaps.entry("units".into())
             .or_default()
             .push("observation-time");
     }
