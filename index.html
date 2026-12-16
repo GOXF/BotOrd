@@ -441,7 +441,7 @@
         <a href="#roadmap"><span>09</span>24 项工单索引</a>
         <a href="#checks"><span>10</span>验证与常见问题</a>
       </nav>
-      <div class="rail-note"><strong>GOXF / RunNorm</strong><br>基线 <a href="https://github.com/GOXF/RunNorm/commit/0b3e54ede28a8b60dc0e05a7cedf99245f42832d" target="_blank" rel="noopener noreferrer">0b3e54e ↗</a><br>正文可离线阅读</div>
+      <div class="rail-note"><strong>GOXF / RunNorm</strong><br>基线 <a href="https://github.com/GOXF/RunNorm/commit/5404dbc528972fcf0262bc600f30ce7b3fa3dc66" target="_blank" rel="noopener noreferrer">5404dbc ↗</a><br>正文可离线阅读</div>
     </aside>
     <main id="main">
       <section id="intro" class="chapter" data-chapter="项目概览" tabindex="-1">
@@ -491,8 +491,8 @@
           </svg>
         </div>
         <div class="factline">
-          <span><b>版本</b>本机版 · 未正式发布</span>
-          <span><b>GitHub</b><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d" target="_blank" rel="noopener noreferrer">0b3e54e ↗</a></span>
+          <span><b>版本</b><a href="https://github.com/GOXF/RunNorm/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Rust v0.2.0 ↗</a></span>
+          <span><b>GitHub</b><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66" target="_blank" rel="noopener noreferrer">5404dbc ↗</a></span>
           <span class="info">这是说明页，不会保存任务</span>
         </div>
         <h2 class="first-title">你想先做什么？</h2>
@@ -515,7 +515,7 @@
         <ul class="line-list">
           <li><strong>日常可用</strong><span>新建和编辑任务、确认计划、查看提醒、记录个人自问与项目复盘。退出后再打开，同一系统用户仍能读取已保存的内容。</span></li>
           <li><strong>可离线验证</strong><span>规则分发、任务交回、调度、审批、通知回执和切换保护都有相应模块。测试用临时资料运行，不代表实际机器已接入。</span></li>
-          <li><strong>未接通</strong><span>这个 GitHub 版本没有自定义存储切换、团队服务器、多机自动同步或成员权限管理。原系统仍负责实际工作流，下载源码不会接管它。</span></li>
+          <li><strong>未接通</strong><span>这个 GitHub 版本没有自定义存储切换、团队服务器、多机自动同步或成员权限管理。原系统仍负责实际工作流，下载新版不会接管它。</span></li>
         </ul>
       </section>
 
@@ -524,18 +524,19 @@
         <h2>第一次打开，先保存一条任务</h2>
         <p class="desc">要记录自己的工作，请运行程序。单独打开这份手册或演示 HTML，都不会把内容写进任务账本。</p>
         <ol class="steps">
-          <li><strong>拿到完整项目</strong><p>有仓库访问权限时，打开 <a href="https://github.com/GOXF/RunNorm" target="_blank" rel="noopener noreferrer">GOXF/RunNorm</a>，下载源码并解压，找到包含 <code>RunNorm.cmd</code> 和 <code>Cargo.lock</code> 的根目录。拿到完整项目后，日常使用不需要登录 GitHub。</p></li>
-          <li><strong>准备运行环境</strong><p>需要 Python 3.10 或更新版本。如果项目目录中没有编译好的 Rust 核心，首次启动还需要 Rust、Cargo 和锁文件对应的依赖缓存。启动器只尝试离线构建，缺少依赖不会自动联网下载。</p></li>
+          <li><strong>下载 Windows x64 版</strong><p><a href="https://github.com/GOXF/RunNorm/releases/download/v0.2.0/RunNorm-windows-x64.zip" target="_blank" rel="noopener noreferrer">下载 RunNorm-windows-x64.zip ↗</a>，在<a href="https://github.com/GOXF/RunNorm/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">发布页核对 SHA-256</a>。不要选需要自行编译的 Source code。</p></li>
+          <li><strong>退出旧版，解压整个 ZIP</strong><p>第一次使用可直接解压。升级前先退出旧版，<a href="#data">备份账本</a>，再解压到新目录。新旧两版读写同一份本机数据，不要同时启动。成品包不需要安装 Python、Rust 或 Node.js。</p></li>
           <li><strong>在 Windows 双击 <code>RunNorm.cmd</code></strong><p>保留启动窗口，浏览器会打开本机页面。若浏览器没有弹出，在同一台电脑打开窗口里显示的临时地址。不要把这个地址发给同事。</p></li>
           <li><strong>新增、退出，再打开</strong><p>进入「任务 → ＋ 任务」，输入“整理评审材料”，点「添加」。看到已保存提示后，点右上角「退出」。再次双击启动器，确认任务仍在。只关浏览器标签页不会停止程序。</p></li>
         </ol>
         <details>
-          <summary>用命令行启动，或查看构建错误</summary>
+          <summary>只做自检，或从源码构建</summary>
           <div class="answer">
-            <p>在项目根目录的终端执行。第一行构建本项目核心，第二行启动可保存的工作台。已有核心时，只需第二行。</p>
-            <div class="snippet"><pre>cargo build --release --offline --locked --target-dir target -p runnorm-core
-python -B -X utf8 -m runnorm local</pre></div>
-            <p>构建失败时先保留错误信息，确认 Python、Cargo 和依赖缓存是否可用。不要靠新建空账本来解决程序启动问题。</p>
+            <p>要检查成品包，在解压后的 RunNorm 目录打开 PowerShell，执行 <code>.\RunNorm.cmd self-test</code>。它只用内存，不打开个人账本。</p>
+            <p>只有源码的开发者才需要 Rust 和 C 编译工具链。在源码根目录执行以下命令；第一行只在允许联网、首次缺少依赖缓存时使用。</p><div class="snippet"><pre>cargo --config net.offline=false fetch --locked
+cargo build --workspace --release --locked --offline --target-dir target
+.\RunNorm.cmd self-test</pre></div>
+            <p>自检通过后，运行 <code>.\RunNorm.cmd local</code>。若下载的成品包提示找不到 Cargo，先确认下载的不是源码包，并且完整解压了 <code>target\release\runnorm.exe</code>。不要为排错清空账本。</p>
           </div>
         </details>
         <h3>三个入口，保存行为不同</h3>
@@ -547,7 +548,7 @@ python -B -X utf8 -m runnorm local</pre></div>
             <tr><td>接手检查</td><td><code>runnorm init</code>。列出项目或核对指定资料。</td><td>不打开任务账本，不启动工作台。</td></tr>
           </tbody>
         </table>
-        <p class="fine">表中的 <code>runnorm …</code> 是子命令简写；实际运行时在前面加 <code>python -B -X utf8 -m</code>。可复制的完整命令见各章节。</p>
+        <p class="fine">命令以 Windows 为例。表中的 <code>runnorm …</code> 可写成 <code>.\RunNorm.cmd …</code>。在完整的解压目录中执行；初始化和核对规则还需要包内的项目文件。</p>
       </section>
 
       <section id="tasks" class="chapter" data-chapter="任务与今日计划" tabindex="-1">
@@ -593,7 +594,7 @@ python -B -X utf8 -m runnorm local</pre></div>
         <p>可分别设置<strong>任务提醒、进度汇报、续费到期、自问提醒、PR 动态、CI 状态</strong>六类事件。渠道选项有沿用原通道、微信机器人、ntfy、Server酱或关闭，还可设置跨午夜的免打扰时段。</p>
         <p>比如选「22:00 到 08:00」并保存，只会记住偏好。日程条目仍可见，页面不会弹系统通知，也不会生成真实的发送回执。要找某条提醒，去「推送明细 → 任务待办 → 查看原任务」。</p>
         <div class="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>为什么不另做一套发送服务？</strong>项目借鉴了腾讯 teamai-cli 按事件选渠道的做法，沿用原提醒和回执机制。接入时只保留一个实际发送方；不知道是否送达时先核对，不盲目补发。</p></div>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/references/items/teamai-cli.md" target="_blank" rel="noopener noreferrer">设计参考</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/notifications.py" target="_blank" rel="noopener noreferrer">订阅实现</a></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/references/items/teamai-cli.md" target="_blank" rel="noopener noreferrer">设计参考</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/notifications.rs" target="_blank" rel="noopener noreferrer">订阅实现</a></div>
       </section>
 
       <section id="review" class="chapter" data-chapter="个人自问与复盘" tabindex="-1">
@@ -625,14 +626,14 @@ python -B -X utf8 -m runnorm local</pre></div>
         </ol>
         <h3>三种存储需求，当前支持哪种？</h3>
         <table class="data-table">
-          <thead><tr><th>场景</th><th>GitHub 基线</th><th>使用边界</th></tr></thead>
+          <thead><tr><th>场景</th><th>Rust 本机版</th><th>使用边界</th></tr></thead>
           <tbody>
             <tr><td>默认本机</td><td>已支持。跟随当前系统用户保存，无需团队账号。</td><td>本机数据不随 Git 提交同步。</td></tr>
             <tr><td>自定义目录</td><td>此版本没有供用户切换路径的入口。</td><td>不要用移动数据库或修改源码冒充无损迁移。</td></tr>
             <tr><td>团队服务器</td><td>此版本没有开通共享账本、设备配对、成员管理或自动同步。</td><td>不要让多台电脑直接同时写同一个数据库文件。</td></tr>
           </tbody>
         </table>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/local.py" target="_blank" rel="noopener noreferrer">账本路径与桌面入口</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/docs/private-home.md" target="_blank" rel="noopener noreferrer">私密资料边界</a></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/store.rs" target="_blank" rel="noopener noreferrer">账本路径</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/docs/private-home.md" target="_blank" rel="noopener noreferrer">私密资料边界</a></div>
       </section>
 
       <section id="handoff" class="chapter" data-chapter="AI 接手项目" tabindex="-1">
@@ -662,24 +663,24 @@ python -B -X utf8 -m runnorm local</pre></div>
         <details>
           <summary>只想核对本机资料，需要先启动桌面或安装 Rust 吗？</summary>
           <div class="answer">
-            <p>不用。只读初始化需要 Python 3.10+ 和项目文件。项目未选时，先执行：</p>
-            <div class="snippet"><pre>python -B -X utf8 -m runnorm init</pre></div>
+            <p>不用。Windows 成品包已经带有程序和公开规则。进入完整的解压目录，打开 PowerShell。未选项目时执行：</p>
+            <div class="snippet"><pre>.\RunNorm.cmd init</pre></div>
             <p>项目已明确为 RunNorm 时，可直接执行下列命令核对并比对指纹：</p>
-            <div class="snippet"><pre>python -B -X utf8 -m runnorm init RunNorm
-python -B -X utf8 bin/audit.py --fp</pre></div>
+            <div class="snippet"><pre>.\RunNorm.cmd init RunNorm
+.\RunNorm.cmd audit --fp</pre></div>
             <p>默认只登记 RunNorm，不遍历电脑。若另有获准的外置清单，列出和选择时应指定同一份 <code>--projects</code> 文件。核对外部项目只读指定材料，不运行其中的脚本。</p>
           </div>
         </details>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/onboarding.md" target="_blank" rel="noopener noreferrer">接入说明</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/templates/OPENING.md" target="_blank" rel="noopener noreferrer">完整开场白</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/templates/reply.md" target="_blank" rel="noopener noreferrer">汇报模板</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/handoff/state.md" target="_blank" rel="noopener noreferrer">接手记录</a></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/onboarding.md" target="_blank" rel="noopener noreferrer">接入说明</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/templates/OPENING.md" target="_blank" rel="noopener noreferrer">完整开场白</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/templates/reply.md" target="_blank" rel="noopener noreferrer">汇报模板</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/handoff/state.md" target="_blank" rel="noopener noreferrer">接手记录</a></div>
       </section>
 
       <section id="architecture" class="chapter" data-chapter="架构与连接方式" tabindex="-1">
         <div class="kicker">08 / ARCHITECTURE</div>
         <h2>一次保存，经过哪些部分？</h2>
-        <p class="desc">网页只负责交互。Python 在本机检查输入和版本、读写账本；需要计算时调用本项目的 Rust 核心。浏览器不需要直接打开数据库。</p>
+        <p class="desc">网页负责交互，Rust 本机服务检查输入和版本，调用同一程序里的决策核心，再把修改写入 SQLite。浏览器不直接打开数据库。</p>
         <div class="system-flow" aria-label="本机保存链路">
           <div><b>浏览器工作台</b><small>原页面与任务表单</small></div><i aria-hidden="true">→</i>
-          <div><b>Python 服务</b><small>回环地址 · 版本校验</small></div><i aria-hidden="true">→</i>
+          <div><b>Rust 本机服务</b><small>回环地址 · 版本校验</small></div><i aria-hidden="true">→</i>
           <div><b>任务与提醒</b><small>Book / Reminders</small></div><i aria-hidden="true">→</i>
           <div><b>SQLite</b><small>本机事务保存</small></div>
         </div>
@@ -687,7 +688,7 @@ python -B -X utf8 bin/audit.py --fp</pre></div>
         <h3>能连上机器，不等于任务已同步</h3>
         <ul class="line-list">
           <li><strong>连接机器</strong><span>维护时按目标环境约定的优先级选择连接方式。可以用已有的 MCP 连接，也可以通过 SSH 使用密钥或获准的密码登录。这里列的是可选方式，不是固定顺序。当前版本不会自动切换连接；日常使用工作台不需要登录服务器。</span></li>
-          <li><strong>MCP 工具</strong><span><code>bin/mcp-rules.py</code> 提供只读规则和资料查询。<code>register_mcp</code> 可由宿主登记 <code>task_brief</code> 和 <code>task_return</code>，用于取任务和交回结果供复核。它们没有为工作台建立共享账本。</span></li>
+          <li><strong>MCP 工具</strong><span><code>.\RunNorm.cmd mcp-rules</code> 只提供规则和资料查询。任务交接是另一套受权限约束的接口；已授权宿主可通过 <code>task_brief</code> 和 <code>task_return</code> 取任务、交回结果。只读 MCP 不会开启团队共享。</span></li>
           <li><strong>团队协作</strong><span>真正的多机协作还需要共同的数据来源、身份与权限、并发冲突处理和断线恢复。仅能登录一台机器，或能调用一个 MCP 工具，都不足以证明这些功能已经运行。</span></li>
           <li><strong>原系统切换</strong><span>原 ai-workflow 保留历史与运行职责。切换前要确认当前写入方、在途操作和已有回执；回退也要保留之后的新记录，不能用旧快照直接覆盖。任何时候只允许一个实际写入方和一个提醒发送出口。</span></li>
         </ul>
@@ -695,15 +696,15 @@ python -B -X utf8 bin/audit.py --fp</pre></div>
           <summary>开发者从哪个目录读起？</summary>
           <div class="answer">
             <ul class="line-list">
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/core" target="_blank" rel="noopener noreferrer">core/</a></strong><span>Rust 决策核心。处理时区、任务规则、调度、健康检查和路由等计算，不负责对外发布。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm" target="_blank" rel="noopener noreferrer">runnorm/</a></strong><span>Python 实现。先看 <code>__main__.py</code> 分发入口，再看 <code>local.py</code>、<code>desk.py</code>、<code>local_view.py</code> 和 <code>store.py</code>。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/compat" target="_blank" rel="noopener noreferrer">compat/</a></strong><span>保存原 #199 的固定公开输入、Pulse 深色主题与字体。用于核对原页面，不是运行现场的配置备份。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/baseline" target="_blank" rel="noopener noreferrer">baseline/</a>、<a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/bin" target="_blank" rel="noopener noreferrer">bin/</a></strong><span>原行为回放、规则核对、兼容包与恢复检查。不能将演练脚本当成生产服务启动器。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/tests" target="_blank" rel="noopener noreferrer">tests/</a></strong><span>独立测试，使用临时目录和合成输入。可从任务、提醒、接手和切换的测试反查行为边界。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/core" target="_blank" rel="noopener noreferrer">core/</a></strong><span>Rust 决策核心。处理时区、任务规则、调度、健康检查和路由等计算，不负责对外发布。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src" target="_blank" rel="noopener noreferrer">app/src/</a></strong><span>Rust 程序。先看 <code>main.rs</code> 与 <code>cli.rs</code>，再看 <code>server.rs</code>、<code>desk.rs</code>、<code>ui.rs</code> 和 <code>store.rs</code>。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/compat" target="_blank" rel="noopener noreferrer">compat/</a></strong><span>保存原 #199 的固定公开输入、Pulse 深色主题与字体。用于核对原页面，不是运行现场的配置备份。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/ui" target="_blank" rel="noopener noreferrer">app/ui/</a>、<a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm" target="_blank" rel="noopener noreferrer">runnorm/</a></strong><span>工作台模板、深色样式、浏览器交互脚本和模块说明。程序内嵌页面与字体，不需要从网络加载。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/tests" target="_blank" rel="noopener noreferrer">app/tests/</a>、<a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/tests" target="_blank" rel="noopener noreferrer">tests/</a></strong><span>Rust 集成测试和浏览器检查。使用临时目录和合成输入，不能代替生产验收。</span></li>
             </ul>
           </div>
         </details>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/README.md" target="_blank" rel="noopener noreferrer">模块说明</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/compat/README.md" target="_blank" rel="noopener noreferrer">兼容来源</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/bin/mcp-rules.py" target="_blank" rel="noopener noreferrer">只读规则工具</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/handoff.py" target="_blank" rel="noopener noreferrer">任务交回接口</a></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm/README.md" target="_blank" rel="noopener noreferrer">模块说明</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/compat/README.md" target="_blank" rel="noopener noreferrer">兼容来源</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/mcp.rs" target="_blank" rel="noopener noreferrer">只读规则工具</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/handoff.rs" target="_blank" rel="noopener noreferrer">任务交回接口</a></div>
       </section>
 
       <section id="roadmap" class="chapter" data-chapter="24 项工单索引" tabindex="-1">
@@ -747,7 +748,7 @@ python -B -X utf8 bin/audit.py --fp</pre></div>
             <tr id="w24" data-group="review"><td>W24 <a href="https://github.com/GOXF/ai-workflow/issues/197" target="_blank" rel="noopener noreferrer">#197</a></td><td>旧入口保留</td><td>核实旧入口的负责人、调用与恢复能力。证据不完整时保留旧入口。</td></tr>
           </tbody>
         </table>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/baseline/README.md" target="_blank" rel="noopener noreferrer">W01–W03 对照方法</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/README.md" target="_blank" rel="noopener noreferrer">查看模块与原工单的对应关系</a></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/baseline/README.md" target="_blank" rel="noopener noreferrer">W01–W03 对照方法</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm/README.md" target="_blank" rel="noopener noreferrer">查看模块与原工单的对应关系</a></div>
       </section>
 
       <section id="checks" class="chapter" data-chapter="验证与常见问题" tabindex="-1">
@@ -765,27 +766,29 @@ python -B -X utf8 bin/audit.py --fp</pre></div>
           <summary>只改了接入文案，要跑全部 CI 吗？</summary>
           <div class="answer">
             <p>不是每次都要跑完整套件。仓库的最小检查建议：接入或规则变更先核对规则目录，再跑接手测试。准备合并时，还要独立确认当前仓库实际要求的检查。</p>
-            <div class="snippet"><pre>python -B -X utf8 bin/mcp-rules.py --check
-python -B -X utf8 tests/test_onboarding.py</pre></div>
-            <p>第一条核对 27 份规则与文档的目录及指纹，不会启动 MCP 服务。第二条覆盖项目选择、旧入口、交接材料和页面接入。</p>
+            <div class="snippet"><pre>.\RunNorm.cmd mcp-rules --check
+cargo test -p runnorm --test intake --locked --offline --target-dir target</pre></div>
+            <p>第一条核对 27 份规则与文档的目录及指纹，不启动 MCP 服务。第二条需要开发环境，核对项目选择、导出、规则预览和撤权。普通使用者不必运行这些测试。</p>
           </div>
         </details>
         <details>
           <summary>任务、提醒、页面或恢复包改动，怎么验证？</summary>
           <div class="answer">
-            <p>在完整源码根目录执行。需要 Python、Rust 与离线依赖缓存，Windows 场景还会使用 Git for Windows 和 Windows PowerShell。</p>
-            <div class="snippet"><pre>python -B -X utf8 check.py</pre></div>
-            <p>它在项目内构建核心，运行 Rust 测试、演示、原行为回放、单元模板核对及 Python 场景测试。若还改了原工作台导航，按仓库说明另跑浏览器链接检查。外部机器不可用时，把那部分记为未核。</p>
+            <p>先按「启动与保存」中的源码构建说明准备 Rust 工具链和依赖缓存。在源码根目录执行：</p>
+            <div class="snippet"><pre>cargo build --workspace --release --locked --offline --target-dir target
+cargo test --workspace --locked --offline --target-dir target -- --include-ignored
+.\RunNorm.cmd compat audit</pre></div>
+            <p>完整套件会在临时目录检查原生执行端；兼容检查只读固定输入，不运行旧生产脚本。导航改动另跑浏览器检查。没有对应机器时标为未验证。</p>
           </div>
         </details>
         <details>
           <summary>如何生成一份不含个人任务的演示页？</summary>
           <div class="answer">
-            <p>已有本项目的 Rust 核心后，在 PowerShell 执行。每次使用新的临时文件名，避免覆盖以前的演示。</p>
+            <p>在完整的 Windows 解压目录打开 PowerShell。每次使用新的临时文件名，避免覆盖以前的演示。</p>
             <div class="snippet"><pre>$view = Join-Path $env:TEMP ("RunNorm-" + [guid]::NewGuid() + ".html")
-python -B -X utf8 -m runnorm preview $view</pre></div>
+.\RunNorm.cmd preview $view</pre></div>
             <p>打开命令输出的文件，核对右上角「预览 · 不保存」。演示页不连接真实提醒渠道，不会随 GitHub 更新。要核对提醒延期与完成，可以另外运行：</p>
-            <div class="snippet"><pre>python -B -X utf8 -m runnorm demo</pre></div>
+            <div class="snippet"><pre>.\RunNorm.cmd demo</pre></div>
             <p>合成场景的预期结果是原时间不触发、延期后一次、完成后不再触发，真实发送为零。</p>
           </div>
         </details>
@@ -812,11 +815,11 @@ python -B -X utf8 -m runnorm preview $view</pre></div>
         </details>
         <details>
           <summary>如何判断手册和仓库是不是同一个版本？</summary>
-          <div class="answer"><p>本手册依据 <a href="https://github.com/GOXF/RunNorm/commit/0b3e54ede28a8b60dc0e05a7cedf99245f42832d" target="_blank" rel="noopener noreferrer">提交 0b3e54e</a>，编写时默认分支为 <code>codex/runnorm-local</code>。查看仓库当前默认分支的最新提交和已合并变化。若提交不同，先比较相关功能和说明文件；未合并的草稿不能当作正式功能。</p></div>
+          <div class="answer"><p>本手册依据 Rust v0.2.0 的 <a href="https://github.com/GOXF/RunNorm/commit/5404dbc528972fcf0262bc600f30ce7b3fa3dc66" target="_blank" rel="noopener noreferrer">提交 5404dbc</a>，编写时默认分支为 <code>codex/runnorm-local</code>。查看仓库当前默认分支的最新提交和已合并变化。若提交不同，先比较相关功能和说明文件；未合并的草稿不能当作正式功能。</p></div>
         </details>
         <h3>去哪里查原文？</h3>
-        <p>正文、目录和示例不依赖网络。只有主动点开来源链接时才访问 GitHub；私有仓库需要相应权限。手册不读取任务账本，也不保存搜索词或示例修改。下载后的副本不会自动更新。</p>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/README.md" target="_blank" rel="noopener noreferrer">项目首页</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/docs/ci-min.md" target="_blank" rel="noopener noreferrer">最小检查</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/check.py" target="_blank" rel="noopener noreferrer">完整检查清单</a><a href="https://github.com/GOXF/RunNorm/blob/0b3e54ede28a8b60dc0e05a7cedf99245f42832d/runnorm/UPGRADE.md" target="_blank" rel="noopener noreferrer">升级与回退</a><a href="https://github.com/GOXF/RunNorm/pulls" target="_blank" rel="noopener noreferrer">查看 PR</a></div>
+        <p>正文、目录和示例不依赖网络。下载和来源链接指向 GitHub；部分原仓资料需要权限。手册不读取任务账本，也不保存搜索词或示例修改。下载后的副本不会自动更新。</p>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/README.md" target="_blank" rel="noopener noreferrer">项目首页</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/docs/ci-min.md" target="_blank" rel="noopener noreferrer">最小检查</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/CI.md" target="_blank" rel="noopener noreferrer">完整检查清单</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm/UPGRADE.md" target="_blank" rel="noopener noreferrer">升级与回退</a><a href="https://github.com/GOXF/RunNorm/pulls" target="_blank" rel="noopener noreferrer">查看 PR</a></div>
       </section>
       <footer class="foot"><span>RunNorm · 有序　/　项目手册　·　2026.12.16</span><a class="link" href="#intro">回到顶部 <svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></a></footer>
     </main>
