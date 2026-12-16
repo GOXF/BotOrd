@@ -1,4 +1,4 @@
-// W09/W14: only a disposable preview. Keep the #199 renderer, replace its offline data source.
+// W09/W14: only a disposable preview. Keep the RunNorm renderer, replace its offline data source.
 const fs = require('node:fs'), assert = require('node:assert/strict')
 const {pathToFileURL} = require('node:url')
 const {chromium} = require('playwright-core')
@@ -85,7 +85,9 @@ const url = pathToFileURL(process.argv[2]).href
         await feed({...data,jobs:[{...job,created:now+1}]})
         output.invalidCreation = unknown()
         await feed({...data,jobs:[job,{...job}]})
-        output.deduplicated = one()
+        output.deduplicated = one() && message().includes('机器能力未核实')
+        await feed({...data,jobs:[job],machines:[{name:'fixture-runner',labels:['linux'],ok:true}]})
+        output.reportedCapability = one() && box.querySelector('.cl-t .cl-ok')?.textContent.includes('fixture-runner')
         await feed({...data,jobs:[job,{...job,status:'in_progress'}]})
         output.conflict = unknown()
         let resolveOld

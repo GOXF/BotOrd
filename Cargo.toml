@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["core"]
-default-members = [".", "core"]
+members = ["app", "core"]
+default-members = [".", "core", "app"]
 
 [package]
 name = "runnorm-baseline"

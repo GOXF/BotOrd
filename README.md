@@ -1,8 +1,30 @@
 # RunNorm · 有序
 
-## 直接使用本机版（未发布）
+[在线项目手册](https://goxf.github.io/RunNorm/) · [运行流程图](https://goxf.github.io/RunNorm/flow.html) · [功能模块](runnorm/README.md) · [接入](onboarding.md) · [恢复源码](runnorm/UPGRADE.md)
 
-Windows 双击 **RunNorm.cmd**，或在项目目录运行 `python -B -X utf8 -m runnorm local`。保留启动窗口，浏览器里使用原 #199 深色页面。无需 GitHub、账号或验收表。
+**[下载 Windows x64 版](https://github.com/GOXF/RunNorm/releases/latest/download/RunNorm-windows-x64.zip)** · [版本与校验值](https://github.com/GOXF/RunNorm/releases/latest)
+
+解压整个 ZIP，双击 **RunNorm.cmd**。安装包已含 Rust 程序，不需要安装 Python、Node 或 Rust。任务、提醒和 SQLite 账本在本机运行，浏览器显示 RunNorm 深色工作台。在线说明是静态页面，不能读取或修改本机任务。
+
+**从旧版升级**：先退出旧版，备份 `%LOCALAPPDATA%\RunNorm` 整个目录，再把新版解压到新目录。新旧版沿用同一份本机账本，请勿同时打开。不要用源码压缩包覆盖数据。
+
+## 第一次运行
+
+**已有可信的本平台可执行文件**：Windows 双击 `runnorm.exe`，或在终端运行 `runnorm.exe local`。日常工作台只需这个文件。接入、规则审计和打包命令还需要完整源码目录，不能只复制程序。
+
+**只有源码**：使用稳定版 Rust 工具链和本机 C 编译器（Windows：MSVC Build Tools 与 Windows SDK）。仓库默认离线；首次构建缺缓存时，只在允许联网的机器执行第一行准备锁定依赖。
+
+~~~powershell
+cargo --config net.offline=false fetch --locked
+cargo build --workspace --release --locked --offline --target-dir target
+.\target\release\runnorm.exe self-test
+~~~
+
+`self-test` 只使用内存，不打开现有账本。验证后双击 **RunNorm.cmd**；它优先使用本目录 `target\release\runnorm.exe`，缺少时才尝试按锁文件离线构建。**切换分支或更新源码后必须重新构建**，不要沿用上次的可执行文件。Linux 在仓库根目录运行 `./target/release/runnorm local`，下文的 `.\RunNorm.cmd` 可替换为 `./target/release/runnorm`。
+
+## 直接使用本机版
+
+保留启动窗口，浏览器显示 RunNorm 深色工作台。无需填写验收表。
 
 1. **任务 → ＋ 任务**：输入内容，可选象限、截止日期和一个提醒。点「添加」。
 2. 点任务 → **编辑**：改名、改期、清空日期，或用「＋ 加提醒」设置多个时间，最后点「保存」。同名任务的原文要能区分。
@@ -11,65 +33,72 @@ Windows 双击 **RunNorm.cmd**，或在项目目录运行 `python -B -X utf8 -m 
 
 页面开着时，到了提醒时间或跨过午夜，会在下一次日程刷新时更新（正常约 30 秒，切回页面时也会检查）。昨天确认但没完成的计划优先列为待核对，不会自动改期。午夜仍在写的自问留在原日期，选「今天」再写新一天。
 
-**原页里的其他入口**
+**工作台的其他入口**
 
-- **更多 → AI 工作流 → 做事规则 → 接手项目 · 开场白**：复制给新对话。把「」填成「RunNorm」会直接核对本机项目；留空先列项目等你选。对方没有技能就展开「完整步骤」。不装插件，不需要服务器。
-- **库 → 资料库 → 历史参考资料**：在原网盘说明下搜索 #199 的 28 条公开书目。可输入标题、短名或多个标签，例如 `Tencent 规则管理`。展开看当时的许可、日期和原仓文件位置，不打开外链。当前通知订阅参考仍用[新版记录](references/items/teamai-cli.md)。
+- **更多 → 项目协作 → 做事规则 → 接手项目 · 开场白**：复制给新对话。把「」填成「RunNorm」会直接核对本机项目；留空先列项目等你选。对方没有技能就展开「完整步骤」。不装插件，不需要服务器。
+- **库 → 资料库 → 项目资料**：离线搜索 27 份项目文档与 1 份[通知设计参考](references/items/teamai-cli.md)。按标题、文件名或标签筛选，例如 `Tencent 事件订阅`。展开条目可看项目内的文件位置。
 - **后台 → 推送明细 → 任务待办 → 点提醒 → 查看原任务**：按任务编号直接打开，改过名或显示同名也不用搜索。展开 **任务记录**，可按版本核对名称、截止日、计划、改期原因、标完成或取消完成。新记录按北京时间显示；旧记录没有可靠时间时只列版本。这里不是通知送达记录。
 - **任务 → 选一条任务 → 计划与依赖**：记录项目名称、负责人、优先级、预计分钟、承诺、依赖和下一步。这里的项目和负责人是本机标签，不授权、不派工。可保存草稿，也可明确确认或取消计划。
-- **日程 → 今天 → 今日计划**：输入可用分钟重算，按日期、项目、负责人筛选。默认每天 480 分钟，可单独保存当天容量。重算不会改任务；确认改期时写明原因。截止日、计划日和提醒彼此独立。原工作流「现在卡在哪」只列本机待核对项，外部状态未知。「任务更新」按这条任务的版本显示北京时间；旧版本没有可靠时间时显示「未知」。保存其他任务、容量或个人自问不会刷新这条任务的时间。
+- **日程 → 今天 → 今日计划**：输入可用分钟重算，按日期、项目、负责人筛选。默认每天 480 分钟，可单独保存当天容量。重算不会改任务；确认改期时写明原因。截止日、计划日和提醒彼此独立。「项目协作 → 现在卡在哪」只列本机待核对项，外部状态未知。「任务更新」按这条任务的版本显示北京时间；旧版本没有可靠时间时显示「未知」。保存其他任务、容量或个人自问不会刷新这条任务的时间。
 - **任务详情 → 管理提醒**：添加每天或每周的时间，按所选时区计算、按北京时间显示。可暂停、恢复、稍后 10 分钟或取消。每条任务最多 20 个提醒。**后台 → 推送明细 → 通知订阅**可保存六类事件的渠道偏好和免打扰时段；只记偏好，不连接渠道，不隐藏日程，不产生送达回执。
 - **任务 → 今年主线**可编辑方向。**日程 → 自问**可填写近七天的个人记录，点别处保存。下方「项目复盘」按北京时间对照当天的确认计划、标完成、取消完成和手动标记。临时完成的任务也会出现。点任务名可核对原记录，标完成不等于已核实交付。复盘不读取个人自问或聊天。采纳建议才建明日待办，重复采纳不会重复建单。当天为同一任务补记其他复核原因后，点「查看原待办」即可；新增标记不会自动采纳。
 
-首次打开为空，不导入旧系统。账本是 **%LOCALAPPDATA%\RunNorm\local.db**（普通 SQLite 文件，非加密保险箱）；不要放入代码仓库或分享。备份前先退出全部本机版窗口，再复制整个数据目录。恢复时先保留现有副本。只监听 127.0.0.1 的临时端口，不要转发地址。原页面的远端运行信息只是模板，未重新接入。外链、在线队列和真实推送不启用。个人自问与任务在同一个本机文件中分开存放；七天是页面回看范围，不是自动删除期限。
-
-启动器只在缺少本地核心时尝试按锁文件离线构建。以下入口用于开发检查，不作为日常入口。
+没有旧账本时首次打开为空。程序沿用当前用户已有的独立版账本，不扫描或导入外部数据。Windows 账本在 **%LOCALAPPDATA%\RunNorm\local.db**；未设置该环境变量时使用 **~/.local/share/RunNorm/local.db**（普通 SQLite 文件，非加密保险箱）；不要放入代码仓库或分享。备份前先退出全部本机版窗口，再复制整个数据目录。恢复时先保留现有副本。只监听 127.0.0.1 的临时端口，不要转发地址。外部服务未连接。外链、在线队列和真实推送不启用。个人自问与任务在同一个本机文件中分开存放；七天是页面回看范围，不是自动删除期限。
 
 ## 给下一个 AI 接手（只读）
 
-在 RunNorm 根目录运行 `python -B -X utf8 -m runnorm init RunNorm`，或去掉最后的项目名先看编号。只需要 Python 3.10+。这条命令会列出本机提交（有 Git 时）、规则和项目文件指纹，不会打开任务账本、修改项目或代替 AI 读交接。
+在仓库根目录执行 `.\RunNorm.cmd init RunNorm`，或去掉项目名先看编号。再运行 `.\RunNorm.cmd audit --fp`。命令只显示规则和所选资料的摘要，不能代替阅读，也不会打开任务账本或执行外部项目代码。
 
-[短开场白](templates/OPENING-SHORT.md) · [完整步骤](templates/OPENING.md) · [选择其他本机项目](onboarding.md) · [接手记录](handoff/state.md)。要给别的平台一份纯文本或技能，用 `python -B -X utf8 bin/init-publish.py ../RunNorm-start` 导出到新目录，见[用法](skills.md)。不必导出整个项目或附上数据。
+[短开场白](templates/OPENING-SHORT.md) · [完整步骤](templates/OPENING.md) · [多个本机项目](onboarding.md) · [接手记录](handoff/state.md)。用 `.\RunNorm.cmd init-publish ../RunNorm-start` 向新目录导出纯文本和技能，见[用法](skills.md)。不要携带数据。
 
 ## 合成预览（不保存）
 
-在项目根目录打开 PowerShell。需要 Python 3.10+、Rust 工具链和 Cargo.lock 中已缓存的依赖；无需登录。首次使用先构建：
-
 ~~~powershell
-cargo build --release --offline --locked --target-dir target -p runnorm-core
 $view = Join-Path $env:TEMP ("RunNorm-" + [guid]::NewGuid() + ".html")
-python -B -X utf8 -m runnorm preview $view
+.\RunNorm.cmd preview $view
 ~~~
 
-打开新生成的 HTML，右上角标有「预览 · 不保存」。它和本机版共用 #199 的原模板、深色主题和字体。先看「日程 → 今天」的时间轴，展开下方「今日计划 → 查看证据」看合成任务；「自问」下方有「项目复盘」，「后台 → 推送明细」里可展开「通知订阅」。**预览不保存、不派工、不发消息**。旧 HTML 不会自动更新，日常记录请双击 **RunNorm.cmd**。
+打开生成的 HTML，右上角标有「预览 · 不保存」。它和本机版共用工作台模板、深色主题和字体。预览不派工、不发消息，不是日常记录入口。旧 HTML 不会随程序更新。
 
 ## 本地检查
 
+在仓库根目录完成上面的工作区构建后运行：
+
 ~~~powershell
-python -B -X utf8 -m runnorm demo
-python -B -X utf8 check.py
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked --offline --target-dir target -- -D warnings
+cargo test --workspace --locked --offline --target-dir target -- --include-ignored
+.\RunNorm.cmd demo
+.\RunNorm.cmd compat audit
+.\RunNorm.cmd privacy-check
 ~~~
 
-第一条用临时账本模拟一次提醒延期与任务完成。原时点 0 次，延期后 1 次，完成后 0 次，真实发送 0 次。第二条在本项目 target 目录构建，运行 Rust 测试、原页回放、单元模板核对及 Python 场景测试。Windows 场景还需要本机的 Git for Windows 与 Windows PowerShell。依赖缺失会停止，不自动联网安装。
+`--include-ignored` 会运行需要 `target/release/runnorm-core` 的执行端测试，只安装到一次性的临时目录。`demo` 使用临时账本模拟改期与中断对账：原时点 0 次，延期后 1 次，完成后 0 次，真实发送 0 次。`compat audit` 只检查内置的服务与入口清单，不安装任何单元。隐私检查只报告位置和类别，是启发式检查，发布前仍须复核提交范围和历史。
 
-运行 `python -B -X utf8 baseline/bench.py` 对照新旧提醒选择器，或 `python -B -X utf8 baseline/rules_preview.py` 演练规则更新和还原。[结果怎样读](baseline/README.md)。独立版只有本地测试，不把原仓 CI 记录当成新版验收。
+浏览器检查可选，需要已有 Node.js、playwright-core 和 Chromium；必要时用 `RUNNORM_CHROMIUM` 指定路径。日常使用不需要它们。以下测试使用合成数据，不要传入个人页面。
 
-**独立版盲测**：把上面的 `preview` 换成 `trial`，用另一个新文件名生成。只使用这一版输出的卷号；旧版试卷须在对应版本单独复算，不能沿用到新版本。原仓 #201 的试卷和答卷不适用于独立版；自动化结果不算真人签收。
+~~~powershell
+node tests/desktop-browser.cjs
+node tests/clock-browser.cjs
+node tests/links-browser.cjs
+node tests/live-browser.cjs $view
+$trial = Join-Path $env:TEMP ("RunNorm-trial-" + [guid]::NewGuid() + ".html")
+.\RunNorm.cmd trial $trial
+node tests/trial-browser.cjs $trial
+~~~
 
-**交给复核人**：在完整项目或其源码解压目录运行 `python -B -X utf8 baseline/compat.py pending REVISION NEW_DIRECTORY`。把参数换成独立核对过的 40 位候选提交号及项目外的新目录。生成 W22 验收、W24 旧入口两份空表，无需原仓和网络；不会覆盖旧目录。空表不代表验收，已填记录只留在获准环境。
-
-**页面跨日回归（可选）**：在本机已有 playwright-core 和 Chromium 的情况下运行 `node tests/clock-browser.cjs`。使用临时账本和固定浏览器时间，检查已过提醒、午夜日期、未提交的改期原因与自问。不会调整系统时钟。需要时用 `RUNNORM_CHROMIUM`、`RUNNORM_PYTHON` 指定本机可执行文件。
+**交给复核人**：`.\RunNorm.cmd compat pending REVISION NEW_DIRECTORY` 在仓库外新目录生成 W22、W24 两份空表。REVISION 为已独立核实的完整小写提交号。自动化成绩、其他版本的回报和空表均不是人工验收。只在获准环境保管填好的记录。
 
 ## 代码和数据各放哪里
 
 | 路径 | 用途 |
 | --- | --- |
-| core/ | Rust 决策核心，负责调度、任务、健康检查和路由 |
-| runnorm/ | Python 本地账本、任务、提醒与通知、兼容页面、验收与回退逻辑 |
-| compat/199/、compat/pulse/ | 固定的原控制台公开源码、原深色主题及两款字体，作为只读输入 |
-| baseline/、bin/ | 离线回放、核对与兼容辅助模块，不是启动服务的入口 |
-| tests/ | 使用临时目录、模拟端口及合成数据的独立测试 |
+| app/src/、app/rules/ | Rust 本机服务、账本、规则、通知、离线回放和受控宿主接口 |
+| core/src/ | 共用决策库和独立 JSON 行工具；工作台直接调用库，不启动子进程 |
+| app/ui/、runnorm/ | 工作台、样式、浏览器交互和模块文档 |
+| compat/ | 入口与服务核对清单、工作台内嵌字体；不含生产脚本和机器配置 |
+| baseline/、app/tests/、tests/ | 选择器对照、Rust 集成测试及可选浏览器测试 |
 
-- [模块说明与原工单对应](runnorm/README.md) · [兼容来源和边界](compat/README.md) · [通知设计参考](references/README.md)。
-- 原 ai-workflow 继续负责现有工作流。历史、工单、PR、测试分支留在原仓。本项目无远端、无部署流程、无真实数据。旧系统的规则主本、接入配置、审批和历史记录不随代码迁移。
-- 真实运行仍只允许一个写入方、一个提醒发送出口。独立项目不代表已切换；测试通过也不代表完成现场验收。
+- [离线核对范围](compat/README.md) · [通知设计参考](references/README.md) · [离线核对](baseline/README.md)。
+- 项目源码与发行包以 [GOXF/RunNorm](https://github.com/GOXF/RunNorm) 为准。手册仅提供静态说明，不会连接本机账本。
+- 本机项目标签不代表共享授权；此版本未自动开通多机同步、真实机器或外部通知。切换须另外核实单写、接收回执和回退条件。

@@ -1,4 +1,4 @@
-//! W01: 只回放 #199 task_remind 的选择和排序，不接入发送端。
+//! W01: 只回放 提醒基线 的选择和排序，不接入发送端。
 use std::io::{self, BufRead, Write};
 
 const NOW: i64 = 3450; // 合成北京时间 2026-01-03 09:30，按 1 月 1 日零点起的分钟数计。
@@ -61,7 +61,7 @@ mod tests {
 
     #[test]
     fn matches_legacy_selection_not_completion_policy() {
-        // #199 对已完成任务不作过滤。保留观察结果，不替 W07 定策略。
+        // 基线对已完成任务不作过滤。保留观察结果，不替 W07 定策略。
         let rows = fixture();
         assert_eq!(
             replay(NOW, &rows),

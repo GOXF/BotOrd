@@ -1,36 +1,7 @@
 // Run from the project root. The clock moves, never the system clock or a user's ledger.
-const {execFileSync} = require('node:child_process')
 const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
-const fixture = JSON.parse(execFileSync(process.env.RUNNORM_PYTHON || 'python', ['-B','-X','utf8','-c', `
-from datetime import datetime
-from contextlib import closing
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from runnorm.desk import Desk, PROJECT
-from runnorm.local_notes import Personal
-from runnorm.local_view import page, SNAPSHOT
-from runnorm.notifications import local_settings
-from runnorm.store import encode, open_store
-with TemporaryDirectory() as tmp, closing(open_store(Path(tmp)/'clock.db')) as db:
-    times = [datetime.fromisoformat('2026-12-'+t+'+08:00') for t in ('14T23:56:00','14T23:57:15','14T23:58:15','15T00:01:00')]
-    now = times[0]
-    desk = Desk(db)
-    desk.add(dict(text='昨日确认项', group='', q=2, due='', remind='2026-12-14T23:57'), 0, now)
-    key = desk.read(now)['tasks'][0]['id']
-    desk.adjust(dict(id=key, action='repeat', period='daily', local='2026-12-14T23:58', zone='Asia/Shanghai'), 1, now)
-    desk.set_plan(dict(id=key, action='confirm', plan='2026-12-14', fields=dict(minutes=30)), 2, now)
-    desk.add(dict(text='今天截止项', group='', q=1, due='2026-12-15'), 3, now)
-    notes = Personal(desk)
-    notes.save('reflect', dict(date='2026-12-14',slot='09:00',a='昨日记录'), 4, times[1])
-    states = [desk.read(t) for t in times]
-    drafts = [desk.preview({}, 5, t) for t in times]
-    html = page().replace(SNAPSHOT, SNAPSHOT.replace('</script>',encode(states[0])+'</script>'))
-    assert '昨日记录' not in html and '昨日记录' not in encode(drafts)
-    print(encode(dict(html=html, times=[int(t.timestamp()*1000) for t in times], states=states, drafts=drafts,
-        prefs=local_settings(db,PROJECT,int(now.timestamp())), notes=notes.read('reflect',now))))
-`], {encoding:'utf8'}))
-
+const fixture = require('./native-fixture.cjs')('clock')
 ;(async () => {
   const browser = await chromium.launch({executablePath:process.env.RUNNORM_CHROMIUM, headless:true,
     args:['--disable-background-networking','--disable-sync','--disable-extensions']})

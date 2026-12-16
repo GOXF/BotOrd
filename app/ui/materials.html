@@ -1,0 +1,24 @@
+<section id="materials">
+<h2>资料库</h2>
+<h3>项目资料</h3>
+<p class="meta">查找 RunNorm 的规则、接入模板和设计参考。展开条目可查看文件位置，无需联网。</p>
+<div class="tg-bar"><input id="ref-query" type="search" class="tb" style="flex:1;min-width:0;min-height:38px;font-size:16px;cursor:text"
+ aria-label="搜索项目资料" aria-controls="ref-list" placeholder="搜索标题、短名或标签" autocomplete="off">
+<button id="ref-clear" type="button" class="tb" style="min-height:38px">清空</button>
+<output id="ref-count" class="meta">共 @@COUNT@@ 条</output></div>
+<div id="ref-list">@@CARDS@@</div>
+<script>(()=>{
+ const input=document.getElementById('ref-query'), rows=document.querySelectorAll('#ref-list details');
+ function filter(){
+   const words=input.value.trim().toLowerCase().split(/\s+/);
+   let count=0;
+   for(const row of rows){
+     const terms=[row.dataset.ref,row.querySelector('.rmn').textContent,row.querySelector('dd').textContent,row.querySelector('code').textContent].join(' ').toLowerCase();
+     row.hidden=!words.every(word=>terms.includes(word));
+     if(!row.hidden)count++;
+   }
+   document.getElementById('ref-count').textContent=count?'共 '+count+' 条':'没有匹配的资料';
+ }
+ input.addEventListener('input',filter);
+ document.getElementById('ref-clear').onclick=()=>{input.value='';filter();input.focus()};
+})();</script></section>

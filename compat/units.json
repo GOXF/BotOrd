@@ -1,0 +1,97 @@
+{
+  "ci-state.service": {
+    "source": "fa1154c9c19443488530e6764228f0c38ea34781bbdd227d78c40dd5d3257e75",
+    "rendered": "fa1154c9c19443488530e6764228f0c38ea34781bbdd227d78c40dd5d3257e75"
+  },
+  "ci-state.timer": {
+    "source": "43af6663080243c96bea97c3a1de6641667627b0cfbc35d8184e3e21de6f09c9",
+    "rendered": "43af6663080243c96bea97c3a1de6641667627b0cfbc35d8184e3e21de6f09c9",
+    "period": 120,
+    "calendar": [
+      "*:0/2"
+    ],
+    "persistent": false
+  },
+  "expiry-remind.service": {
+    "source": "a85cb500e16fc7d903a2323e4d4229e6975192a0ff6120c9420f9b4a2c922370",
+    "rendered": "a85cb500e16fc7d903a2323e4d4229e6975192a0ff6120c9420f9b4a2c922370"
+  },
+  "expiry-remind.timer": {
+    "source": "d6200b27898888f2483c34542b2bea1cf42ef0c5ae29f6a9a487864a08e02bd7",
+    "rendered": "d6200b27898888f2483c34542b2bea1cf42ef0c5ae29f6a9a487864a08e02bd7",
+    "period": 86400,
+    "calendar": [
+      "*-*-* 10:00:00 Asia/Shanghai"
+    ],
+    "persistent": true
+  },
+  "expiry-whois.service": {
+    "source": "7528e20687d3e0e0b0b7734b41a02ef4bc921d1d3b5c159246ff3f0b0303a0b5",
+    "rendered": "7528e20687d3e0e0b0b7734b41a02ef4bc921d1d3b5c159246ff3f0b0303a0b5"
+  },
+  "expiry-whois.timer": {
+    "source": "b566a96190fa267c4e6c0c6d405ea904e5b42d540787de6ef210a4947c9246da",
+    "rendered": "b566a96190fa267c4e6c0c6d405ea904e5b42d540787de6ef210a4947c9246da",
+    "period": 86400,
+    "calendar": [
+      "*-*-* 09:30:00 Asia/Shanghai"
+    ],
+    "persistent": true
+  },
+  "infra-page-gen.service": {
+    "source": "45099ca8b5f7c3ccde074a0b059b0d1206d614d0e2daa11df3ceed466a6eaca6",
+    "rendered": "45099ca8b5f7c3ccde074a0b059b0d1206d614d0e2daa11df3ceed466a6eaca6"
+  },
+  "infra-page-gen.timer": {
+    "source": "09cda92017c82d51ab4c2acc411b7cc9e938ad2c8c6fbd143f6b628204066b8c",
+    "rendered": "09cda92017c82d51ab4c2acc411b7cc9e938ad2c8c6fbd143f6b628204066b8c",
+    "period": 3600,
+    "calendar": [
+      "*-*-* *:07:00"
+    ],
+    "persistent": true
+  },
+  "infra-page-refresh.service": {
+    "source": "8ca419f75f3876c208cebb010f1cc7c7c3fb5871dfad370b7e09fca18b0cbf79",
+    "rendered": "8ca419f75f3876c208cebb010f1cc7c7c3fb5871dfad370b7e09fca18b0cbf79"
+  },
+  "infra-tunnel.service": {
+    "source": "4559180e4ccabb4187421f22efca2070bf53d94f9ac37a17cdbbda88af58cb13",
+    "rendered": "7b59edc040c327919af6aea9fe3f08d00d0a2ebc26a590d5a08e690f73fd3921"
+  },
+  "reflect-push.service": {
+    "source": "89068b555241f0a1fe2b94c12eaa0cf62c681f351ef26050bea1459191dda8cc",
+    "rendered": "89068b555241f0a1fe2b94c12eaa0cf62c681f351ef26050bea1459191dda8cc"
+  },
+  "reflect-push.timer": {
+    "source": "8050b99100a68e8d79c40af36b4f5b645e8101ff6a255021522db8ddc24ecfd3",
+    "rendered": "8050b99100a68e8d79c40af36b4f5b645e8101ff6a255021522db8ddc24ecfd3",
+    "period": 50400,
+    "calendar": [
+      "*-*-* 11:00:00 Asia/Shanghai",
+      "*-*-* 13:30:00 Asia/Shanghai",
+      "*-*-* 15:15:00 Asia/Shanghai",
+      "*-*-* 17:00:00 Asia/Shanghai",
+      "*-*-* 19:30:00 Asia/Shanghai",
+      "*-*-* 21:00:00 Asia/Shanghai"
+    ],
+    "persistent": false
+  },
+  "task-remind.service": {
+    "source": "4549b048985bc35e0c7c1b8e08a280ade621bf48cede630a1bab7b735c59723b",
+    "rendered": "4549b048985bc35e0c7c1b8e08a280ade621bf48cede630a1bab7b735c59723b"
+  },
+  "task-remind.timer": {
+    "source": "37f1290d42f94ef0e9cd6ea05de4a0a48e7e501c804e435cdecdd0fad7dbd11e",
+    "rendered": "37f1290d42f94ef0e9cd6ea05de4a0a48e7e501c804e435cdecdd0fad7dbd11e",
+    "period": 300,
+    "calendar": [
+      "*:0/5"
+    ],
+    "persistent": true
+  },
+  "task-watch.service": {
+    "source": "5f30321ebc0b678f362a4f45672104ca4349b2bd4ee43dcfc4c2102ab5cf242b",
+    "rendered": "5f30321ebc0b678f362a4f45672104ca4349b2bd4ee43dcfc4c2102ab5cf242b"
+  }
+}
