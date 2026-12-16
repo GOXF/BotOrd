@@ -1,3 +1,5 @@
+// Operator-only tests are gated on the `ops` feature; slim builds keep the shared helpers.
+#![cfg_attr(not(feature = "ops"), allow(dead_code, unused_imports))]
 //! Synthetic hosts only: none of these ports connect to a real service.
 mod common;
 use common::Scratch;
@@ -89,6 +91,7 @@ fn task(db: &Connection, p: &str) -> Result<Value> {
         )
     })
 }
+#[cfg(feature = "ops")]
 #[test]
 fn renamed_import_keeps_one_task_manual_values_and_old_outbox_without_making_an_ack() -> Result<()>
 {
@@ -168,6 +171,7 @@ fn renamed_import_keeps_one_task_manual_values_and_old_outbox_without_making_an_
     book::verify(&db, "p")?;
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn expiry_and_nearest_reflection_use_beijing_dates_and_old_keys() -> Result<()> {
     let samples = [
@@ -411,6 +415,7 @@ struct Document {
     data: Vec<u8>,
     backup: Option<Vec<u8>>,
 }
+#[cfg(feature = "ops")]
 impl writeback::Markdown for Document {
     fn replace(&mut self, key: &str, p: &str, before: &[u8], after: &[u8]) -> Result<Value> {
         assert_eq!(p, "p");
@@ -425,6 +430,7 @@ impl writeback::Markdown for Document {
         panic!("confirmation already stored")
     }
 }
+#[cfg(feature = "ops")]
 #[test]
 fn verified_merge_changes_one_line_preserves_crlf_and_requires_conditional_backup() -> Result<()> {
     const BEFORE: &str = "标题\r\n- [ ] test\r\n* [ ] other\n";
@@ -479,6 +485,7 @@ fn verified_merge_changes_one_line_preserves_crlf_and_requires_conditional_backu
     assert!(book::finished(&book::get(&db, "p", string(&task["id"])?)?));
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn read_only_review_requires_exact_base_complete_runs_latest_attempt_and_both_receipts(
 ) -> Result<()> {

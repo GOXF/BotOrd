@@ -1,3 +1,5 @@
+// Operator-only tests are gated on the `ops` feature; slim builds keep the shared helpers.
+#![cfg_attr(not(feature = "ops"), allow(dead_code, unused_imports))]
 //! Synthetic contracts for isolated ports. No CLI for vault access or write approval.
 use runnorm::actions::{Action, Authority, Port};
 use runnorm::*;
@@ -14,6 +16,7 @@ struct Host {
     tickets: RefCell<BTreeMap<String, Value>>,
     revoked: Cell<bool>,
 }
+#[cfg(feature = "ops")]
 impl Host {
     fn new() -> Self {
         Self {
@@ -62,12 +65,14 @@ impl Port for Sink {
         Ok(json!({"key":key,"state":"absent"}))
     }
 }
+#[cfg(feature = "ops")]
 #[derive(Default)]
 struct FakeVault {
     row: RefCell<Option<vault::Item>>,
     value: RefCell<Vec<u8>>,
     changed: Cell<bool>,
 }
+#[cfg(feature = "ops")]
 impl vault::Backend for FakeVault {
     fn metadata(&self, _: &str) -> vault::Outcome<Vec<vault::Item>> {
         Ok(self.row.borrow().clone().into_iter().collect())
@@ -103,6 +108,7 @@ impl vault::Backend for FakeVault {
         }
     }
 }
+#[cfg(feature = "ops")]
 #[test]
 fn catalog_redacts_and_redemption_binds_actor_revision_attachment_and_time() -> Result<()> {
     use vault::{Delivery, Failure::*, Vault};
@@ -176,6 +182,7 @@ fn catalog_redacts_and_redemption_binds_actor_revision_attachment_and_time() -> 
     );
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn repair_reproduces_confines_and_stops_on_recurrence() -> Result<()> {
     let db = store::memory()?;
@@ -225,6 +232,7 @@ fn repair_reproduces_confines_and_stops_on_recurrence() -> Result<()> {
     assert_eq!(port.0, 1);
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn explicit_activation_comparable_opportunities_and_independent_publication() -> Result<()> {
     let leads =
@@ -273,6 +281,7 @@ fn explicit_activation_comparable_opportunities_and_independent_publication() ->
     assert!(publish().is_err());
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn route_uses_matching_cases_known_cost_and_a_single_budget_hold() -> Result<()> {
     let db = store::memory()?;
@@ -306,6 +315,7 @@ fn route_uses_matching_cases_known_cost_and_a_single_budget_hold() -> Result<()>
     assert_eq!(r.remaining()?.1, 1);
     Ok(())
 }
+#[cfg(feature = "ops")]
 fn plan() -> cutover::Plan {
     cutover::Plan {
         project: "p".into(),
@@ -318,6 +328,7 @@ fn plan() -> cutover::Plan {
         recovery: "freeze and compare".into(),
     }
 }
+#[cfg(feature = "ops")]
 fn report(plan: &cutover::Plan) -> Result<Value> {
     let root = rules::root()?;
     let mut units = compat::audit(&root)?["units"].take();
@@ -355,6 +366,7 @@ fn report(plan: &cutover::Plan) -> Result<Value> {
         "trial":{"independent":true,"page":ui::TRIAL_ID,"result":{"page":ui::TRIAL_ID,"answers":answers}}}),
     )
 }
+#[cfg(feature = "ops")]
 #[test]
 fn unobserved_forms_reject_signoff_and_cross_reused_proofs_are_redacted() -> Result<()> {
     let p = plan();
@@ -388,6 +400,7 @@ fn unobserved_forms_reject_signoff_and_cross_reused_proofs_are_redacted() -> Res
     assert!(compat::pending(&root, &rev, &dest).is_err());
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn pilot_freezes_without_proof_and_cannot_mix_rehearsal_with_observed_history() -> Result<()> {
     use cutover::{Pilot, DAY};

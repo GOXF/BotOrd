@@ -1,5 +1,6 @@
 //! Native application and the offline workflow adapters. No interpreter, child core or external service.
 pub mod actions;
+#[cfg(feature = "ops")]
 pub mod agent;
 pub mod book;
 pub mod cli;
@@ -8,6 +9,7 @@ pub mod desk;
 pub mod execution;
 pub mod handoff;
 pub mod health;
+#[cfg(feature = "ops")]
 pub mod mcp;
 pub mod notes;
 pub mod notifications;
@@ -17,6 +19,7 @@ pub mod reflection;
 pub mod releases;
 pub mod reminders;
 pub mod rules;
+#[cfg(feature = "ops")]
 pub mod scheduling;
 pub mod server;
 pub mod sources;
@@ -41,23 +44,38 @@ pub fn decide(request: &Value) -> Result<Value> {
     require(result.get("error").is_none())?;
     Ok(result)
 }
+#[cfg(feature = "ops")]
 pub mod acceptance;
+#[cfg(feature = "ops")]
 pub mod ci;
+#[cfg(feature = "ops")]
 pub mod claim;
+#[cfg(feature = "ops")]
 pub mod compat;
+#[cfg(feature = "ops")]
 pub mod console;
+#[cfg(feature = "ops")]
 pub mod cutover;
+#[cfg(feature = "ops")]
 pub mod knowledge;
+#[cfg(feature = "ops")]
 pub mod legacy;
+#[cfg(feature = "ops")]
 pub mod merge_review;
 pub mod privacy;
+#[cfg(feature = "ops")]
 pub mod repair;
+#[cfg(feature = "ops")]
 pub mod retirement;
+#[cfg(feature = "ops")]
 pub mod routing;
+#[cfg(feature = "ops")]
 pub mod rule_preview;
 pub mod shared;
 mod strict;
+#[cfg(feature = "ops")]
 pub mod vault;
+#[cfg(feature = "ops")]
 pub mod writeback;
 pub use strict::parse_json;
 

@@ -14,7 +14,7 @@
 
 ### 预览工作台（开发预览，不保存）
 
-`runnorm preview NEW_FILE.html` 与 `runnorm trial ANOTHER_NEW_FILE.html` 必须使用仓库外的新文件。前者是带示例任务的离线预览；后者是固定独立盲测卷。日常使用不需要答题。用 `runnorm grade PAGE_SHA256` 从标准输入读匿名答卷，只接受对应卷号。10 题中至少 9 题达标是计分门槛，不证明独立参与。自动化核对方法见[浏览器检查](../README.md)。
+`runnorm preview NEW_FILE.html` 与 `runnorm trial ANOTHER_NEW_FILE.html` 必须使用仓库外的新文件。前者是带示例任务的离线预览；后者是固定独立盲测卷。日常使用不需要答题。用 `runnorm grade PAGE_SHA256` 从标准输入读匿名答卷，只接受对应卷号。10 题中至少 9 题达标是计分门槛，不证明独立参与。自动化核对方法见[浏览器检查](../CONTRIBUTING.md)。
 
 ## W01–W03 · 离线对照、保护和来源
 
