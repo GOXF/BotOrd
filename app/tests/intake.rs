@@ -1,3 +1,5 @@
+// Operator-only tests are gated on the `ops` feature; slim builds keep the shared helpers.
+#![cfg_attr(not(feature = "ops"), allow(dead_code, unused_imports))]
 mod common;
 use common::Scratch;
 use runnorm::*;
@@ -49,6 +51,7 @@ fn intake_reports_fingerprints_only_and_export_is_exclusive() -> Result<()> {
     assert!(onboarding::export(&root, &dest).is_err());
     Ok(())
 }
+#[cfg(feature = "ops")]
 #[test]
 fn published_mcp_reads_one_authorized_snapshot_and_never_falls_back() -> Result<()> {
     let root = rules::root()?;
@@ -109,6 +112,7 @@ fn server() -> Command {
         .stderr(Stdio::piped());
     cmd
 }
+#[cfg(feature = "ops")]
 #[test]
 fn incomplete_managed_configuration_does_not_serve_local_rules() -> Result<()> {
     for name in ["RUNNORM_RULE_LEDGER", "RUNNORM_RULE_ENDPOINT"] {
@@ -124,6 +128,7 @@ fn incomplete_managed_configuration_does_not_serve_local_rules() -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "ops")]
 #[test]
 fn stdio_preserves_json_lines_rejects_duplicates_and_never_exposes_execution() -> Result<()> {
     let mut proc = server().spawn()?;
@@ -174,6 +179,7 @@ impl Drop for Local {
         let _ = self.0.wait();
     }
 }
+#[cfg(feature = "ops")]
 #[test]
 fn explicit_loopback_mcp_checks_host_origin_bearer_and_type() -> Result<()> {
     let token = id()?;
@@ -225,6 +231,7 @@ fn explicit_loopback_mcp_checks_host_origin_bearer_and_type() -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "ops")]
 #[test]
 #[ignore = "build --release -p runnorm-core first; runs only a temporary verified copy"]
 fn verified_agent_resumes_from_durable_cursor_and_uninstalls_after_drain() -> Result<()> {
@@ -274,6 +281,7 @@ fn verified_agent_resumes_from_durable_cursor_and_uninstalls_after_drain() -> Re
     Ok(())
 }
 
+#[cfg(feature = "ops")]
 #[test]
 fn local_claim_requires_task_holder_and_current_generation_and_never_lists_receipts() -> Result<()>
 {
@@ -337,6 +345,7 @@ fn local_claim_requires_task_holder_and_current_generation_and_never_lists_recei
     Ok(())
 }
 
+#[cfg(feature = "ops")]
 #[test]
 fn rule_preview_keeps_customizations_and_rejects_lost_anchors_stale_files_and_escape() -> Result<()>
 {

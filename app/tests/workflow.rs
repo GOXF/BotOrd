@@ -1,3 +1,5 @@
+// Operator-only tests are gated on the `ops` feature; slim builds keep the shared helpers.
+#![cfg_attr(not(feature = "ops"), allow(dead_code, unused_imports))]
 //! Offline fixtures only: no remote project, real worker, approval or outbound notification.
 use runnorm::*;
 use rusqlite::Connection;
@@ -12,12 +14,13 @@ fn db() -> Result<Connection> {
         handoff::SCHEMA,
         actions::SCHEMA,
         sources::SCHEMA,
-        scheduling::SCHEMA,
         health::SCHEMA,
         execution::SCHEMA,
     ] {
         db.execute_batch(schema)?;
     }
+    #[cfg(feature = "ops")]
+    db.execute_batch(scheduling::SCHEMA)?;
     Ok(db)
 }
 fn task(db: &Connection) -> Result<Value> {
@@ -248,6 +251,7 @@ fn fixture() -> (Value, Value, Value) {
     let policy = json!({"a":{"memory":3,"peak":1,"reserve":2,"disk":2,"tmp":1}});
     (snap, probes, policy)
 }
+#[cfg(feature = "ops")]
 #[test]
 fn shadow_capacity_debits_reservations_but_never_authorizes_dispatch() -> Result<()> {
     let db = db()?;
@@ -387,6 +391,7 @@ fn release_requires_matching_attempt_terminal_state_and_exit_proof() -> Result<(
     Ok(())
 }
 
+#[cfg(feature = "ops")]
 #[test]
 fn original_console_reports_real_stages_and_escapes_every_untrusted_field() -> Result<()> {
     let db = db()?;
@@ -447,6 +452,7 @@ fn original_console_reports_real_stages_and_escapes_every_untrusted_field() -> R
     Ok(())
 }
 
+#[cfg(feature = "ops")]
 #[test]
 fn windows_peak_must_stay_strictly_below_eighty_even_when_configuration_is_wrong() {
     let mut m = json!({"name":"w","kind":"prod","os":"windows","arch":"x64","peak_cpu_pct":5,"peak_mem_pct":10});

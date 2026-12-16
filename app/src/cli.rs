@@ -51,6 +51,7 @@ pub fn privacy_check(args: &[String]) -> Result<bool> {
     println!("{report}");
     Ok(report["count"] != 0)
 }
+#[cfg(feature = "ops")]
 pub fn diagnostics(args: &[String]) -> Result<bool> {
     let report = input()?;
     let (reply, failed) = match args {
@@ -90,6 +91,7 @@ pub fn diagnostics(args: &[String]) -> Result<bool> {
     println!("{reply}");
     Ok(failed)
 }
+#[cfg(feature = "ops")]
 fn compatibility(args: &[String]) -> Result<Value> {
     let root = rules::root()?;
     match args {
@@ -154,7 +156,9 @@ pub async fn run(args: &[String]) -> Result<()> {
             }
             msg
         }
+        #[cfg(feature = "ops")]
         "mcp-rules" => return mcp::run(rest).await,
+        #[cfg(feature = "ops")]
         "rules" => match rest {
             [op] if op == "inventory" => rule_preview::inventory(&rules::root()?)?,
             [op, old, new, custom, out] if op == "preview" => rule_preview::preview(
@@ -169,6 +173,7 @@ pub async fn run(args: &[String]) -> Result<()> {
             _ => return Err(Error::Invalid),
         }
         .to_string(),
+        #[cfg(feature = "ops")]
         "compat" => compatibility(rest)?.to_string(),
         "handoff" => shared::cli(rest, &input()?, jiff::Timestamp::now().as_second())?.to_string(),
         "references" if rest == ["--index"] => sources::index(&rules::root()?)?,
@@ -179,6 +184,7 @@ pub async fn run(args: &[String]) -> Result<()> {
             50,
         )?
         .to_string(),
+        #[cfg(feature = "ops")]
         "lesson-effect" if rest.is_empty() => {
             let data = input()?;
             let samples = list(&data["samples"])?;

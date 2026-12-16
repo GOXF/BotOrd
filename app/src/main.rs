@@ -23,6 +23,7 @@ fn selftest() -> Result<()> {
 async fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
+        #[cfg(feature = "ops")]
         Some("claim") => match claim::run(&args[1..]) {
             Ok(line) => {
                 println!("{line}");
@@ -37,12 +38,13 @@ async fn main() -> std::process::ExitCode {
             }
         },
         Some(cmd @ ("health" | "acceptance" | "retirement" | "consumers" | "privacy-check")) => {
-            match if cmd == "health" {
-                cli::inspect(&args[1..])
-            } else if cmd == "privacy-check" {
-                cli::privacy_check(&args[1..])
-            } else {
-                cli::diagnostics(&args)
+            match match cmd {
+                "health" => cli::inspect(&args[1..]),
+                "privacy-check" => cli::privacy_check(&args[1..]),
+                #[cfg(feature = "ops")]
+                _ => cli::diagnostics(&args),
+                #[cfg(not(feature = "ops"))]
+                _ => Err(Error::Message("此命令需要以 --features ops 构建。")),
             } {
                 Ok(true) => return std::process::ExitCode::FAILURE,
                 Ok(false) => Ok(()),

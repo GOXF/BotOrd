@@ -1,3 +1,4 @@
+#![cfg(feature = "ops")]
 //! Simulate all writes in memory; never connect to a remote CI or GitHub account.
 use runnorm::{
     ci::{Journal, Observer, Recovery},
