@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; font-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0c1011">
-  <meta name="description" content="RunNorm · 有序中文项目手册。了解本机任务、日程、提醒、数据备份、AI 接手步骤、技术架构与 24 项原规划。">
+  <meta name="description" content="RunNorm · 有序中文项目手册。了解本机任务、日程、提醒、数据备份、AI 接手步骤、技术架构与常用功能。">
   <title>RunNorm · 有序 ｜ 项目与使用手册</title>
   <style>
     :root {
@@ -438,10 +438,10 @@
         <a href="#handoff"><span>07</span>AI 接手项目</a>
         <a href="#architecture"><span>08</span>架构与连接方式</a>
         <small>维护参考</small>
-        <a href="#roadmap"><span>09</span>24 项工单索引</a>
+        <a href="#roadmap"><span>09</span>常用功能索引</a>
         <a href="#checks"><span>10</span>验证与常见问题</a>
       </nav>
-      <div class="rail-note"><strong>GOXF / RunNorm</strong><br>基线 <a href="https://github.com/GOXF/RunNorm/commit/5404dbc528972fcf0262bc600f30ce7b3fa3dc66" target="_blank" rel="noopener noreferrer">5404dbc ↗</a><br>正文可离线阅读</div>
+      <div class="rail-note"><strong>GOXF / RunNorm</strong><br>基线 <a href="https://github.com/GOXF/RunNorm/commit/d85ad34e8a7df0f62c1b4727cdb05a953f487a25" target="_blank" rel="noopener noreferrer">d85ad34 ↗</a><br>正文可离线阅读</div>
     </aside>
     <main id="main">
       <section id="intro" class="chapter" data-chapter="项目概览" tabindex="-1">
@@ -452,6 +452,7 @@
             <p class="dek">在同一个工作台安排任务、查看提醒、回顾项目进度。换一个 AI 接手时，它能从项目规则和交接记录中找到上次停下的位置。</p>
             <div class="actions">
               <a class="button primary" href="#start">开始使用<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="link" href="https://goxf.github.io/RunNorm/flow.html">运行流程图 · 18 张<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               <a class="link" href="#data">数据存在哪里？<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </div>
           </div>
@@ -491,8 +492,8 @@
           </svg>
         </div>
         <div class="factline">
-          <span><b>版本</b><a href="https://github.com/GOXF/RunNorm/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Rust v0.2.0 ↗</a></span>
-          <span><b>GitHub</b><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66" target="_blank" rel="noopener noreferrer">5404dbc ↗</a></span>
+          <span><b>版本</b><a href="https://github.com/GOXF/RunNorm/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Rust v0.2.1 ↗</a></span>
+          <span><b>GitHub</b><a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25" target="_blank" rel="noopener noreferrer">d85ad34 ↗</a></span>
           <span class="info">这是说明页，不会保存任务</span>
         </div>
         <h2 class="first-title">你想先做什么？</h2>
@@ -507,15 +508,15 @@
           </a>
           <a class="topic" href="#roadmap">
             <svg class="ico" aria-hidden="true"><use href="#i-code"/></svg>
-            <strong>了解内部实现</strong><p>从原规划的 24 张工单，查到每个模块解决的问题。</p><span class="topic-link">查工单索引 →</span>
+            <strong>查找常用功能</strong><p>从想做的事出发，查找工作台入口和操作步骤。</p><span class="topic-link">查看功能索引 →</span>
           </a>
         </div>
         <h3>这个版本能做什么？</h3>
-        <p>RunNorm 是从 ai-workflow 独立出来的项目。它保留原 <a href="https://github.com/GOXF/ai-workflow/pull/199" target="_blank" rel="noopener noreferrer">#199 工作台</a>的深色页面、日程和任务入口。个人可以在电脑上长期记录计划。维护者可以核对规则，用模拟数据检查工作流，并追溯到原项目的设计。</p>
+        <p>RunNorm · 有序是一款用 Rust 编写的本机任务管理工具。把待办放进四象限，安排今天能做完的事，给需要跟进的任务设置提醒。日程、任务和复盘记录由本机保存，不需要注册账号。</p>
         <ul class="line-list">
           <li><strong>日常可用</strong><span>新建和编辑任务、确认计划、查看提醒、记录个人自问与项目复盘。退出后再打开，同一系统用户仍能读取已保存的内容。</span></li>
           <li><strong>可离线验证</strong><span>规则分发、任务交回、调度、审批、通知回执和切换保护都有相应模块。测试用临时资料运行，不代表实际机器已接入。</span></li>
-          <li><strong>未接通</strong><span>这个 GitHub 版本没有自定义存储切换、团队服务器、多机自动同步或成员权限管理。原系统仍负责实际工作流，下载新版不会接管它。</span></li>
+          <li><strong>未接通</strong><span>本机版不提供多人共享、设备自动同步、自定义存储切换或外部通知发送。不同电脑上的账本相互独立。</span></li>
         </ul>
       </section>
 
@@ -524,7 +525,7 @@
         <h2>第一次打开，先保存一条任务</h2>
         <p class="desc">要记录自己的工作，请运行程序。单独打开这份手册或演示 HTML，都不会把内容写进任务账本。</p>
         <ol class="steps">
-          <li><strong>下载 Windows x64 版</strong><p><a href="https://github.com/GOXF/RunNorm/releases/download/v0.2.0/RunNorm-windows-x64.zip" target="_blank" rel="noopener noreferrer">下载 RunNorm-windows-x64.zip ↗</a>，在<a href="https://github.com/GOXF/RunNorm/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">发布页核对 SHA-256</a>。不要选需要自行编译的 Source code。</p></li>
+          <li><strong>下载 Windows x64 版</strong><p><a href="https://github.com/GOXF/RunNorm/releases/download/v0.2.1/RunNorm-windows-x64.zip" target="_blank" rel="noopener noreferrer">下载 RunNorm-windows-x64.zip ↗</a>，在<a href="https://github.com/GOXF/RunNorm/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">发布页核对 SHA-256</a>。不要选需要自行编译的 Source code。</p></li>
           <li><strong>退出旧版，解压整个 ZIP</strong><p>第一次使用可直接解压。升级前先退出旧版，<a href="#data">备份账本</a>，再解压到新目录。新旧两版读写同一份本机数据，不要同时启动。成品包不需要安装 Python、Rust 或 Node.js。</p></li>
           <li><strong>在 Windows 双击 <code>RunNorm.cmd</code></strong><p>保留启动窗口，浏览器会打开本机页面。若浏览器没有弹出，在同一台电脑打开窗口里显示的临时地址。不要把这个地址发给同事。</p></li>
           <li><strong>新增、退出，再打开</strong><p>进入「任务 → ＋ 任务」，输入“整理评审材料”，点「添加」。看到已保存提示后，点右上角「退出」。再次双击启动器，确认任务仍在。只关浏览器标签页不会停止程序。</p></li>
@@ -544,11 +545,12 @@ cargo build --workspace --release --locked --offline --target-dir target
           <thead><tr><th>入口</th><th>适合做什么</th><th>注意事项</th></tr></thead>
           <tbody>
             <tr><td>本机工作台</td><td><code>RunNorm.cmd</code> 或 <code>runnorm local</code>。管理自己的任务、计划和提醒。</td><td>写入当前系统用户的本机账本。</td></tr>
-            <tr><td>合成预览</td><td><code>runnorm preview</code>。用示例内容浏览原页面。</td><td>标有「预览 · 不保存」，刷新会清除交互修改。</td></tr>
+            <tr><td>合成预览</td><td><code>runnorm preview</code>。用示例任务浏览工作台。</td><td>标有「预览 · 不保存」，刷新会清除交互修改。</td></tr>
             <tr><td>接手检查</td><td><code>runnorm init</code>。列出项目或核对指定资料。</td><td>不打开任务账本，不启动工作台。</td></tr>
           </tbody>
         </table>
         <p class="fine">命令以 Windows 为例。表中的 <code>runnorm …</code> 可写成 <code>.\RunNorm.cmd …</code>。在完整的解压目录中执行；初始化和核对规则还需要包内的项目文件。</p>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#start">启动图</a></div>
       </section>
 
       <section id="tasks" class="chapter" data-chapter="任务与今日计划" tabindex="-1">
@@ -576,6 +578,7 @@ cargo build --workspace --release --locked --offline --target-dir target
           <li><strong>确认并记录变化</strong><p>选好日期再点「确认计划」。已确认的计划要改期时，写下原因，例如“等评审意见”。昨天未完成的计划会提示核对，不会悄悄顺延。取消计划不会删除原任务。</p></li>
         </ol>
         <div class="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>怎么查一条任务改过什么？</strong>从「后台 → 推送明细 → 任务待办」点一条提醒，选「查看原任务」。「任务记录」能按版本核对名称、计划、截止日、改期原因与完成状态。旧记录缺可靠时间时只显示版本。本机记录不能证明团队成员身份、消息送达或交付通过。</p></div>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#plan">今日计划与改期图</a></div>
       </section>
 
       <section id="reminders" class="chapter" data-chapter="提醒与通知" tabindex="-1">
@@ -594,7 +597,7 @@ cargo build --workspace --release --locked --offline --target-dir target
         <p>可分别设置<strong>任务提醒、进度汇报、续费到期、自问提醒、PR 动态、CI 状态</strong>六类事件。渠道选项有沿用原通道、微信机器人、ntfy、Server酱或关闭，还可设置跨午夜的免打扰时段。</p>
         <p>比如选「22:00 到 08:00」并保存，只会记住偏好。日程条目仍可见，页面不会弹系统通知，也不会生成真实的发送回执。要找某条提醒，去「推送明细 → 任务待办 → 查看原任务」。</p>
         <div class="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>为什么不另做一套发送服务？</strong>项目借鉴了腾讯 teamai-cli 按事件选渠道的做法，沿用原提醒和回执机制。接入时只保留一个实际发送方；不知道是否送达时先核对，不盲目补发。</p></div>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/references/items/teamai-cli.md" target="_blank" rel="noopener noreferrer">设计参考</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/notifications.rs" target="_blank" rel="noopener noreferrer">订阅实现</a></div>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#notify">订阅与免打扰图</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/references/items/teamai-cli.md" target="_blank" rel="noopener noreferrer">设计参考</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/src/notifications.rs" target="_blank" rel="noopener noreferrer">订阅实现</a></div>
       </section>
 
       <section id="review" class="chapter" data-chapter="个人自问与复盘" tabindex="-1">
@@ -607,6 +610,7 @@ cargo build --workspace --release --locked --offline --target-dir target
         <h3>怎么把复盘变成明天的任务？</h3>
         <p>例如，今天临时完成了演示稿，但还没确认收件人。先在复盘中找到原任务，补记需要复核的原因。看到建议后，只有主动点「采纳为明日待办」才会新建任务。重复采纳不会重复建单；补记其他原因后，可点「查看原待办」核对，不会再自动创建一条。</p>
         <div class="note warn"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><p><strong>七天是回看范围，不是自动删除期限。</strong>复盘不读个人自问或聊天，但个人记录和任务保存在同一份本机数据库里。分享整个数据库也会分享其中的私人内容。</p></div>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#review">复盘与个人自问图</a></div>
       </section>
 
       <section id="data" class="chapter" data-chapter="数据位置与备份" tabindex="-1">
@@ -620,7 +624,7 @@ cargo build --workspace --release --locked --offline --target-dir target
         <h3>备份或换电脑</h3>
         <ol class="steps">
           <li><strong>先退出所有工作台</strong><p>用页面右上角的「退出」，确认所有使用这份账本的启动窗口已结束。不要在写入过程中单独复制数据库文件。</p></li>
-          <li><strong>备份整个数据目录</strong><p>复制到只有本人有权访问的位置，标上日期。不要放进 Git 仓库、公开网盘、工单或对话。下载源码和保存网页都不能替代账本备份。</p></li>
+          <li><strong>备份整个数据目录</strong><p>复制到只有本人有权访问的位置，标上日期。不要放进 Git 仓库、公开网盘、讨论区或对话。下载源码和保存网页都不能替代账本备份。</p></li>
           <li><strong>恢复前保留两边的原件</strong><p>在目标电脑确认系统账号和数据位置。若已有账本，先单独备份，别用旧文件直接覆盖新记录。两边都改过时先人工核对，当前版本不会合并两份账本。</p></li>
           <li><strong>用副本核对</strong><p>在程序关闭时把可信备份副本放到目标账号下空的 RunNorm 数据目录。重开后核对最近一条任务、截止日、提醒和一条旧记录，再决定是否使用这份副本。</p></li>
         </ol>
@@ -633,7 +637,7 @@ cargo build --workspace --release --locked --offline --target-dir target
             <tr><td>团队服务器</td><td>此版本没有开通共享账本、设备配对、成员管理或自动同步。</td><td>不要让多台电脑直接同时写同一个数据库文件。</td></tr>
           </tbody>
         </table>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/store.rs" target="_blank" rel="noopener noreferrer">账本路径</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/docs/private-home.md" target="_blank" rel="noopener noreferrer">私密资料边界</a></div>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#storage">三种存储需求对照图</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/src/store.rs" target="_blank" rel="noopener noreferrer">账本路径</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/docs/private-home.md" target="_blank" rel="noopener noreferrer">私密资料边界</a></div>
       </section>
 
       <section id="handoff" class="chapter" data-chapter="AI 接手项目" tabindex="-1">
@@ -644,9 +648,9 @@ cargo build --workspace --release --locked --offline --target-dir target
         <p>下面是针对仓库维护的建议文案。先读清楚当前版本和待办，再决定要改什么。不要把手册中的快照提交当成未来的最新版本。</p>
         <div class="snippet"><pre class="quote">请以 GitHub 的 GOXF/RunNorm 为准，先核对实际默认分支、最新提交、相关未合并 PR 和检查结果。阅读 README.md、AGENTS.md、handoff/state.md 与本次涉及的源码，区分已经合入、仍在草稿和没有验收的内容。不要依据其他电脑上的副本推断仓库状态。先汇报已核事项与缺口，等我说明需求；不要读取真实账本、上传私密资料、合并或部署。</pre></div>
         <h3>从本机工作台接手</h3>
-        <div class="flow">更多 <i>→</i> AI 工作流 <i>→</i> 做事规则 <i>→</i> 接手项目 · 开场白</div>
-        <p>这是仓库里的原版短开场白。项目名留空会先列项目；填成「RunNorm」则直接核对该项目。没有技能的环境可展开「完整步骤」。</p>
-        <div class="snippet"><pre class="quote">请用 RunNorm 本机版 aiw-init 初始化项目「」。没有技能就读 RunNorm 目录下的 templates/OPENING.md，读不到就问我要完整版。按第 0–5 步执行，项目名留空先让我选，不连旧服务器，汇报后等我说需求。</pre></div>
+        <div class="flow">更多 <i>→</i> 项目协作 <i>→</i> 做事规则 <i>→</i> 接手项目 · 开场白</div>
+        <p>这是本版本的短开场白。项目名留空会先列项目；填成「RunNorm」则直接核对该项目。没有技能的环境可展开「完整步骤」。</p>
+        <div class="snippet"><pre class="quote">请用 RunNorm 本机版 runnorm-init 初始化项目「」。没有技能就读 RunNorm 目录下的 templates/OPENING.md，读不到就问我要完整版。按第 0–5 步执行，项目名留空先让我选，不连外部服务器，汇报后等我说需求。</pre></div>
         <details>
           <summary>接手时具体核对哪六步？</summary>
           <div class="answer">
@@ -671,7 +675,7 @@ cargo build --workspace --release --locked --offline --target-dir target
             <p>默认只登记 RunNorm，不遍历电脑。若另有获准的外置清单，列出和选择时应指定同一份 <code>--projects</code> 文件。核对外部项目只读指定材料，不运行其中的脚本。</p>
           </div>
         </details>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/onboarding.md" target="_blank" rel="noopener noreferrer">接入说明</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/templates/OPENING.md" target="_blank" rel="noopener noreferrer">完整开场白</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/templates/reply.md" target="_blank" rel="noopener noreferrer">汇报模板</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/handoff/state.md" target="_blank" rel="noopener noreferrer">接手记录</a></div>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#handoff">AI 接手流程图</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/onboarding.md" target="_blank" rel="noopener noreferrer">接入说明</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/templates/OPENING.md" target="_blank" rel="noopener noreferrer">完整开场白</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/templates/reply.md" target="_blank" rel="noopener noreferrer">汇报模板</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/handoff/state.md" target="_blank" rel="noopener noreferrer">接手记录</a></div>
       </section>
 
       <section id="architecture" class="chapter" data-chapter="架构与连接方式" tabindex="-1">
@@ -679,7 +683,7 @@ cargo build --workspace --release --locked --offline --target-dir target
         <h2>一次保存，经过哪些部分？</h2>
         <p class="desc">网页负责交互，Rust 本机服务检查输入和版本，调用同一程序里的决策核心，再把修改写入 SQLite。浏览器不直接打开数据库。</p>
         <div class="system-flow" aria-label="本机保存链路">
-          <div><b>浏览器工作台</b><small>原页面与任务表单</small></div><i aria-hidden="true">→</i>
+          <div><b>浏览器工作台</b><small>日程和任务表单</small></div><i aria-hidden="true">→</i>
           <div><b>Rust 本机服务</b><small>回环地址 · 版本校验</small></div><i aria-hidden="true">→</i>
           <div><b>任务与提醒</b><small>Book / Reminders</small></div><i aria-hidden="true">→</i>
           <div><b>SQLite</b><small>本机事务保存</small></div>
@@ -688,67 +692,67 @@ cargo build --workspace --release --locked --offline --target-dir target
         <h3>能连上机器，不等于任务已同步</h3>
         <ul class="line-list">
           <li><strong>连接机器</strong><span>维护时按目标环境约定的优先级选择连接方式。可以用已有的 MCP 连接，也可以通过 SSH 使用密钥或获准的密码登录。这里列的是可选方式，不是固定顺序。当前版本不会自动切换连接；日常使用工作台不需要登录服务器。</span></li>
-          <li><strong>MCP 工具</strong><span><code>.\RunNorm.cmd mcp-rules</code> 只提供规则和资料查询。任务交接是另一套受权限约束的接口；已授权宿主可通过 <code>task_brief</code> 和 <code>task_return</code> 取任务、交回结果。只读 MCP 不会开启团队共享。</span></li>
+          <li><strong>MCP 工具</strong><span><code>.\RunNorm.cmd mcp-rules</code> 通过标准输入输出提供只读查询。受管宿主使用 <code>RUNNORM_RULE_ENDPOINT</code> 和 <code>RUNNORM_RULE_LEDGER</code>。使用本机 HTTP 接口还须由宿主提供 <code>RUNNORM_MCP_TOKEN</code>，不要把令牌写进项目。规则查询不会开启团队共享。</span></li>
           <li><strong>团队协作</strong><span>真正的多机协作还需要共同的数据来源、身份与权限、并发冲突处理和断线恢复。仅能登录一台机器，或能调用一个 MCP 工具，都不足以证明这些功能已经运行。</span></li>
-          <li><strong>原系统切换</strong><span>原 ai-workflow 保留历史与运行职责。切换前要确认当前写入方、在途操作和已有回执；回退也要保留之后的新记录，不能用旧快照直接覆盖。任何时候只允许一个实际写入方和一个提醒发送出口。</span></li>
+          <li><strong>版本切换</strong><span>升级前退出程序，备份整个数据目录。切换有外部接入的环境时，先核对写入方、在途操作和已有回执。回退时保留新增记录，不能用旧快照直接覆盖。</span></li>
         </ul>
         <details>
           <summary>开发者从哪个目录读起？</summary>
           <div class="answer">
             <ul class="line-list">
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/core" target="_blank" rel="noopener noreferrer">core/</a></strong><span>Rust 决策核心。处理时区、任务规则、调度、健康检查和路由等计算，不负责对外发布。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src" target="_blank" rel="noopener noreferrer">app/src/</a></strong><span>Rust 程序。先看 <code>main.rs</code> 与 <code>cli.rs</code>，再看 <code>server.rs</code>、<code>desk.rs</code>、<code>ui.rs</code> 和 <code>store.rs</code>。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/compat" target="_blank" rel="noopener noreferrer">compat/</a></strong><span>保存原 #199 的固定公开输入、Pulse 深色主题与字体。用于核对原页面，不是运行现场的配置备份。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/ui" target="_blank" rel="noopener noreferrer">app/ui/</a>、<a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm" target="_blank" rel="noopener noreferrer">runnorm/</a></strong><span>工作台模板、深色样式、浏览器交互脚本和模块说明。程序内嵌页面与字体，不需要从网络加载。</span></li>
-              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/tests" target="_blank" rel="noopener noreferrer">app/tests/</a>、<a href="https://github.com/GOXF/RunNorm/tree/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/tests" target="_blank" rel="noopener noreferrer">tests/</a></strong><span>Rust 集成测试和浏览器检查。使用临时目录和合成输入，不能代替生产验收。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/core" target="_blank" rel="noopener noreferrer">core/</a></strong><span>Rust 决策核心。处理时区、任务规则、调度、健康检查和路由等计算，不负责对外发布。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/src" target="_blank" rel="noopener noreferrer">app/src/</a></strong><span>Rust 程序。先看 <code>main.rs</code> 与 <code>cli.rs</code>，再看 <code>server.rs</code>、<code>desk.rs</code>、<code>ui.rs</code> 和 <code>store.rs</code>。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/compat" target="_blank" rel="noopener noreferrer">compat/</a></strong><span>保存入口清单、服务核对指纹和内嵌字体。没有运行脚本、用户数据或主机配置。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/ui" target="_blank" rel="noopener noreferrer">app/ui/</a>、<a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/runnorm" target="_blank" rel="noopener noreferrer">runnorm/</a></strong><span>工作台模板、深色样式、浏览器交互脚本和模块说明。程序内嵌页面与字体，不需要从网络加载。</span></li>
+              <li><strong><a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/tests" target="_blank" rel="noopener noreferrer">app/tests/</a>、<a href="https://github.com/GOXF/RunNorm/tree/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/tests" target="_blank" rel="noopener noreferrer">tests/</a></strong><span>Rust 集成测试和浏览器检查。使用临时目录和合成输入，不能代替生产验收。</span></li>
             </ul>
           </div>
         </details>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm/README.md" target="_blank" rel="noopener noreferrer">模块说明</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/compat/README.md" target="_blank" rel="noopener noreferrer">兼容来源</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/mcp.rs" target="_blank" rel="noopener noreferrer">只读规则工具</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/app/src/handoff.rs" target="_blank" rel="noopener noreferrer">任务交回接口</a></div>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#system">程序与数据流图</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/runnorm/README.md" target="_blank" rel="noopener noreferrer">模块说明</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/compat/README.md" target="_blank" rel="noopener noreferrer">离线核对资料</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/src/mcp.rs" target="_blank" rel="noopener noreferrer">只读规则工具</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/app/src/handoff.rs" target="_blank" rel="noopener noreferrer">任务交回接口</a></div>
       </section>
 
-      <section id="roadmap" class="chapter" data-chapter="24 项工单索引" tabindex="-1">
-        <div class="kicker">09 / WORKSTREAMS</div>
-        <h2>原规划的 24 项工作</h2>
-        <p class="desc">按 <a href="https://github.com/GOXF/ai-workflow/pull/173" target="_blank" rel="noopener noreferrer">ai-workflow #173 总规划</a>与独立版模块说明整理。W 编号是模块索引，# 编号链接到原仓工单。这里解释设计范围，不表示工单已关闭、PR 已合并或现场已启用。</p>
-        <div class="filters enhance" role="group" aria-label="筛选工单">
+      <section id="roadmap" class="chapter" data-chapter="常用功能索引" tabindex="-1">
+        <div class="kicker">09 / QUICK INDEX</div>
+        <h2>想做什么，去哪里找？</h2>
+        <p class="desc">按场景筛选下面的操作。点第一列可跳到手册对应章节；有些检查需要在解压目录中打开 PowerShell。这里只介绍当前版本能做到的事。</p>
+        <div class="filters enhance" role="group" aria-label="筛选常用功能">
           <button type="button" data-filter="all" aria-pressed="true">全部</button>
-          <button type="button" data-filter="rules" aria-pressed="false">规则与回执</button>
-          <button type="button" data-filter="work" aria-pressed="false">任务与权限</button>
-          <button type="button" data-filter="ops" aria-pressed="false">执行与恢复</button>
-          <button type="button" data-filter="review" aria-pressed="false">复盘与切换</button>
+          <button type="button" data-filter="rules" aria-pressed="false">开始使用</button>
+          <button type="button" data-filter="work" aria-pressed="false">任务与计划</button>
+          <button type="button" data-filter="ops" aria-pressed="false">提醒与复盘</button>
+          <button type="button" data-filter="review" aria-pressed="false">备份与接手</button>
           <output id="count" aria-live="polite">24 项</output>
         </div>
-        <table class="work" id="tickets">
-          <thead><tr><th>原工单</th><th>模块</th><th>要解决的问题</th></tr></thead>
+        <table class="work" id="features">
+          <thead><tr><th>手册章节</th><th>我想做的事</th><th>操作方法</th></tr></thead>
           <tbody>
-            <tr id="w01" data-group="rules"><td>W01 <a href="https://github.com/GOXF/ai-workflow/issues/174" target="_blank" rel="noopener noreferrer">#174</a></td><td>原行为对照</td><td>用固定的 #199 页面与输入回放旧行为，保留需要修正的反例。</td></tr>
-            <tr id="w02" data-group="rules"><td>W02 <a href="https://github.com/GOXF/ai-workflow/issues/175" target="_blank" rel="noopener noreferrer">#175</a></td><td>运行保护</td><td>在隔离环境检查禁用机器、取消、重跑和超时，避免重复执行。</td></tr>
-            <tr id="w03" data-group="rules"><td>W03 <a href="https://github.com/GOXF/ai-workflow/issues/176" target="_blank" rel="noopener noreferrer">#176</a></td><td>规则来源</td><td>列出稳定的规则编号、旧入口、生成关系与变更指纹。</td></tr>
-            <tr id="w04" data-group="rules"><td>W04 <a href="https://github.com/GOXF/ai-workflow/issues/177" target="_blank" rel="noopener noreferrer">#177</a></td><td>规则发布</td><td>按版本送达规则，区分已经送达和实际加载。</td></tr>
-            <tr id="w05" data-group="rules"><td>W05 <a href="https://github.com/GOXF/ai-workflow/issues/178" target="_blank" rel="noopener noreferrer">#178</a></td><td>旧结果与进度</td><td>接续历史任务，核对进度、等待和接管条件，不从失联推断完成。</td></tr>
-            <tr id="w06" data-group="rules"><td>W06 <a href="https://github.com/GOXF/ai-workflow/issues/179" target="_blank" rel="noopener noreferrer">#179</a></td><td>原页回执</td><td>在原页面区分各端收到、已加载和仍未核实的规则版本。</td></tr>
-            <tr id="w07" data-group="work"><td>W07 <a href="https://github.com/GOXF/ai-workflow/issues/180" target="_blank" rel="noopener noreferrer">#180</a></td><td>任务与提醒</td><td>保持任务身份稳定，保留手工调整，处理跨日计划与多个提醒时间。</td></tr>
-            <tr id="w08" data-group="work"><td>W08 <a href="https://github.com/GOXF/ai-workflow/issues/181" target="_blank" rel="noopener noreferrer">#181</a></td><td>六种交回方式</td><td>通过聊天、静态分段包、无脚本表单、HTTP、命令行或 MCP 交回结果，再由复核人确认。</td></tr>
-            <tr id="w09" data-group="work"><td>W09 <a href="https://github.com/GOXF/ai-workflow/issues/182" target="_blank" rel="noopener noreferrer">#182</a></td><td>今日计划与依据</td><td>按风险、承诺、可用时间和依赖给出建议，明确区分建议与确认。</td></tr>
-            <tr id="w10" data-group="work"><td>W10 <a href="https://github.com/GOXF/ai-workflow/issues/183" target="_blank" rel="noopener noreferrer">#183</a></td><td>参考资料与采用</td><td>记录参考来源、采用位置、版本和许可，能追查后续变化。</td></tr>
-            <tr id="w11" data-group="work"><td>W11 <a href="https://github.com/GOXF/ai-workflow/issues/184" target="_blank" rel="noopener noreferrer">#184</a></td><td>审批与执行分开</td><td>区分查看、批准和执行的权限，避免把同意方案当成已执行。</td></tr>
-            <tr id="w12" data-group="work"><td>W12 <a href="https://github.com/GOXF/ai-workflow/issues/185" target="_blank" rel="noopener noreferrer">#185</a></td><td>凭据隔离</td><td>把敏感凭据交给受信环境处理，独立核对领取、轮换与撤销。</td></tr>
-            <tr id="w13" data-group="ops"><td>W13 <a href="https://github.com/GOXF/ai-workflow/issues/186" target="_blank" rel="noopener noreferrer">#186</a></td><td>跨平台执行端</td><td>核对核心程序、架构和协议，记录断线、恢复和退出状态。</td></tr>
-            <tr id="w14" data-group="ops"><td>W14 <a href="https://github.com/GOXF/ai-workflow/issues/187" target="_blank" rel="noopener noreferrer">#187</a></td><td>调度对照</td><td>把旧选择、候选建议与接单回执摆在一起，先比较再决定。</td></tr>
-            <tr id="w15" data-group="ops"><td>W15 <a href="https://github.com/GOXF/ai-workflow/issues/188" target="_blank" rel="noopener noreferrer">#188</a></td><td>执行与回收</td><td>核对任务、机器和本次尝试，避免把受理取消当成资源已释放。</td></tr>
-            <tr id="w16" data-group="ops"><td>W16 <a href="https://github.com/GOXF/ai-workflow/issues/189" target="_blank" rel="noopener noreferrer">#189</a></td><td>独立巡检</td><td>区分健康、异常和信号缺失，防止把过期的观察当作实时情况。</td></tr>
-            <tr id="w17" data-group="ops"><td>W17 <a href="https://github.com/GOXF/ai-workflow/issues/190" target="_blank" rel="noopener noreferrer">#190</a></td><td>中断恢复</td><td>先查原业务编号和独立回执，再决定是否恢复，防止重复操作。</td></tr>
-            <tr id="w18" data-group="ops"><td>W18 <a href="https://github.com/GOXF/ai-workflow/issues/191" target="_blank" rel="noopener noreferrer">#191</a></td><td>修复草稿</td><td>同一故障反复出现时停止盲目重试，保留复现结果和最小修复供复核。</td></tr>
-            <tr id="w19" data-group="review"><td>W19 <a href="https://github.com/GOXF/ai-workflow/issues/192" target="_blank" rel="noopener noreferrer">#192</a></td><td>项目复盘</td><td>从项目任务和明确标记回看当天工作，隔离个人自问；建议须手工采纳。</td></tr>
-            <tr id="w20" data-group="review"><td>W20 <a href="https://github.com/GOXF/ai-workflow/issues/193" target="_blank" rel="noopener noreferrer">#193</a></td><td>经验与复发</td><td>按生效时间和相同条件比较问题是否复发，区分规则、脚本和配置的影响。</td></tr>
-            <tr id="w21" data-group="review"><td>W21 <a href="https://github.com/GOXF/ai-workflow/issues/194" target="_blank" rel="noopener noreferrer">#194</a></td><td>模型质量与费用</td><td>对照同类样本的质量、返工、费用和延迟，缺少依据时保留原策略。</td></tr>
-            <tr id="w22" data-group="review"><td>W22 <a href="https://github.com/GOXF/ai-workflow/issues/195" target="_blank" rel="noopener noreferrer">#195</a></td><td>复验与差异</td><td>重放原页面和关键流程，把离线结果与仍需现场核实的事项分开。</td></tr>
-            <tr id="w23" data-group="review"><td>W23 <a href="https://github.com/GOXF/ai-workflow/issues/196" target="_blank" rel="noopener noreferrer">#196</a></td><td>单一写入与回退</td><td>切换前先冻结写入、核清在途操作和回执；回退也要保留新增记录。</td></tr>
-            <tr id="w24" data-group="review"><td>W24 <a href="https://github.com/GOXF/ai-workflow/issues/197" target="_blank" rel="noopener noreferrer">#197</a></td><td>旧入口保留</td><td>核实旧入口的负责人、调用与恢复能力。证据不完整时保留旧入口。</td></tr>
+            <tr id="w01" data-group="rules"><td>01 <a href="#start">启动</a></td><td>下载程序</td><td>选择 Windows x64 成品包，核对校验值。不要下载需要编译的源码包。</td></tr>
+            <tr id="w02" data-group="rules"><td>02 <a href="#start">启动</a></td><td>第一次打开</td><td>完整解压到新目录，双击 RunNorm.cmd，保留启动窗口。</td></tr>
+            <tr id="w03" data-group="rules"><td>03 <a href="#start">启动</a></td><td>浏览器没有打开</td><td>把启动窗口显示的临时地址复制到本机浏览器。不要把地址发给其他人。</td></tr>
+            <tr id="w04" data-group="rules"><td>04 <a href="#checks">验证</a></td><td>不打开账本做自检</td><td>在解压目录运行 .\RunNorm.cmd self-test。它使用内存中的合成任务。</td></tr>
+            <tr id="w05" data-group="rules"><td>05 <a href="#start">启动</a></td><td>区分预览与工作台</td><td>标有「预览 · 不保存」的是演示；日常记录请打开本机版。</td></tr>
+            <tr id="w06" data-group="rules"><td>06 <a href="#start">启动</a></td><td>安全退出</td><td>等保存提示出现，点击右上角「退出」，不要只关闭浏览器标签页。</td></tr>
+            <tr id="w07" data-group="work"><td>07 <a href="#tasks">任务</a></td><td>新增一条待办</td><td>打开「任务」，填写标题和截止日，保存后打开详情，核对日期与象限。</td></tr>
+            <tr id="w08" data-group="work"><td>08 <a href="#tasks">任务</a></td><td>更改任务内容</td><td>在任务详情点「编辑」，修改标题或日期后保存。</td></tr>
+            <tr id="w09" data-group="work"><td>09 <a href="#tasks">任务</a></td><td>安排今天的工作</td><td>在「日程 → 今天」填写可用分钟数，重算建议。确认计划后才生效。</td></tr>
+            <tr id="w10" data-group="work"><td>10 <a href="#tasks">任务</a></td><td>改期但保留截止日</td><td>在计划中选择新日期并填原因。计划日和承诺的截止日分开保存。</td></tr>
+            <tr id="w11" data-group="work"><td>11 <a href="#tasks">任务</a></td><td>回看修改记录</td><td>在任务详情展开「任务记录」，核对更改前后的内容。</td></tr>
+            <tr id="w12" data-group="work"><td>12 <a href="#tasks">任务</a></td><td>核实已完成的任务</td><td>显示已完成项，打开任务详情核对记录。标完成不等于交付已经验收。</td></tr>
+            <tr id="w13" data-group="ops"><td>13 <a href="#reminders">提醒</a></td><td>设置任务提醒</td><td>在任务详情的「管理提醒」里设置时间，回到日程核对下一次提醒。</td></tr>
+            <tr id="w14" data-group="ops"><td>14 <a href="#reminders">提醒</a></td><td>稍后再处理</td><td>选择稍后提醒，或先暂停。暂停不会删除任务，恢复后再核对时间。</td></tr>
+            <tr id="w15" data-group="ops"><td>15 <a href="#reminders">提醒</a></td><td>从提醒找回任务</td><td>在推送明细中打开一条提醒，点击「查看原任务」。同名任务也按各自的记录打开。</td></tr>
+            <tr id="w16" data-group="ops"><td>16 <a href="#reminders">提醒</a></td><td>设置免打扰</td><td>在「后台 → 推送明细 → 通知订阅」选择事件、渠道和时段。只保存偏好，不会向外发送。</td></tr>
+            <tr id="w17" data-group="ops"><td>17 <a href="#review">复盘</a></td><td>记录个人自问</td><td>在「日程 → 自问」填写后点到别处保存。个人回答不进入项目复盘。</td></tr>
+            <tr id="w18" data-group="ops"><td>18 <a href="#review">复盘</a></td><td>把复盘建议变成待办</td><td>选择项目复盘日期，核对建议后再采纳。重复采纳同一条建议不会重复创建任务。</td></tr>
+            <tr id="w19" data-group="review"><td>19 <a href="#data">数据</a></td><td>找到本机账本</td><td>在资源管理器地址栏输入 %LOCALAPPDATA%\RunNorm，查看当前用户的数据目录。</td></tr>
+            <tr id="w20" data-group="review"><td>20 <a href="#data">数据</a></td><td>换版本前做备份</td><td>退出所有工作台窗口，把整个 RunNorm 数据目录复制到私有位置，标注备份日期。</td></tr>
+            <tr id="w21" data-group="review"><td>21 <a href="#data">数据</a></td><td>恢复前保留新记录</td><td>先另存当前目录，对比备份时间与新增记录，避免直接覆盖后来保存的任务。</td></tr>
+            <tr id="w22" data-group="review"><td>22 <a href="#handoff">接手</a></td><td>复制接手开场白</td><td>打开「更多 → 项目协作 → 做事规则」，复制短开场白，或展开完整步骤。</td></tr>
+            <tr id="w23" data-group="review"><td>23 <a href="#handoff">接手</a></td><td>核对项目规则</td><td>在项目目录运行 .\RunNorm.cmd init RunNorm，再用 audit --fp 核对规则指纹。</td></tr>
+            <tr id="w24" data-group="review"><td>24 <a href="#checks">验证</a></td><td>查找本机资料</td><td>在「库 → 资料库」搜索标签、标题或文件名，再展开查看项目内路径。</td></tr>
           </tbody>
         </table>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/baseline/README.md" target="_blank" rel="noopener noreferrer">W01–W03 对照方法</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm/README.md" target="_blank" rel="noopener noreferrer">查看模块与原工单的对应关系</a></div>
+        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/baseline/README.md" target="_blank" rel="noopener noreferrer">离线核对方法</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/runnorm/README.md" target="_blank" rel="noopener noreferrer">开发者模块说明</a></div>
       </section>
 
       <section id="checks" class="chapter" data-chapter="验证与常见问题" tabindex="-1">
@@ -778,7 +782,7 @@ cargo test -p runnorm --test intake --locked --offline --target-dir target</pre>
             <div class="snippet"><pre>cargo build --workspace --release --locked --offline --target-dir target
 cargo test --workspace --locked --offline --target-dir target -- --include-ignored
 .\RunNorm.cmd compat audit</pre></div>
-            <p>完整套件会在临时目录检查原生执行端；兼容检查只读固定输入，不运行旧生产脚本。导航改动另跑浏览器检查。没有对应机器时标为未验证。</p>
+            <p>完整套件会在临时目录检查原生执行端；兼容检查只读本机资源，不会启动服务。导航改动另跑浏览器检查。没有对应机器时标为未验证。</p>
           </div>
         </details>
         <details>
@@ -803,7 +807,7 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
         </details>
         <details>
           <summary>为什么有推送明细，却收不到手机通知？</summary>
-          <div class="answer"><p>本机版保留原页面入口，能展示提醒、保存订阅偏好，但没有连接发送服务。任务记录说明内容变了，送达回执才说明外部渠道收到了；两者不是一回事。</p></div>
+          <div class="answer"><p>本机版能展示提醒、保存订阅偏好，但没有连接发送服务。任务记录说明内容变了，送达回执才说明外部渠道收到了；两者不是一回事。</p></div>
         </details>
         <details>
           <summary>换台电脑登录 GitHub，任务会跟着过来吗？</summary>
@@ -811,15 +815,15 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
         </details>
         <details>
           <summary>工作台里的参考资料怎么查？</summary>
-          <div class="answer"><p>打开「库 → 资料库 → 历史参考资料」。这里保留了 #199 的 28 条公开书目，可以离线搜标题、短名或多个标签，例如 <code>Tencent 规则管理</code>。展开记录可看当时的许可、日期与来源位置。历史书目不是最新采用清单，通知订阅的设计依据见<a href="#reminders">提醒与通知</a>。</p></div>
+          <div class="answer"><p>打开「库 → 资料库 → 项目资料」。这里可以离线查找 27 份项目文档和 1 份设计参考。试试搜索 <code>Tencent 事件订阅</code>，展开结果可看到许可和文件路径。通知偏好的操作方法见<a href="#reminders">提醒与通知</a>。</p></div>
         </details>
         <details>
           <summary>如何判断手册和仓库是不是同一个版本？</summary>
-          <div class="answer"><p>本手册依据 Rust v0.2.0 的 <a href="https://github.com/GOXF/RunNorm/commit/5404dbc528972fcf0262bc600f30ce7b3fa3dc66" target="_blank" rel="noopener noreferrer">提交 5404dbc</a>，编写时默认分支为 <code>codex/runnorm-local</code>。查看仓库当前默认分支的最新提交和已合并变化。若提交不同，先比较相关功能和说明文件；未合并的草稿不能当作正式功能。</p></div>
+          <div class="answer"><p>本手册依据 Rust v0.2.1 的 <a href="https://github.com/GOXF/RunNorm/commit/d85ad34e8a7df0f62c1b4727cdb05a953f487a25" target="_blank" rel="noopener noreferrer">提交 d85ad34</a>，编写时默认分支为 <code>codex/runnorm-local</code>。查看仓库当前默认分支的最新提交和已合并变化。若提交不同，先比较相关功能和说明文件；未合并的草稿不能当作正式功能。</p></div>
         </details>
         <h3>去哪里查原文？</h3>
-        <p>正文、目录和示例不依赖网络。下载和来源链接指向 GitHub；部分原仓资料需要权限。手册不读取任务账本，也不保存搜索词或示例修改。下载后的副本不会自动更新。</p>
-        <div class="source-list"><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/README.md" target="_blank" rel="noopener noreferrer">项目首页</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/docs/ci-min.md" target="_blank" rel="noopener noreferrer">最小检查</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/CI.md" target="_blank" rel="noopener noreferrer">完整检查清单</a><a href="https://github.com/GOXF/RunNorm/blob/5404dbc528972fcf0262bc600f30ce7b3fa3dc66/runnorm/UPGRADE.md" target="_blank" rel="noopener noreferrer">升级与回退</a><a href="https://github.com/GOXF/RunNorm/pulls" target="_blank" rel="noopener noreferrer">查看 PR</a></div>
+        <p>正文、目录和示例不依赖网络。下载和源码链接指向 RunNorm 的公开仓库，流程图在同一手册站点。手册不读取任务账本，也不保存搜索词或示例修改。下载后的副本不会自动更新。</p>
+        <div class="source-list"><a href="https://goxf.github.io/RunNorm/flow.html#quality">检查与修复图</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/README.md" target="_blank" rel="noopener noreferrer">项目首页</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/docs/ci-min.md" target="_blank" rel="noopener noreferrer">最小检查</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/CI.md" target="_blank" rel="noopener noreferrer">完整检查清单</a><a href="https://github.com/GOXF/RunNorm/blob/d85ad34e8a7df0f62c1b4727cdb05a953f487a25/runnorm/UPGRADE.md" target="_blank" rel="noopener noreferrer">升级与回退</a><a href="https://github.com/GOXF/RunNorm/pulls" target="_blank" rel="noopener noreferrer">查看 PR</a></div>
       </section>
       <footer class="foot"><span>RunNorm · 有序　/　项目手册　·　2026.12.16</span><a class="link" href="#intro">回到顶部 <svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></a></footer>
     </main>
@@ -827,7 +831,7 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
   <dialog id="finder" aria-label="搜索项目手册">
     <div class="find-head">
       <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-      <input type="search" id="query" placeholder="搜索章节、关键词或工单号…" aria-label="搜索手册内容" autocomplete="off" spellcheck="false" autofocus>
+      <input type="search" id="query" placeholder="搜索章节、功能或操作方法…" aria-label="搜索手册内容" autocomplete="off" spellcheck="false" autofocus>
       <button type="button" id="find-close">关闭</button>
     </div>
     <div class="results" id="results" aria-label="搜索结果"></div>
@@ -843,7 +847,7 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
       const links = all('#toc nav a');
       const toc = byId('toc'), opener = byId('nav-toggle'), shade = byId('shade');
       const dialog = byId('finder'), input = byId('query'), results = byId('results');
-      const buttons = all('[data-filter]'), rows = all('#tickets tbody tr');
+      const buttons = all('[data-filter]'), rows = all('#features tbody tr');
       const narrow = matchMedia('(max-width:930px)');
       let prior = -1, frame = 0, toastTimer, chosen = 0;
 
@@ -987,7 +991,7 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
         if (!found.length) {
           const message = document.createElement('div');
           message.className = 'no-results';
-          message.textContent = '没有找到相符内容。试试「提醒」「备份」或「#180」。';
+          message.textContent = '没有找到相符内容。试试「提醒」「备份」或「新增一条待办」。';
           results.append(message);
         }
         results.scrollTop = 0;
@@ -996,7 +1000,7 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
       function jump(id) {
         const dest = byId(id);
         if (!dest) return;
-        if (dest.closest('#tickets') && dest.hidden) selectGroup('all');
+        if (dest.closest('#features') && dest.hidden) selectGroup('all');
         const detail = dest.closest('details');
         if (detail) detail.open = true;
         if (location.hash !== '#' + id) location.hash = id;
@@ -1045,7 +1049,7 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
       });
       addEventListener('hashchange', () => {
         const dest = byId(location.hash.slice(1));
-        if (dest?.matches('#tickets tr[hidden]')) { selectGroup('all'); dest.scrollIntoView(); }
+        if (dest?.matches('#features tr[hidden]')) { selectGroup('all'); dest.scrollIntoView(); }
       });
       let printing;
       addEventListener('beforeprint', () => {
