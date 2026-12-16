@@ -40,7 +40,26 @@ const POSTS: [&str; 13] = [
     "__life/reflect",
     "__exit",
 ];
-const CSP:&str="default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+/// Placeholder the desktop template carries on every inline `<script>` and `<style>` tag.
+const NONCE: &str = "@@CSP_NONCE@@";
+/// JSON replies never run script; HTML replies get a per-response nonce instead of `'unsafe-inline'`.
+const CSP: &str = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; script-src 'none'; style-src 'none'; img-src data:; font-src data:";
+fn page_csp(nonce: &str) -> String {
+    format!("default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src 'self'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; style-src-attr 'unsafe-inline'; img-src data:; font-src data:")
+}
+/// Mark every inline script and style block of the compiled template for the nonce.
+fn nonced(template: &str) -> Result<String> {
+    require(!template.contains(NONCE))?;
+    let out = template
+        .replace("<script>", &format!("<script nonce=\"{NONCE}\">"))
+        .replace("<script id=", &format!("<script nonce=\"{NONCE}\" id="))
+        .replace("<style>", &format!("<style nonce=\"{NONCE}\">"));
+    require(
+        !out.contains("<script ")
+            || out.matches("<script ").count() == out.matches("<script nonce=").count(),
+    )?;
+    Ok(out)
+}
 
 pub struct Desktop {
     db: Mutex<Connection>,
@@ -50,6 +69,9 @@ pub struct Desktop {
     shutdown: Notify,
 }
 fn reply(code: StatusCode, body: String, html: bool) -> Response {
+    respond(code, body, html, CSP.to_owned())
+}
+fn respond(code: StatusCode, body: String, html: bool, csp: String) -> Response {
     (
         code,
         [
@@ -64,8 +86,8 @@ fn reply(code: StatusCode, body: String, html: bool) -> Response {
             ("cache-control", "no-store"),
             ("x-content-type-options", "nosniff"),
             ("referrer-policy", "no-referrer"),
-            ("content-security-policy", CSP),
         ],
+        [("content-security-policy", csp)],
         body,
     )
         .into_response()
@@ -155,7 +177,7 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         let rev = one(h, "if-match").and_then(|s| s.parse::<i64>().ok());
         (r.to_owned(), Some((value, rev)))
     };
-    let result = tokio::task::spawn_blocking(move || -> Result<(String, bool)> {
+    let result = tokio::task::spawn_blocking(move || -> Result<(String, Option<String>)> {
         let now = Timestamp::now().as_second();
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
@@ -165,14 +187,17 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         };
         drop(db);
         if route.is_empty() {
-            Ok((ui::render(&app.template, &value, now)?, true))
+            let nonce = URL_SAFE_NO_PAD.encode(random::<18>()?);
+            let page = ui::render(&app.template.replace(NONCE, &nonce), &value, now)?;
+            Ok((page, Some(nonce)))
         } else {
-            Ok((value.to_string(), false))
+            Ok((value.to_string(), None))
         }
     })
     .await;
     match result {
-        Ok(Ok((body, html))) => reply(StatusCode::OK, body, html),
+        Ok(Ok((body, Some(nonce)))) => respond(StatusCode::OK, body, true, page_csp(&nonce)),
+        Ok(Ok((body, None))) => reply(StatusCode::OK, body, false),
         Ok(Err(err)) => failure(err, get),
         Err(_) => failure(Error::Damaged, get),
     }
@@ -189,7 +214,7 @@ impl Desktop {
         desk::read(&mut db, "", Timestamp::now().as_second())?;
         Ok(Arc::new(Self {
             db: Mutex::new(db),
-            template: ui::template()?,
+            template: nonced(&ui::template()?)?,
             host,
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
             shutdown: Notify::new(),

@@ -94,6 +94,8 @@ fn notices() -> String {
 pub fn template() -> Result<String> {
     let html = surface(include_str!("../ui/local.html"))?
         .replace("@@LOCAL@@", include_str!("../../runnorm/local.js"))
+        .replace("@@DESK@@", include_str!("../../runnorm/desk.js"))
+        .replace("@@DIRECTION@@", include_str!("../../runnorm/direction.js"))
         .replace(
             "@@LOCAL_PLAN@@",
             include_str!("../../runnorm/local_plan.js"),

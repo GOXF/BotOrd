@@ -75,6 +75,11 @@ pub fn audit(root: &Path) -> Result<Value> {
             include_bytes!("../../templates/OPENING-SHORT.md"),
         ),
         ("runnorm/local.js", include_bytes!("../../runnorm/local.js")),
+        ("runnorm/desk.js", include_bytes!("../../runnorm/desk.js")),
+        (
+            "runnorm/direction.js",
+            include_bytes!("../../runnorm/direction.js"),
+        ),
         (
             "runnorm/local_plan.js",
             include_bytes!("../../runnorm/local_plan.js"),

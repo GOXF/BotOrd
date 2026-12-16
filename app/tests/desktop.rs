@@ -389,3 +389,51 @@ fn interrupted_receipt_is_read_not_replayed() -> Result<()> {
     assert_eq!(report["real_notifications"], 0);
     Ok(())
 }
+
+#[test]
+fn page_scripts_run_only_with_a_fresh_nonce() -> Result<()> {
+    use std::io::{Read, Write};
+    let rt = tokio::runtime::Runtime::new()?;
+    let fetch = |rt: &tokio::runtime::Runtime| -> Result<(String, String)> {
+        let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
+        let host = listener.local_addr()?.to_string();
+        let app = server::Desktop::new(store::memory()?, host.clone())?;
+        let url = app.url();
+        rt.spawn(app.clone().serve(listener));
+        let path = url.trim_start_matches(&format!("http://{host}"));
+        let mut s = std::net::TcpStream::connect(&host)?;
+        write!(
+            s,
+            "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
+        )?;
+        let mut raw = String::new();
+        s.read_to_string(&mut raw)?;
+        let (head, body) = raw.split_once("\r\n\r\n").ok_or(Error::Invalid)?;
+        let csp = head
+            .lines()
+            .find_map(|l| l.strip_prefix("content-security-policy: "))
+            .ok_or(Error::Invalid)?
+            .to_owned();
+        Ok((csp, body.to_owned()))
+    };
+    let (csp, body) = fetch(&rt)?;
+    let nonce = csp
+        .split("script-src 'nonce-")
+        .nth(1)
+        .and_then(|s| s.split('\'').next())
+        .ok_or(Error::Invalid)?
+        .to_owned();
+    assert!(nonce.len() >= 22);
+    assert!(!csp.contains("script-src 'unsafe-inline'"));
+    assert!(!csp.contains("style-src 'unsafe-inline'"));
+    assert!(!body.contains("@@CSP_NONCE@@"));
+    let tagged = format!("nonce=\"{nonce}\"");
+    assert_eq!(
+        body.matches("<script").count(),
+        body.matches(&tagged).count() - body.matches("<style").count()
+    );
+    assert!(body.matches("<script").count() >= 9);
+    let (again, _) = fetch(&rt)?;
+    assert_ne!(csp, again);
+    Ok(())
+}
