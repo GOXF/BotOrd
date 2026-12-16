@@ -1,4 +1,4 @@
-//! The #199 editor's wire format uses short legacy keys. Never expose the underlying book or diary.
+//! The task editor's wire format uses short legacy keys. Never expose the underlying book or diary.
 use crate::*;
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::json;

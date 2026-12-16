@@ -1,14 +1,14 @@
 # RunNorm · 离线基线与兼容检查
 
-以下是 ai-workflow 旧工单的本机对照，不是原服务，不接入 GitHub、通知或真实执行端。先按[构建说明](../README.md)构建工作区。示例中的 `runnorm` 和 `runnorm-baseline` 指 `target/release/` 下的平台可执行文件。
+下列检查使用 RunNorm 合成输入，不接入 GitHub、通知或真实执行端。先按[构建说明](../README.md)构建工作区。示例中的 `runnorm` 和 `runnorm-baseline` 指 `target/release/` 下的平台可执行文件。
 
 | 对照 | 原生命令 | 核对范围 |
 | --- | --- | --- |
-| W01 / #174 | `runnorm-baseline` 或 `runnorm-baseline --stream` | 固定合成时钟、排序、已记录项与 48 小时边界。保留 #199 对已完成项的反例，不用于实际通知。 |
-| W02 / #175 | `cargo test -p runnorm --test ci --test adapters --offline --locked --target-dir target` | 卡顿意图、回执、历史恢复、合并只读判断、单写与去重；没有真实网络端口。 |
-| W03 / #176 | `runnorm rules inventory`、`runnorm audit --fp --all` | 27 个公开来源、旧名、模板与生成关系。受限项目只登记约定名称，不读取私有目录。 |
+| W01 | `runnorm-baseline` 或 `runnorm-baseline --stream` | 固定合成时钟、排序、已记录项与 48 小时边界。保留对已完成项的排序反例，不用于实际通知。 |
+| W02 | `cargo test -p runnorm --test ci --test adapters --offline --locked --target-dir target` | 卡顿意图、回执、历史恢复、合并只读判断、单写与去重；没有真实网络端口。 |
+| W03 | `runnorm rules inventory`、`runnorm audit --fp --all` | 27 个公开来源、旧名、模板与生成关系。受限项目只登记约定名称，不读取私有目录。 |
 | 接入 | `runnorm init RunNorm`、`runnorm mcp-rules --check` | 文件指纹、选中项目、旧路径、只读入口。 |
-| 原页与单元 | `runnorm compat audit`、`runnorm demo` | 只核对固定输入或运行合成样本，不启动旧脚本或定时器。 |
+| 工作台与服务 | `runnorm compat audit`、`runnorm demo` | 只核对固定输入或运行合成样本，不启动外部服务或定时器。 |
 
 ## 保留项目定制
 
@@ -18,6 +18,6 @@
 
 ## 本地认领
 
-仅在受控的仓库外临时目录显式设置 `OPS`。`runnorm claim - 关键词 --who 持有人 --task 任务` 独占创建占位；`runnorm claim --list` 不显示代次凭据。续期、释放使用 `claim --renew 文件名` 或 `claim --release 文件名`，同时提供 `--who`、`--task`、`--generation`。旧代次不得更新新占位。认领回执不要提交到代码仓库。
+仅在受控的仓库外临时目录显式设置 `RUNNORM_CLAIM_DIR`。`runnorm claim - 关键词 --who 持有人 --task 任务` 独占创建占位；`runnorm claim --list` 不显示代次凭据。续期、释放使用 `claim --renew 文件名` 或 `claim --release 文件名`，同时提供 `--who`、`--task`、`--generation`。旧代次不得更新新占位。认领回执不要提交到代码仓库。
 
-**版本边界**：原规划的开工基线为 `5105476`，#199 控制台草稿为 `758939c`，原仓合入 #202 后的历史核对点为 `fff86ca`。三者均不是独立版提交。#199 原有的 32 个测试文件中，原流水线当时调用 32 次，覆盖 31 个不同脚本；当前回归由 Rust 测试和可选浏览器用例独立完成。完整历史对照和成本校准不从当前代码量反推。
+**版本边界**：记录核对时的 RunNorm 提交号和平台。Rust 测试与可选浏览器测试只对本次构建有效，不代表已经接入真实机器。

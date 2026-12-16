@@ -1,4 +1,4 @@
-//! Keep #199 aliases, dated manual overrides and outbox identities. No filesystem or timer entry.
+//! Keep compatible aliases, dated manual overrides and outbox identities. No filesystem or timer entry.
 use crate::*;
 use actions::{Action, Ops, Port};
 use reminders::{Reminder, Schedule};
@@ -732,7 +732,7 @@ impl Timer<'_> {
     }
 }
 
-/// Project a trusted draft into #199 without turning manual browser overrides into source defaults.
+/// Project a trusted draft into the portable task format without turning manual browser overrides into source defaults.
 pub fn join(
     items: &[Value],
     view: &Value,

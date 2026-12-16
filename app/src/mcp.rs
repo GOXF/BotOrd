@@ -25,14 +25,17 @@ pub struct Catalog {
 }
 impl Catalog {
     pub fn configured() -> Result<Self> {
-        let explicit = env::var_os("AIW_ROOT").filter(|s| !s.is_empty());
-        let endpoint = optional_env("AIW_RULE_ENDPOINT")?;
-        let managed = match endpoint {
-            None => None,
-            Some(name) => Some((
-                PathBuf::from(env::var_os("AIW_RULE_LEDGER").ok_or(Error::Invalid)?),
-                name,
-            )),
+        let explicit = env::var_os("RUNNORM_ROOT").filter(|s| !s.is_empty());
+        let endpoint = optional_env("RUNNORM_RULE_ENDPOINT")?;
+        let ledger = env::var_os("RUNNORM_RULE_LEDGER").filter(|s| !s.is_empty());
+        let managed = match (endpoint, ledger) {
+            (Some(name), Some(path)) => Some((PathBuf::from(path), name)),
+            (None, None) => None,
+            _ => {
+                return Err(Error::Message(
+                    "请同时核对 RUNNORM_RULE_ENDPOINT 和 RUNNORM_RULE_LEDGER。",
+                ))
+            }
         };
         let local_skill = explicit.is_none() && managed.is_none();
         let root = if let Some(dir) = explicit {
@@ -64,13 +67,13 @@ impl Catalog {
                 .as_object()
                 .is_some_and(|m| m.len() == rules::catalog().len())
         {
-            names.push("aiw-init");
+            names.push("runnorm-init");
         }
         names
     }
     fn skill(&self, body: &Value, name: &str) -> Result<String> {
         require(self.skill_names(body).contains(&name))?;
-        if name == "aiw-init" {
+        if name == "runnorm-init" {
             return Ok(rules::opening(body)?[2].1.clone());
         }
         let &[k, file, _, _, desc] = rules::entry(name)?;
@@ -182,7 +185,7 @@ impl Catalog {
                 let mut resources = Vec::new();
                 for name in self.skill_names(&body) {
                     resources.push(json!({"name":name,"uri":format!("skill://{name}/SKILL.md"),"mimeType":"text/markdown",
-                        "description":if name=="aiw-init"{"RunNorm 本机接入"}else{rules::entry(name)?[4]}}));
+                        "description":if name=="runnorm-init"{"RunNorm 本机接入"}else{rules::entry(name)?[4]}}));
                 }
                 if method == "skills/list" {
                     Ok(json!({"skills":resources}))
@@ -269,7 +272,7 @@ impl Catalog {
 struct Host {
     catalog: Catalog,
     host: String,
-    token: Option<String>,
+    token: String,
 }
 async fn http(State(host): State<Arc<Host>>, request: Request) -> Response {
     let (p, body) = request.into_parts();
@@ -284,11 +287,9 @@ async fn http(State(host): State<Arc<Host>>, request: Request) -> Response {
     {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if let Some(token) = &host.token {
-        let supplied = one("authorization").and_then(|s| s.strip_prefix("Bearer "));
-        if !supplied.is_some_and(|candidate| sha(candidate) == sha(token)) {
-            return StatusCode::UNAUTHORIZED.into_response();
-        }
+    let supplied = one("authorization").and_then(|s| s.strip_prefix("Bearer "));
+    if !supplied.is_some_and(|candidate| sha(candidate) == sha(&host.token)) {
+        return StatusCode::UNAUTHORIZED.into_response();
     }
     if !one("content-type").is_some_and(|s| {
         s.split(';')
@@ -334,13 +335,15 @@ pub async fn run(args: &[String]) -> Result<()> {
             Ok(())
         }
         [flag, ip, port] if flag == "--http" && ip == "127.0.0.1" => {
+            let token = optional_env("RUNNORM_MCP_TOKEN")?.ok_or(Error::Message(
+                "HTTP 模式需要 RUNNORM_MCP_TOKEN；本机直接接入可用标准输入输出。",
+            ))?;
             let listener = tokio::net::TcpListener::bind((
                 std::net::Ipv4Addr::LOCALHOST,
                 port.parse::<u16>().map_err(|_| Error::Invalid)?,
             ))
             .await?;
             let host = listener.local_addr()?.to_string();
-            let token = optional_env("AIW_MCP_TOKEN")?;
             eprintln!("RunNorm 只读规则：http://{host}/mcp");
             let router = Router::new()
                 .route("/mcp", post(http))

@@ -96,10 +96,10 @@ fn published_mcp_reads_one_authorized_snapshot_and_never_falls_back() -> Result<
 fn server() -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_runnorm"));
     for var in [
-        "AIW_ROOT",
-        "AIW_RULE_ENDPOINT",
-        "AIW_RULE_LEDGER",
-        "AIW_MCP_TOKEN",
+        "RUNNORM_ROOT",
+        "RUNNORM_RULE_ENDPOINT",
+        "RUNNORM_RULE_LEDGER",
+        "RUNNORM_MCP_TOKEN",
     ] {
         cmd.env_remove(var);
     }
@@ -109,6 +109,21 @@ fn server() -> Command {
         .stderr(Stdio::piped());
     cmd
 }
+#[test]
+fn incomplete_managed_configuration_does_not_serve_local_rules() -> Result<()> {
+    for name in ["RUNNORM_RULE_LEDGER", "RUNNORM_RULE_ENDPOINT"] {
+        let out = server()
+            .env(name, "not-a-real-endpoint")
+            .arg("--check")
+            .output()?;
+        assert!(!out.status.success() && out.stdout.is_empty());
+    }
+    let missing = server().args(["--http", "127.0.0.1", "0"]).output()?;
+    assert!(!missing.status.success() && missing.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("RUNNORM_MCP_TOKEN"));
+    Ok(())
+}
+
 #[test]
 fn stdio_preserves_json_lines_rejects_duplicates_and_never_exposes_execution() -> Result<()> {
     let mut proc = server().spawn()?;
@@ -165,7 +180,7 @@ fn explicit_loopback_mcp_checks_host_origin_bearer_and_type() -> Result<()> {
     let mut proc = Local(
         server()
             .args(["--http", "127.0.0.1", "0"])
-            .env("AIW_MCP_TOKEN", &token)
+            .env("RUNNORM_MCP_TOKEN", &token)
             .spawn()?,
     );
     let mut line = String::new();
@@ -265,7 +280,7 @@ fn local_claim_requires_task_holder_and_current_generation_and_never_lists_recei
     let dir = Scratch::new()?;
     let run = |args: &[&str], code: i32| -> Result<String> {
         let output = Command::new(env!("CARGO_BIN_EXE_runnorm"))
-            .env("OPS", &dir.0)
+            .env("RUNNORM_CLAIM_DIR", &dir.0)
             .arg("claim")
             .args(args)
             .output()?;

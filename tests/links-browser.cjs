@@ -1,4 +1,4 @@
-// #195/#197: measure actual visible destinations, not an inventory copied into a result.
+// Measure actual visible destinations, not an inventory copied into a result.
 const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
 const template = name => require('node:fs').readFileSync('templates/'+name+'.md','utf8').trim()
@@ -71,10 +71,10 @@ const results = []
           }
         }
         if (hash==='#materials') {
-          const query=page.getByRole('searchbox',{name:'搜索历史参考资料'})
+          const query=page.getByRole('searchbox',{name:'搜索项目资料'})
           const cards=page.locator('#materials [data-ref]:visible')
           assert.equal(await cards.count(),28)
-          await query.fill('  TeNcEnt  规则管理 ')
+          await query.fill('  TeNcEnt  事件订阅 ')
           assert.equal(await cards.getAttribute('data-ref'),'teamai-cli')
           if (touch) await cards.locator('summary').tap()
           else await cards.locator('summary').press('Enter')

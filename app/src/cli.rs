@@ -2,20 +2,20 @@ use crate::*;
 use serde_json::json;
 use std::{io::Read, path::Path};
 const HELP: &str = "RunNorm · 有序（Rust 本机版）\n\
-  local                              打开原工作台，仅本机保存\n\
+  local                              打开 RunNorm 工作台，仅本机保存\n\
   init [项目名或编号] [--projects 文件]  只读接入，空项目先列清单\n\
   list-projects [--projects 文件]       列出本机项目\n\
   audit [--fp] [--all] [--brief]       核对本机规则指纹\n\
   rules inventory | preview 前版 新版 项目副本 新目录 | restore 预览目录 清单摘要 新目录\n\
   privacy-check [源码目录]              检查敏感字样，不回显匹配内容\n\
-  claim - 关键词 --who 持有人 [--task 任务] [--eta 时间]   仅显式 OPS 目录\n\
+  claim - 关键词 --who 持有人 [--task 任务] [--eta 时间]   仅显式 RUNNORM_CLAIM_DIR 目录\n\
   claim --list | --renew 文件名 | --release 文件名   变更须提供 --who、--task、--generation\n\
   init-publish 新目录                   导出开场白，不安装\n\
   mcp-rules [--check | --http 127.0.0.1 端口]  默认只读 stdio\n\
   health 私有数据库绝对路径 [状态文件绝对路径]  从标准输入读取巡检样本\n\
   lesson-effect                        从标准输入核对带生效时间的合成样本\n\
   references [关键词] [标签] | --index   搜索公开参考资料或输出索引\n\
-  compat audit | inventory             只核对 #199 固定输入、单元与入口\n\
+  compat audit | inventory             核对 RunNorm 资源、服务与入口\n\
   compat pending 完整提交号 新目录       生成未填写的 W22 和 W24 核对表\n\
   compat build 新目录 | restore 归档 SHA256 新目录   离线源码归档和还原\n\
   acceptance [--report 版本] | retirement    从标准输入检查证据缺口，不签收\n\

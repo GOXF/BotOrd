@@ -1,6 +1,6 @@
 # 本机版接入
 
-从原页「AI 工作流 → 做事规则」复制[短开场白](templates/OPENING-SHORT.md)。只用一个项目时，把「」填为「RunNorm」即可。没有技能就读[完整步骤](templates/OPENING.md)。只拿到技能不会自动获得项目文件、Git 或写入权限。
+从工作台「项目协作 → 做事规则」复制[短开场白](templates/OPENING-SHORT.md)。只用一个项目时，把「」填为「RunNorm」即可。没有技能就读[完整步骤](templates/OPENING.md)。只拿到技能不会自动获得项目文件、Git 或写入权限。
 
 ## 在 RunNorm 根目录运行
 
@@ -17,4 +17,4 @@
 
 ## 旧入口
 
-`.\RunNorm.cmd list-projects` 列本机项目；`.\RunNorm.cmd audit --brief` 核本机规则；`.\RunNorm.cmd init-publish` 只导出到指定的新目录，见[技能说明](skills.md)。这些子命令替代原脚本，不执行服务器、GitHub 或机器检查。没有命令环境时见[平台说明](docs/platforms.md)。
+`.\RunNorm.cmd list-projects` 列本机项目；`.\RunNorm.cmd audit --brief` 核本机规则；`.\RunNorm.cmd init-publish` 只导出到指定的新目录，见[技能说明](skills.md)。这些本机命令不会检查外部服务器、GitHub 或其他电脑。没有命令环境时见[平台说明](docs/platforms.md)。

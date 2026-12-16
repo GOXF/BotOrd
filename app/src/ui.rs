@@ -1,12 +1,12 @@
-//! Compile the original #199 surface into the executable. Never load a live host template.
+//! Compile the RunNorm workbench into the executable. Never load a live host template.
 use crate::*;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::json;
 use std::collections::BTreeSet;
 
-pub const TRIAL_ID: &str = "d5b1ef5b79d64d20912a5cf450ddadb4bf873b9d3801868096b63c75b84e4834";
+pub const TRIAL_ID: &str = "543d130eb5844d5cfd6819d292ac9e465af4e50a74de5ca9ab0e434a4982b232";
 pub const STYLE_ID: &str = "7ec9ec634515140cf234949a37f80133d15275d98587544e37234b4236e81c36";
-const SOURCE: &str = include_str!("../../compat/199/console/src/template.html.in");
+const SOURCE: &str = include_str!("../ui/sections.html");
 const OPENING: &str = include_str!("../../templates/OPENING.md");
 const SHORT: &str = include_str!("../../templates/OPENING-SHORT.md");
 
@@ -18,9 +18,6 @@ pub fn escape(s: &str) -> String {
         .replace('\'', "&#x27;")
 }
 fn sections(body: &str) -> Result<String> {
-    let vars: Value = serde_json::from_str(include_str!(
-        "../../compat/199/console/vars.example.json.in"
-    ))?;
     let mut page = body.to_owned();
     for name in [
         "sites", "overview", "cloud", "local", "projects", "repos", "kb", "backups", "daily",
@@ -29,18 +26,8 @@ fn sections(body: &str) -> Result<String> {
         let tag = format!("<section id=\"{name}\">");
         let (_, after) = SOURCE.split_once(&tag).ok_or(Error::Damaged)?;
         let (inner, _) = after.split_once("</section>").ok_or(Error::Damaged)?;
-        let mut section = format!("{tag}{inner}</section>").replace("<!--A:sites-->", "");
-        for slot in ["selfhost", "vw", "ciyun", "oci", "kb"] {
-            section = section.replace(&format!("<!--A:bk_{slot}-->"), "未知");
-        }
-        for (k, v) in object(&vars)? {
-            section = section.replace(&format!("@@{k}@@"), &escape(string(v)?));
-        }
-        require(
-            !section.contains("@@")
-                && !section.contains("<!--A:")
-                && !section.contains(" href=\"http"),
-        )?;
+        let section = format!("{tag}{inner}</section>");
+        require(!section.contains("@@") && !section.contains(" href=\"http"))?;
         page = page.replace(&format!("@@SECTION:{name}@@"), &section);
     }
     Ok(page)
@@ -60,12 +47,40 @@ fn theme() -> Result<String> {
     }
     Ok(css)
 }
+fn materials() -> Result<String> {
+    let entries = sources::historical()?;
+    let items = object(&entries)?;
+    let mut cards = String::new();
+    for (slug, item) in items {
+        let title = escape(string(&item["title"])?);
+        let kind = escape(string(&item["type"])?);
+        let path = escape(string(&item["file"])?);
+        let tags = list(&item["tags"])?
+            .iter()
+            .map(|v| string(v).map(escape))
+            .collect::<Result<Vec<_>>>()?
+            .join("、");
+        let key = escape(slug);
+        let license = escape(string(&item["license"])?);
+        let license = if license.is_empty() {
+            String::new()
+        } else {
+            format!("<dt>许可</dt><dd>{license}</dd>")
+        };
+        cards.push_str(&format!(r#"<details class="rm" data-ref="{key}"><summary><span class="rmn" style="overflow-wrap:anywhere">{title}</span>
+<span class="rmf">{kind}</span></summary><dl><dt>标签</dt><dd>{tags}</dd>
+<dt>项目文件</dt><dd><code style="overflow-wrap:anywhere">{path}</code></dd>{license}</dl></details>"#));
+    }
+    Ok(include_str!("../ui/materials.html")
+        .replace("@@COUNT@@", &items.len().to_string())
+        .replace("@@CARDS@@", &cards))
+}
 fn surface(template: &str) -> Result<String> {
     Ok(sections(template)?
         .replace("@@THEME@@", &theme()?)
         .replace("@@SHORT@@", &escape(SHORT.trim()))
         .replace("@@OPENING@@", &escape(OPENING.trim()))
-        .replace("@@MATERIALS@@", include_str!("../ui/materials.html")))
+        .replace("@@MATERIALS@@", &materials()?))
 }
 fn notices() -> String {
     include_str!("../../runnorm/notifications.html")

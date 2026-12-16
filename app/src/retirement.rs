@@ -4,7 +4,7 @@ use actions::Action;
 use cutover::{Pilot, DAY};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
-const PUBLIC_ROUTES: &str = "eefe27cad7d3f1e9ad2a6c0b9ce63d0df8aa429eca26843ca0faeb0c45b531e8";
+const PUBLIC_ROUTES: &str = "1362bb8f6ff12270d7e13a805ccbfaac6721523ffeea7c7577491440f4c50f2c";
 const CLIENTS: [&str; 2] = ["downstream", "dormant"];
 const CHANNELS: [&str; 8] = [
     "page",
@@ -17,7 +17,7 @@ const CHANNELS: [&str; 8] = [
     "dormant",
 ];
 pub fn inventory() -> Result<Value> {
-    let entries = parse_json(include_bytes!("../../compat/routes-199.json"))?;
+    let entries = parse_json(include_bytes!("../../compat/routes.json"))?;
     public(&entries)?;
     Ok(entries)
 }
