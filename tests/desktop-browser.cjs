@@ -1,4 +1,4 @@
-// Real native process, clean profile, loopback only. Never open the user's RunNorm directory.
+// Real native process, clean profile, loopback only. Never open the user's BotOrd directory.
 const {spawn} = require('node:child_process')
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os')
 const {once} = require('node:events')
@@ -6,12 +6,12 @@ const {createInterface} = require('node:readline')
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright-core')
 
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'runnorm-ui-'))
-const name = process.platform==='win32'?'runnorm.exe':'runnorm'
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'botord-ui-'))
+const name = process.platform==='win32'?'botord.exe':'botord'
 const exe = path.join(folder,name)
 const source = path.resolve(process.argv[2]||path.join('target','release',name))
 fs.copyFileSync(source,exe)
-const env = {LOCALAPPDATA:folder,HOME:folder,TEMP:folder,TMP:folder,RUNNORM_NO_BROWSER:'1',
+const env = {LOCALAPPDATA:folder,HOME:folder,TEMP:folder,TMP:folder,BOTORD_NO_BROWSER:'1',
   PATH:process.platform==='win32'?path.join(process.env.SystemRoot,'System32'):'',SystemRoot:process.env.SystemRoot}
 const errors=[],unexpected=[]
 async function run(browser,width,edit) {
@@ -87,10 +87,10 @@ async function run(browser,width,edit) {
     const pane=page.locator(width===390?'#tkdb':'#tkp')
     await pane.locator('h3:focus').waitFor()
     assert((await pane.innerText()).includes('合成 · 已改名'))
-    if (process.env.RUNNORM_TEST_SHOTS) await page.screenshot({path:path.join(process.env.RUNNORM_TEST_SHOTS,'native-'+width+'.png')})
+    if (process.env.BOTORD_TEST_SHOTS) await page.screenshot({path:path.join(process.env.BOTORD_TEST_SHOTS,'native-'+width+'.png')})
     await page.goto(url+'#home')
     await click(page.locator('#local-exit'))
-    await page.getByText('RunNorm 已退出。',{exact:false}).waitFor()
+    await page.getByText('BotOrd 已退出。',{exact:false}).waitFor()
     assert.equal((await finished)[0],0)
     console.log(JSON.stringify({width,edit,reopened:!edit,revision:data.revision,exit:0,errors,unexpected}))
   } finally {
@@ -99,13 +99,13 @@ async function run(browser,width,edit) {
   }
 }
 ;(async()=>{
-  const browser=await chromium.launch({executablePath:process.env.RUNNORM_CHROMIUM,headless:true,args:['--disable-background-networking','--disable-sync','--disable-extensions']})
+  const browser=await chromium.launch({executablePath:process.env.BOTORD_CHROMIUM,headless:true,args:['--disable-background-networking','--disable-sync','--disable-extensions']})
   try {
     await run(browser,1440,true)
     await run(browser,390,false)
     assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[])
   } finally {
     await browser.close()
-    if (path.dirname(folder)===os.tmpdir() && path.basename(folder).startsWith('runnorm-ui-')) fs.rmSync(folder,{recursive:true,force:true})
+    if (path.dirname(folder)===os.tmpdir() && path.basename(folder).startsWith('botord-ui-')) fs.rmSync(folder,{recursive:true,force:true})
   }
 })().catch(e=>{console.error(e.message.replace(/http:\/\/127\.0\.0\.1:\d+\/[^/]+\//g,'[loopback]/'));process.exitCode=1})

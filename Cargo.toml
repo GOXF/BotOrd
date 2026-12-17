@@ -4,11 +4,11 @@ members = ["app", "core"]
 default-members = [".", "core", "app"]
 
 [package]
-name = "runnorm-baseline"
+name = "botord-baseline"
 version = "0.0.0"
 edition = "2021"
 publish = false
 
 [[bin]]
-name = "runnorm-baseline"
+name = "botord-baseline"
 path = "baseline/main.rs"

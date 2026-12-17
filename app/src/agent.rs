@@ -13,9 +13,9 @@ use std::{
 pub const SCHEMA:&str="CREATE TABLE IF NOT EXISTS agent_offsets(name TEXT PRIMARY KEY,serial INTEGER,payload TEXT,state TEXT);";
 fn source() -> Result<PathBuf> {
     let name = if cfg!(windows) {
-        "runnorm-core.exe"
+        "botord-core.exe"
     } else {
-        "runnorm-core"
+        "botord-core"
     };
     Ok(rules::root()?.join("target/release").join(name))
 }
@@ -41,7 +41,7 @@ pub fn install(dir: &Path, expected: &str) -> Result<PathBuf> {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&target, fs::Permissions::from_mode(0o700))?;
     }
-    onboarding::write_new(&dir.join(".runnorm-release"), expected.as_bytes())?;
+    onboarding::write_new(&dir.join(".botord-release"), expected.as_bytes())?;
     verify(&target, expected)?;
     Ok(target)
 }
@@ -88,7 +88,7 @@ pub fn verify(target: &Path, expected: &str) -> Result<(String, String)> {
     let marker = target
         .parent()
         .ok_or(Error::Invalid)?
-        .join(".runnorm-release");
+        .join(".botord-release");
     rules::unlinked(target)?;
     rules::unlinked(&marker)?;
     rules::unlinked(&src)?;
@@ -300,7 +300,7 @@ impl<'a> Agent<'a> {
         verify(self.target, self.expected)?;
         let folder = self.target.parent().ok_or(Error::Invalid)?;
         fs::remove_file(self.target)?;
-        fs::remove_file(folder.join(".runnorm-release"))?;
+        fs::remove_file(folder.join(".botord-release"))?;
         if fs::read_dir(folder)?.next().is_none() {
             fs::remove_dir(folder)?;
         }

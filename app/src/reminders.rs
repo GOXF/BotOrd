@@ -24,7 +24,7 @@ pub struct Reminder {
     pub change: Option<String>,
 }
 pub fn occurrence(wall: &str, zone: &str, period: &str, idx: i64) -> Result<i64> {
-    let r = runnorm_core::task::occurrence(
+    let r = botord_core::task::occurrence(
         wall.into(),
         zone.into(),
         period.into(),

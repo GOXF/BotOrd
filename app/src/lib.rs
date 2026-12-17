@@ -37,7 +37,7 @@ pub fn observed(v: &Value, now: i64) -> Option<i64> {
     v.as_i64().filter(|t| (0..=now).contains(t))
 }
 pub fn decide(request: &Value) -> Result<Value> {
-    let result = runnorm_core::line(&request.to_string());
+    let result = botord_core::line(&request.to_string());
     require(result.get("error").is_none())?;
     Ok(result)
 }
@@ -178,6 +178,16 @@ fn hex(bytes: &[u8]) -> String {
 }
 pub fn digest(value: &Value) -> String {
     sha(value.to_string())
+}
+// Accept the old settings during upgrades, but never silently override conflicting values.
+pub(crate) fn config_value(key: &str) -> Result<Option<std::ffi::OsString>> {
+    let value =
+        |prefix: &str| std::env::var_os(format!("{prefix}_{key}")).filter(|v| !v.is_empty());
+    let (current, legacy) = (value("BOTORD"), value("RUNNORM"));
+    if current.is_some() && legacy.is_some() && current != legacy {
+        return Err(Error::Message("新旧配置不一致，请仅保留一套设置。"));
+    }
+    Ok(current.or(legacy))
 }
 pub fn random<const N: usize>() -> Result<[u8; N]> {
     let mut bytes = [0; N];

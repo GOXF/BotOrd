@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>RunNorm · 有序｜本机版</title>
+<title>BotOrd · 有序｜本机版</title>
 <style>@@THEME@@</style>
 <style>:root{color-scheme:dark}a[aria-disabled]{opacity:.6;cursor:default}
 @media(max-width:1000px){header .brand small{display:none}}
@@ -34,7 +34,7 @@ box-sizing:border-box;padding:5px 9px;color:var(--ink);background:var(--card);bo
 @@LOCAL_PLAN@@</script></head>
 <body>
 <header>
-  <div class="brand"><svg viewBox="0 0 40 34" fill="currentColor" class="mark" aria-hidden="true"><g transform="translate(3,1) skewX(-9)"><rect x="4" y="21" width="7" height="10" rx="1"/><rect x="14" y="14" width="7" height="17" rx="1"/><rect x="24" y="6" width="7" height="25" rx="1"/></g></svg><span class="word">RunNorm</span><small>有序 · 本机版</small></div>
+  <div class="brand"><svg viewBox="0 0 40 34" fill="currentColor" class="mark" aria-hidden="true"><g transform="translate(3,1) skewX(-9)"><rect x="4" y="21" width="7" height="10" rx="1"/><rect x="14" y="14" width="7" height="17" rx="1"/><rect x="24" y="6" width="7" height="25" rx="1"/></g></svg><span class="word">BotOrd</span><small>有序 · 本机版</small></div>
   <nav>
     <a href="#home"><b>日程</b></a>
     <a href="#tasks">任务</a>
@@ -84,7 +84,7 @@ box-sizing:border-box;padding:5px 9px;color:var(--ink);background:var(--card);bo
 <p class="meta" style="margin-top:10px"></p>
 </div>
 </div>
-<script id="board-data" type="application/json">{"version":1,"generated":"@@TIME@@","tz":"Asia/Shanghai","schedule":[],"upcoming":[],"tasks":[],"background":[],"push":{"ok":false,"wx":false,"detail":"读不到"},"library":[{"id":"vault","title":"密码库","desc":"凭据安全说明","href":"#vault","ready":true},{"id":"kb","title":"知识库","desc":"规则与接手步骤","href":"#kb","ready":true},{"id":"materials","title":"资料库","desc":"项目文档与参考","href":"#materials","ready":true},{"id":"repos","title":"代码仓库","desc":"RunNorm 源码与发行包","href":"#repos","ready":true},{"id":"backups","title":"备份","desc":"本机账本备份与恢复","href":"#backups","ready":true},{"id":"hotspots","title":"热点","desc":"近期任务与截止时间","href":"#hotspots","ready":true}],"manual_count":0,"direction":{"anti":"","vision":"","year":"","month":"","levers":"","rules":"","saved":""},"reflect":{"today":"@@DAY@@","answered":0,"total":0}}</script>
+<script id="board-data" type="application/json">{"version":1,"generated":"@@TIME@@","tz":"Asia/Shanghai","schedule":[],"upcoming":[],"tasks":[],"background":[],"push":{"ok":false,"wx":false,"detail":"读不到"},"library":[{"id":"vault","title":"密码库","desc":"凭据安全说明","href":"#vault","ready":true},{"id":"kb","title":"知识库","desc":"规则与接手步骤","href":"#kb","ready":true},{"id":"materials","title":"资料库","desc":"项目文档与参考","href":"#materials","ready":true},{"id":"repos","title":"代码仓库","desc":"BotOrd 源码与发行包","href":"#repos","ready":true},{"id":"backups","title":"备份","desc":"本机账本备份与恢复","href":"#backups","ready":true},{"id":"hotspots","title":"热点","desc":"近期任务与截止时间","href":"#hotspots","ready":true}],"manual_count":0,"direction":{"anti":"","vision":"","year":"","month":"","levers":"","rules":"","saved":""},"reflect":{"today":"@@DAY@@","answered":0,"total":0}}</script>
 </section>
 
 <section id="flow">
@@ -134,14 +134,14 @@ box-sizing:border-box;padding:5px 9px;color:var(--ink);background:var(--card);bo
 @@SECTION:repos@@
 
 <section id="workflow">
-<h2>RunNorm · 项目协作</h2><div class="hero"><b>所有项目共用的一套做事方式</b><p>在「做事规则」里复制开场白。先选项目、核对本机规则和交接，再等你说需求。不连接外部服务。</p></div><div class="wtabs"><button class="wtab" data-p="live">现在卡在哪</button><button class="wtab" data-p="flow">流程图</button><button class="wtab" data-p="rules">做事规则</button><button class="wtab" data-p="ci">CI 与机器</button></div>
+<h2>BotOrd · 项目协作</h2><div class="hero"><b>所有项目共用的一套做事方式</b><p>在「做事规则」里复制开场白。先选项目、核对本机规则和交接，再等你说需求。不连接外部服务。</p></div><div class="wtabs"><button class="wtab" data-p="live">现在卡在哪</button><button class="wtab" data-p="flow">流程图</button><button class="wtab" data-p="rules">做事规则</button><button class="wtab" data-p="ci">CI 与机器</button></div>
 <div class="wpane" data-p="live"><div id="cilive" class="meta">编译队列未知</div><div class="lp" id="local-risks"></div></div>
 <div class="wpane" data-p="flow"><div class="wfc2"><div class="wfc2-top"><b>整体流程图（从左往右看，可左右滑动）</b><span class="wfc2-lg">左边竖条颜色＝谁做：<i style="background:#b45309"></i>你 <i style="background:#2563eb"></i>AI <i style="background:#7fd6e0"></i>获准的执行端 · 菱形＝判断 · 橙字＝跳到哪一步</span></div><div class="wfc2-sc">未接入在线流程图
 </div><p class="wfc-ft">接手先核对当前文件。交接写明已完成、待办和未核事项；发布、合并和部署另行批准。</p></div>
 </div>
 <div class="wpane" data-p="rules"><details class="lp"><summary>规则同步回执</summary><article class="rn" id="rn-sync"><h3>规则同步回执</h3><p>只读 · 页面刷新不代表执行端生效。</p><div class="rn-scroll" role="region" aria-label="逐端同步状态" tabindex="0"><table><thead><tr><th scope='col'>项目 / 执行端</th><th scope='col'>状态</th><th scope='col'>期望</th><th scope='col'>送达</th><th scope='col'>已加载</th><th scope='col'>已验证</th><th scope='col'>任务</th><th scope='col'>最后回执</th><th scope='col'>下一步</th></tr></thead><tbody><tr><td colspan="9">未接入规则账本 · 实际版本未知</td></tr></tbody></table></div></article></details><style>#rn-opening{field-sizing:content;min-height:5em}</style>
 <details class="wr-det" id="rn-intake"><summary>接手项目 · 开场白</summary>
-<div style="padding:0 14px 12px"><p>复制给新对话。填「RunNorm」直接接手，留空先选项目。</p>
+<div style="padding:0 14px 12px"><p>复制给新对话。填「BotOrd」直接接手，留空先选项目。</p>
 <textarea readonly id="rn-opening" aria-label="开场白" rows="4"
  style="display:block;width:100%;box-sizing:border-box;resize:vertical;background:transparent;color:inherit;
  font:inherit;line-height:1.6;border:1px solid var(--line);border-radius:6px;padding:10px">@@SHORT@@</textarea>

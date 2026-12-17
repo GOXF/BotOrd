@@ -31,7 +31,7 @@ const RN = (() => {
         return reply;
       } catch (error) {
         const msg = (path==='__tasks/history'?'未能读取任务记录：':path==='__tasks/review'?'未能读取复盘：':'未保存：') +
-          (error instanceof TypeError ? '本机版未连接，请重新打开 RunNorm。' : error.message);
+          (error instanceof TypeError ? '本机版未连接，请重新打开 BotOrd。' : error.message);
         el('tg-hint').textContent = msg;
         alert(msg);
         return {ok:false, msg};
@@ -192,7 +192,7 @@ const RN = (() => {
       try {
         const res = await fetch('__exit', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
         if (!res.ok) throw Error();
-        document.body.textContent = 'RunNorm 已退出。双击 RunNorm.cmd 可再次打开。';
+        document.body.textContent = 'BotOrd 已退出。双击 BotOrd.cmd 可再次打开。';
       } catch { alert('本机版连接已断开，请在启动窗口确认是否退出。'); }
     };
     document.addEventListener('click', e => {

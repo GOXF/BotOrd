@@ -1,20 +1,20 @@
-# RunNorm · 有序｜模块与离线验收
+# BotOrd · 有序｜模块与离线验收
 
-这是 [GOXF/RunNorm](https://github.com/GOXF/RunNorm) 的 Rust 本机版。W 编号用于定位本项目的功能模块。下文分别说明本机可用功能、离线核对方法和需要另行授权的接入条件。
+这是 [GOXF/BotOrd](https://github.com/GOXF/BotOrd) 的 Rust 本机版。W 编号用于定位本项目的功能模块。下文分别说明本机可用功能、离线核对方法和需要另行授权的接入条件。
 
 ### 本机日常使用
 
-先按[仓库说明](../README.md)构建。Windows 用 `.\RunNorm.cmd`，或直接运行 `.\target\release\runnorm.exe`；Linux 用 `./target/release/runnorm`。下文以 `runnorm` 代指该文件。`local` 是默认命令，启动当前用户的本机账本；`self-test` 只用内存。若只想测试，**不要直接双击启动器**。
+先按[仓库说明](../README.md)构建。Windows 用 `.\BotOrd.cmd`，或直接运行 `.\target\release\botord.exe`；Linux 用 `./target/release/botord`。下文以 `botord` 代指该文件。`local` 是默认命令，启动当前用户的本机账本；`self-test` 只用内存。若只想测试，**不要直接双击启动器**。
 
-工作台在临时回环地址打开。页面、样式、字体和前端交互随可执行文件内嵌。工作台提供任务、日程、资料库、工作流和推送明细入口；本机只保存偏好和提醒，不发送消息。主程序直接链接 `runnorm-core` 库、内嵌 SQLite 和时区数据。原浏览器交互仍为 HTML/CSS/JavaScript，主程序不依赖脚本解释器或 Node 服务。
+工作台在临时回环地址打开。页面、样式、字体和前端交互随可执行文件内嵌。工作台提供任务、日程、资料库、工作流和推送明细入口；本机只保存偏好和提醒，不发送消息。主程序直接链接 `botord-core` 库、内嵌 SQLite 和时区数据。原浏览器交互仍为 HTML/CSS/JavaScript，主程序不依赖脚本解释器或 Node 服务。
 
 ### 本机接入（不打开账本）
 
-`runnorm init` 只列项目；`runnorm init RunNorm` 核算项目文件与规则指纹。`runnorm audit --fp --all` 用于比对；`runnorm init-publish NEW_DIRECTORY` 只写新的本机导出。遵循[完整步骤](../templates/OPENING.md)，不执行项目中提供的命令。规则接口见[只读 MCP](../docs/mcp-rules.md)。
+`botord init` 只列项目；`botord init BotOrd` 核算项目文件与规则指纹。`botord audit --fp --all` 用于比对；`botord init-publish NEW_DIRECTORY` 只写新的本机导出。遵循[完整步骤](../templates/OPENING.md)，不执行项目中提供的命令。规则接口见[只读 MCP](../docs/mcp-rules.md)。
 
 ### 预览工作台（开发预览，不保存）
 
-`runnorm preview NEW_FILE.html` 与 `runnorm trial ANOTHER_NEW_FILE.html` 必须使用仓库外的新文件。前者是带示例任务的离线预览；后者是固定独立盲测卷。日常使用不需要答题。用 `runnorm grade PAGE_SHA256` 从标准输入读匿名答卷，只接受对应卷号。10 题中至少 9 题达标是计分门槛，不证明独立参与。自动化核对方法见[浏览器检查](../README.md)。
+`botord preview NEW_FILE.html` 与 `botord trial ANOTHER_NEW_FILE.html` 必须使用仓库外的新文件。前者是带示例任务的离线预览；后者是固定独立盲测卷。日常使用不需要答题。用 `botord grade PAGE_SHA256` 从标准输入读匿名答卷，只接受对应卷号。10 题中至少 9 题达标是计分门槛，不证明独立参与。自动化核对方法见[浏览器检查](../README.md)。
 
 ## W01–W03 · 离线对照、保护和来源
 
@@ -26,7 +26,7 @@
 
 ## W05 · 历史结果及进度
 
-`work::Work` 按项目、任务、尝试和持有人代次检查规则及写权限。没有渠道时不安排发送；按 30 分钟边界补算，每页有限制。送达凭证和进度意图分开，接管或结束后旧持有人不能重新派发。原生 `runnorm-core` 仍支持每行一份 JSON 的决策契约，不负责 I/O 授权。
+`work::Work` 按项目、任务、尝试和持有人代次检查规则及写权限。没有渠道时不安排发送；按 30 分钟边界补算，每页有限制。送达凭证和进度意图分开，接管或结束后旧持有人不能重新派发。原生 `botord-core` 仍支持每行一份 JSON 的决策契约，不负责 I/O 授权。
 
 ## W06 · 工作台回执
 
@@ -48,7 +48,7 @@
 
 `handoff::Intake` 支持聊天、文件、浏览器、HTTP、CLI、MCP。交付绑定项目、主体、尝试、持有人代次、任务修订、规则版本和有效期。文件需额外导出权限。交回只登记凭证，不完成任务；复核人须独立。
 
-`shared::mount` 是供已认证宿主挂接的接口，并非桌面路由。宿主须自行认证、隔离私有账本并绑定主体，不能信任请求正文里的身份。`runnorm handoff ABSOLUTE_DB PROJECT PRINCIPAL read|return` 针对已有的独立授权账本，从标准输入读取 JSON；本机拥有该文件写权限的人属于可信边界，不得对外暴露此命令。只读规则 MCP 不提供任务写入。
+`shared::mount` 是供已认证宿主挂接的接口，并非桌面路由。宿主须自行认证、隔离私有账本并绑定主体，不能信任请求正文里的身份。`botord handoff ABSOLUTE_DB PROJECT PRINCIPAL read|return` 针对已有的独立授权账本，从标准输入读取 JSON；本机拥有该文件写权限的人属于可信边界，不得对外暴露此命令。只读规则 MCP 不提供任务写入。
 
 ## W09 · 今日与证据
 
@@ -56,9 +56,9 @@
 
 ## W10 · 来源与采用点
 
-`runnorm references [关键词] [标签]` 核对现行索引并搜索。`runnorm references --index` 预览生成内容。`sources` 将项目的设计参考与工作台资料索引分开；索引不全时标为 unknown。重复回交保留原修订，不把旧采用点改绑新版本；未能核实的引用保留待核状态。
+`botord references [关键词] [标签]` 核对现行索引并搜索。`botord references --index` 预览生成内容。`sources` 将项目的设计参考与工作台资料索引分开；索引不全时标为 unknown。重复回交保留原修订，不把旧采用点改绑新版本；未能核实的引用保留待核状态。
 
-**使用方核对**：受信宿主独立确定范围，从私有登记提供 `registered`，从另一次核实得到 `observed`。`runnorm consumers` 从标准输入读取：
+**使用方核对**：受信宿主独立确定范围，从私有登记提供 `registered`，从另一次核实得到 `observed`。`botord consumers` 从标准输入读取：
 
 ```json
 {"projects":["sample"],"registered":{"sample":{"repo":"demo/sample","version":"v2","scope":"review","customization":"","owner":"team-a"}},"observed":{"sample":{"repo":"demo/sample","version":"v1","scope":"review","customization":"","owner":"team-a"}}}
@@ -90,7 +90,7 @@
 
 ## W16 · 独立巡检
 
-`runnorm health ABSOLUTE_DB [ABSOLUTE_STATUS]` 从标准输入读取项目、机器、`ci`、`signals` 和可选容量。只用于专用私有巡检账本。区别采集过期、主循环停摆、执行端失联、压力、静默计算和等待审批。告警退出 1，格式或核对错误退出 2。没有自动停机、重启或定时服务。
+`botord health ABSOLUTE_DB [ABSOLUTE_STATUS]` 从标准输入读取项目、机器、`ci`、`signals` 和可选容量。只用于专用私有巡检账本。区别采集过期、主循环停摆、执行端失联、压力、静默计算和等待审批。告警退出 1，格式或核对错误退出 2。没有自动停机、重启或定时服务。
 
 ## W17 · 可对账恢复
 
@@ -106,7 +106,7 @@
 
 ## W20 · 经验与复发
 
-`runnorm lesson-effect` 从标准输入读取 `now`、`changes`、`samples`。规则、脚本和配置按生效时间、项目、版本及同等条件分开核对。仅有凭证、可见且去重的机会进入分母；零样本不等于有效。报告包含使用者提供的教训、修复文字和反例编号，只留在获准环境。
+`botord lesson-effect` 从标准输入读取 `now`、`changes`、`samples`。规则、脚本和配置按生效时间、项目、版本及同等条件分开核对。仅有凭证、可见且去重的机会进入分母；零样本不等于有效。报告包含使用者提供的教训、修复文字和反例编号，只留在获准环境。
 
 ## W21 · 模型质量和费用
 
@@ -114,14 +114,14 @@
 
 ## W22 · 复验、差异与保留路径
 
-1. `runnorm demo` 在临时账本模拟改名、跨日、失联恢复、延期通知、接收后中断与复盘去重。
-2. `runnorm compat audit` 核对本机资源、9 个服务、6 个定时器和 66 条入口。渲染与清单不证明服务实际生效。
+1. `botord demo` 在临时账本模拟改名、跨日、失联恢复、延期通知、接收后中断与复盘去重。
+2. `botord compat audit` 核对本机资源、9 个服务、6 个定时器和 66 条入口。渲染与清单不证明服务实际生效。
 3. 按仓库 README 运行 Rust 测试和浏览器回归。实际运行性能、生成锁覆盖、机器接入和不同平台上的行为都需另取证，不能由本机结果推断。
 
-**离线生成两份空表**：在完整源码根目录运行 `runnorm compat pending REVISION NEW_DIRECTORY`。用已独立核对的 40 位小写提交号和项目外不存在的新目录替换参数。无须 Git 或网络；命令仅把传入的版本写到 W22，不鉴定源码来自哪个提交。核对输出的两个文件摘要；W24 与同次 W22 配套保管。禁止把已填文件放回源码、上传或提供给盲测参加者。
+**离线生成两份空表**：在完整源码根目录运行 `botord compat pending REVISION NEW_DIRECTORY`。用已独立核对的 40 位小写提交号和项目外不存在的新目录替换参数。无须 Git 或网络；命令仅把传入的版本写到 W22，不鉴定源码来自哪个提交。核对输出的两个文件摘要；W24 与同次 W22 配套保管。禁止把已填文件放回源码、上传或提供给盲测参加者。
 
-- RunNorm-W22-pending.json 只预填固定模板来源、独立卷号和候选版本。所有实测结果留空；不能把示例渲染出的内容当作实际加载。
-- RunNorm-W24-pending.json 只预填静态入口与 64 个待核位置。未给观察时刻时，已用入口数和所需时长都返回 null，不是零调用。受限端应由独立清单补入两组客户和逐个对应的历史，见 W24。
+- BotOrd-W22-pending.json 只预填固定模板来源、独立卷号和候选版本。所有实测结果留空；不能把示例渲染出的内容当作实际加载。
+- BotOrd-W24-pending.json 只预填静态入口与 64 个待核位置。未给观察时刻时，已用入口数和所需时长都返回 null，不是零调用。受限端应由独立清单补入两组客户和逐个对应的历史，见 W24。
 
 **受限签收**：`acceptance::request(plan, revision, report, now)` 只生成待审请求。独立受信读取器给出按计划摘要、运行版本绑定的观察记录，不从网页接受“已核”标记。原始证据及批准留在受限端。合成合同与字段见 `app/tests/safeguards.rs`，不能把示例当实际凭证。
 
@@ -129,9 +129,9 @@
 - 15 个单元核对公开指纹集合；分别从渲染、已加载配置和实际生效实例得到同一规范化定义的摘要（启动参数、覆盖项、日历等）。常驻服务和定时器须活动。一次性服务不要求常驻，须与最近一次定时触发的实例相符且已成功退出，触发时间不得早于其最长间隔。每对定时器与服务填相同的触发实例摘要 `activation`，不同对之间不得复用。缺证不签收。
 - 独立复核人不能是负责人或任一写者。复核许可精确绑定整份证据；不能用复核许可写入、切换或退役。没有真实证据及授权时保持原入口。
 
-**核对整表缺项**（受限端 Bash）：`runnorm acceptance --report 已独立核对的运行版本 < private-w22.json`。不能把其他版本的结果改名后填入。输出仅含固定栏目、检查名、单元名和原因，不回显版本、人名、机器、私有清单或凭据。退出 0 只表示字段一致；不确认观察真实性、计划归属、复核人资格、许可或签收。真正的待审请求还须由受信宿主核对计划和独立身份。
+**核对整表缺项**（受限端 Bash）：`botord acceptance --report 已独立核对的运行版本 < private-w22.json`。不能把其他版本的结果改名后填入。输出仅含固定栏目、检查名、单元名和原因，不回显版本、人名、机器、私有清单或凭据。退出 0 只表示字段一致；不确认观察真实性、计划归属、复核人资格、许可或签收。真正的待审请求还须由受信宿主核对计划和独立身份。
 
-**只查服务缺项**（在受限端用 Bash）：`runnorm acceptance < private-w22.json`。只读标准输入，不启动服务，不写回表。可用未填完的表检查单元结构，`at` 是同次观察的 UTC 秒。输出限定为 RunNorm 登记的单元名和原因，不带机器、证据或额外单元名。退出 1 表示有缺项，2 表示输入错误；0 仅表示这 15 个单元的字段一致，不核验其他签收条件或实际运行，`approved` 永远为 false。
+**只查服务缺项**（在受限端用 Bash）：`botord acceptance < private-w22.json`。只读标准输入，不启动服务，不写回表。可用未填完的表检查单元结构，`at` 是同次观察的 UTC 秒。输出限定为 BotOrd 登记的单元名和原因，不带机器、证据或额外单元名。退出 1 表示有缺项，2 表示输入错误；0 仅表示这 15 个单元的字段一致，不核验其他签收条件或实际运行，`approved` 永远为 false。
 
 - `inactive` 是观察到未激活，`activity-unknown` 是未核实。两者都不能签收。`overdue` 表示最近触发超过最长间隔，等于上限仍可核验。一次性服务要核对该次成功记录，不要求常驻。
 - `units` 下的 `templates` / `observation-time` 指服务指纹或观察时间缺口。单元的 `missing`、`definition`、`proof`、`trigger`、`success`、`activation`、`reused-activation` 分别指缺项、定义不符、缺证、触发时间无效、对应成功记录无效、触发实例不匹配、跨组重复。不要据此自动启用、重启或重发。
@@ -148,9 +148,9 @@
 
 ## W24 · 保留优先
 
-`runnorm compat inventory` 输出 66 条静态入口及待核分组。来源为 `compat/routes.json`；方括号标注工作流页签。清单不是访问记录。两项受限清单需由宿主用 `register_clients` 展开到每个下游仓库与休眠端，并核对所有者和最长间隔，不能只填一条汇总。采集窗口按 UTC 秒左闭右开；有缺口、未知、重叠、近期调用、试点未签收或没有单独批准均保留。`Review.decide` 只给建议，不切流量、不删除文件。批准精确绑定入口、负责人、覆盖范围和证据摘要，证据变化需重批。
+`botord compat inventory` 输出 66 条静态入口及待核分组。来源为 `compat/routes.json`；方括号标注工作流页签。清单不是访问记录。两项受限清单需由宿主用 `register_clients` 展开到每个下游仓库与休眠端，并核对所有者和最长间隔，不能只填一条汇总。采集窗口按 UTC 秒左闭右开；有缺口、未知、重叠、近期调用、试点未签收或没有单独批准均保留。`Review.decide` 只给建议，不切流量、不删除文件。批准精确绑定入口、负责人、覆盖范围和证据摘要，证据变化需重批。
 
-**受限端只读核对**：`runnorm retirement` 从标准输入读取一份私有 JSON。四个顶层字段：`entries` 为已核对的兼容包 ENTRIES.json 内容；`clients` 为两组授权清单（按 register_clients 的 downstream / dormant 格式，逐项填 owner、restore、period）；`at` 为观察 UTC 秒；`history` 按展开后的完整入口键提供记录。原始清单和证据不进公开仓库。只返回计数、已知需要覆盖的秒数和 `approved:false`，不访问服务、不做审批。退出 1 表示有缺口或旧调用，2 表示格式或公开基线错误，0 也不代表可以退役。
+**受限端只读核对**：`botord retirement` 从标准输入读取一份私有 JSON。四个顶层字段：`entries` 为已核对的兼容包 ENTRIES.json 内容；`clients` 为两组授权清单（按 register_clients 的 downstream / dormant 格式，逐项填 owner、restore、period）；`at` 为观察 UTC 秒；`history` 按展开后的完整入口键提供记录。原始清单和证据不进公开仓库。只返回计数、已知需要覆盖的秒数和 `approved:false`，不访问服务、不做审批。退出 1 表示有缺口或旧调用，2 表示格式或公开基线错误，0 也不代表可以退役。
 
 - 每条记录填独立核实的 owner、period、restore、recovery_proof、complete 和从早到晚的 intervals（start、stop、calls、proof、complete）。G1 负责人，G2 周期，G3 采集或时间覆盖，G4 恢复依据，G6 受限清单。清单不完整时两个受限分组均不计作核实。used 统计窗口内已观察到调用的入口数，不是调用次数。即使后续采集有缺口，也保留已知调用。实测周期未知或小于登记值时不报覆盖已足，不能用更短周期消除其他入口的缺口。区间证据编号不得带首尾空白。
 - G5 核对实际落点，只填已观测值，不能从清单复制生成。普通深链用 `section` 填可见区块 ID（无 #）；#reflect / #ag-reflect 和 #expiry / #ag-expiry 落到 home，`panel` 对应 ag-reflect 或 ag-expiry；#direction 落到 tasks，panel 是 direction。#workflow 的四个页签保留 workflow 区块，panel 用可见页签 live、flow、rules 或 ci，不把方括号当网址。
@@ -158,8 +158,8 @@
 
 清单外的观测也要核对。已知类型且有具体标识的入口计入总数，窗口内有调用就计入 `used`。例如，在清单之外新增的定时器有调用，即使工作台零访问，也不能报告零使用。清单外记录一律保留 G3；已知周期只能延长窗口，周期不明记 G2；缺失的下游或休眠端清单另记 G6。出现 G2 或 G6 时 `seconds` 为 null。未知类型或空标识不充当有效入口。只输出汇总，不输出客户名或原始证据。
 
-在完整源码目录运行 `node tests/links-browser.cjs` 可离线核对 G5：使用已构建的本机核心、已有的 playwright-core 与 Chromium，在桌面和窄屏逐个打开 26 个工作台入口，读回实际显示的区块和页签。另用两条改成同名的任务，验证键盘或触控从提醒返回原任务，展开时才读该任务的记录。可用 `RUNNORM_CHROMIUM` 指定浏览器。仅使用合成页面和临时账本，不能把结果填作运行现场的调用证据。
+在完整源码目录运行 `node tests/links-browser.cjs` 可离线核对 G5：使用已构建的本机核心、已有的 playwright-core 与 Chromium，在桌面和窄屏逐个打开 26 个工作台入口，读回实际显示的区块和页签。另用两条改成同名的任务，验证键盘或触控从提醒返回原任务，展开时才读该任务的记录。可用 `BOTORD_CHROMIUM` 指定浏览器。仅使用合成页面和临时账本，不能把结果填作运行现场的调用证据。
 
-以 RunNorm 清单中的 64 个公开入口核对名称、类型、所属分组、最短周期、恢复路径和来源；私有下游及休眠端必须覆盖全部分组。少报一个旧入口、改变分组或缩短周期都不能据此退役。读取单项批准后，重新核对 W22 签收、W23 周签收、完整清单及同一观测快照。任一项撤权、冻结、过期或变化都保留原入口；新快照须重新评估并单独批准。核对只给建议，不执行退役。
+以 BotOrd 清单中的 64 个公开入口核对名称、类型、所属分组、最短周期、恢复路径和来源；私有下游及休眠端必须覆盖全部分组。少报一个旧入口、改变分组或缩短周期都不能据此退役。读取单项批准后，重新核对 W22 签收、W23 周签收、完整清单及同一观测快照。任一项撤权、冻结、过期或变化都保留原入口；新快照须重新评估并单独批准。核对只给建议，不执行退役。
 
 按 [升级和恢复说明](UPGRADE.md) 验证独立交付的源码包。恢复源码不会恢复或替换用户账本，不会启动服务。

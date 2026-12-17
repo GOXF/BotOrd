@@ -1,6 +1,6 @@
 //! Synthetic contracts for isolated ports. No CLI for vault access or write approval.
-use runnorm::actions::{Action, Authority, Port};
-use runnorm::*;
+use botord::actions::{Action, Authority, Port};
+use botord::*;
 use serde_json::{json, Value};
 use std::{
     cell::{Cell, RefCell},

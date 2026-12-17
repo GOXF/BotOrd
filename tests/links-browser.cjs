@@ -6,7 +6,7 @@ const fixture = require('./native-fixture.cjs')('links')
 assert.equal(fixture.links.length,26)
 const results = []
 ;(async () => {
-  const browser=await chromium.launch({headless:true,executablePath:process.env.RUNNORM_CHROMIUM,
+  const browser=await chromium.launch({headless:true,executablePath:process.env.BOTORD_CHROMIUM,
     args:['--disable-background-networking','--disable-sync','--disable-extensions']})
   try {
     for (const mode of ['local','preview']) for (const width of [1440,390]) {

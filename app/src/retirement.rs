@@ -4,7 +4,7 @@ use actions::Action;
 use cutover::{Pilot, DAY};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
-const PUBLIC_ROUTES: &str = "1362bb8f6ff12270d7e13a805ccbfaac6721523ffeea7c7577491440f4c50f2c";
+const PUBLIC_ROUTES: &str = "38f13e4a6162ea28de62e5c5c456b329b2db5cedb7d06fd1418e725a24a0bf9e";
 const CLIENTS: [&str; 2] = ["downstream", "dormant"];
 const CHANNELS: [&str; 8] = [
     "page",

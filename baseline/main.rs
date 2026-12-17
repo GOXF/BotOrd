@@ -48,7 +48,7 @@ fn main() -> io::Result<()> {
         _ => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: runnorm-baseline [--stream]",
+                "usage: botord-baseline [--stream]",
             ))
         }
     }

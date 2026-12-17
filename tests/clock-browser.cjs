@@ -3,7 +3,7 @@ const {chromium} = require('playwright-core')
 const assert = require('node:assert/strict')
 const fixture = require('./native-fixture.cjs')('clock')
 ;(async () => {
-  const browser = await chromium.launch({executablePath:process.env.RUNNORM_CHROMIUM, headless:true,
+  const browser = await chromium.launch({executablePath:process.env.BOTORD_CHROMIUM, headless:true,
     args:['--disable-background-networking','--disable-sync','--disable-extensions']})
   let ok = true
   try {

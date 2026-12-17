@@ -74,14 +74,14 @@ pub fn audit(root: &Path) -> Result<Value> {
             "templates/OPENING-SHORT.md",
             include_bytes!("../../templates/OPENING-SHORT.md"),
         ),
-        ("runnorm/local.js", include_bytes!("../../runnorm/local.js")),
+        ("botord/local.js", include_bytes!("../../botord/local.js")),
         (
-            "runnorm/local_plan.js",
-            include_bytes!("../../runnorm/local_plan.js"),
+            "botord/local_plan.js",
+            include_bytes!("../../botord/local_plan.js"),
         ),
         (
-            "runnorm/notifications.html",
-            include_bytes!("../../runnorm/notifications.html"),
+            "botord/notifications.html",
+            include_bytes!("../../botord/notifications.html"),
         ),
         ("app/ui/pulse.css", include_bytes!("../ui/pulse.css")),
         (
@@ -89,8 +89,8 @@ pub fn audit(root: &Path) -> Result<Value> {
             include_bytes!("../ui/trial-board.html"),
         ),
         (
-            "runnorm/trial.html",
-            include_bytes!("../../runnorm/trial.html"),
+            "botord/trial.html",
+            include_bytes!("../../botord/trial.html"),
         ),
         (
             "compat/pulse/fonts/inter.woff2",
@@ -231,7 +231,7 @@ pub fn pending(root: &Path, revision: &str, dir: &Path) -> Result<Value> {
     let mut files = Files::new();
     for (kind, value) in [("W22", w22), ("W24", w24)] {
         files.insert(
-            format!("RunNorm-{kind}-pending.json"),
+            format!("BotOrd-{kind}-pending.json"),
             format!("{}\n", serde_json::to_string_pretty(&value)?).into_bytes(),
         );
     }
@@ -323,10 +323,10 @@ pub fn restore(root: &Path, source: &Path, expected: &str, target: &Path) -> Res
     require(
         matches!(
             manifest["format"].as_str(),
-            Some("runnorm-compat-v1" | "runnorm-compat-v2")
+            Some("runnorm-compat-v1" | "runnorm-compat-v2" | "botord-compat-v2")
         ) && valid(string(&manifest["revision"])?)
             && (manifest["console"] == REVISION
-                // Older RunNorm recovery bundles used a different fixed manifest identity.
+                // Older BotOrd recovery bundles used a different fixed manifest identity.
                 || sha(string(&manifest["console"])?) == "66dfa7e689de3a2ae0647af16e461067026c5f3fd2fd6ca4032ec596567de237")
             && !files.is_empty()
             && hashes(&files) == manifest["files"],
@@ -382,14 +382,14 @@ pub fn build(root: &Path, dir: &Path) -> Result<Value> {
         "ENTRIES.json".into(),
         retirement::inventory()?.to_string().into_bytes(),
     );
-    let manifest = json!({"format":"runnorm-compat-v2","revision":revision,"console":REVISION,"files":hashes(&files)});
+    let manifest = json!({"format":"botord-compat-v2","revision":revision,"console":REVISION,"files":hashes(&files)});
     files.insert("MANIFEST.json".into(), manifest.to_string().into_bytes());
     let inner = pack(&files)?;
     let mut recovery = Files::new();
     recovery.insert("compatibility.sha256".into(), sha(&inner).into_bytes());
     recovery.insert("compatibility.zip".into(), inner);
-    recovery.insert("UPGRADE.md".into(), files["runnorm/UPGRADE.md"].clone());
-    recovery.insert("RESTORE.md".into(),b"Run a trusted RunNorm binary: runnorm compat restore ARCHIVE SEPARATE_SHA256 NEW_DIRECTORY\n".to_vec());
+    recovery.insert("UPGRADE.md".into(), files["botord/UPGRADE.md"].clone());
+    recovery.insert("RESTORE.md".into(),b"Run a trusted BotOrd binary: botord compat restore ARCHIVE SEPARATE_SHA256 NEW_DIRECTORY\n".to_vec());
     let outer = pack(&recovery)?;
     recovery.insert("recovery.zip".into(), outer);
     recovery.insert("ENTRIES.json".into(), files["ENTRIES.json"].clone());
@@ -428,12 +428,12 @@ mod tests {
     #[test]
     fn restore_requires_independent_hash_matching_manifest_and_empty_destination() -> Result<()> {
         let root = rules::root()?;
-        let tmp = std::env::temp_dir().join(format!("runnorm-restore-{}", id()?));
+        let tmp = std::env::temp_dir().join(format!("botord-restore-{}", id()?));
         fs::create_dir(&tmp)?;
         let archive = tmp.join("source.zip");
         let out = tmp.join("out");
         let mut files = Files::from([("docs/合成.md".into(), b"original".to_vec())]);
-        let manifest = json!({"format":"runnorm-compat-v2","revision":"a".repeat(40),"console":REVISION,"files":hashes(&files)});
+        let manifest = json!({"format":"botord-compat-v2","revision":"a".repeat(40),"console":REVISION,"files":hashes(&files)});
         files.insert("MANIFEST.json".into(), manifest.to_string().into_bytes());
         let raw = pack(&files)?;
         files.insert("docs/合成.md".into(), b"changed".to_vec());

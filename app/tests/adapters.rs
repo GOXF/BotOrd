@@ -1,10 +1,10 @@
 //! Synthetic hosts only: none of these ports connect to a real service.
 mod common;
-use common::Scratch;
-use runnorm::{
+use botord::{
     actions::{Action, Authority, Ops, Port},
     *,
 };
+use common::Scratch;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
@@ -582,7 +582,7 @@ fn incomplete_reference_index_is_unknown_not_a_withdrawal_and_no_rebind_on_repla
     let read = || sources::adoption_status(&db, dir, "p").map(|v| v[0].clone());
     assert_eq!(
         read()?["revision"],
-        "d93bfb8e99454027a762588cce2b8f4090c22305b7290bfe1c0d6bcecbb2ddc2"
+        "98fcbae1c4902c766dfc26d5aaa049736d7f31a5361fc989fec706ff9b986a8d"
     );
     assert_eq!(read()?["state"], "current");
     std::fs::write(dir.join(index), "missing")?;

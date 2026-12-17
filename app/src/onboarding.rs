@@ -41,7 +41,7 @@ pub fn export(root: &Path, value: &Path) -> Result<String> {
     let dest = external(root, value)?;
     let files = rules::opening(&rules::snapshot(root)?)?;
     fs::create_dir(&dest)?;
-    fs::create_dir_all(dest.join("skills/runnorm-init"))?;
+    fs::create_dir_all(dest.join("skills/botord-init"))?;
     let mut msg = "已导出到新目录，未安装、未上传：".to_owned();
     for (name, text) in files {
         write_new(&dest.join(name), text.as_bytes())?;
@@ -63,7 +63,7 @@ impl<'de> Deserialize<'de> for Registry {
                 self,
                 mut input: A,
             ) -> std::result::Result<Self::Value, A::Error> {
-                let mut names = BTreeSet::from(["runnorm".to_owned()]);
+                let mut names = BTreeSet::from(["botord".to_owned(), "runnorm".to_owned()]);
                 let mut items = Vec::new();
                 while let Some((name, value)) = input.next_entry::<String, String>()? {
                     let root = PathBuf::from(value);
@@ -116,7 +116,7 @@ fn revision(root: &Path) -> Option<String> {
         .then_some(format!("本地 HEAD {hash}"))
 }
 pub fn report(root: &Path, name: Option<&str>, registry: Option<&Path>) -> Result<String> {
-    let mut items = vec![("RunNorm".to_string(), root.to_owned())];
+    let mut items = vec![("BotOrd".to_string(), root.to_owned())];
     if let Some(path) = registry {
         let file = external(root, path)?;
         require(
@@ -135,6 +135,11 @@ pub fn report(root: &Path, name: Option<&str>, registry: Option<&Path>) -> Resul
         }
         out.push_str("\n请回复项目名或编号。");
         return Ok(out);
+    };
+    let name = if name.eq_ignore_ascii_case("RunNorm") {
+        "BotOrd"
+    } else {
+        name
     };
     let (selected, dir) = items
         .iter()
@@ -172,5 +177,5 @@ pub fn report(root: &Path, name: Option<&str>, registry: Option<&Path>) -> Resul
         docs.push(format!("{rel} {fp}"));
     }
     let head = if root == dir { revision(root) } else { None }.unwrap_or_else(|| "Git 未核".into());
-    Ok(format!("0. 自检：本机命令可运行。平台与能力档由接手者确认（甲：命令和 Git，乙：仅仓库，丙：仅对话）。\n1. 来源：RunNorm 本机版，只读核对，不连接外部服务。\n2. 项目：{selected} · {head}\n3. 项目资料（仅核文件指纹，正文由接手者阅读）：\n{}\n4. 核验：\n{}\n未核：远端、现场回执及操作权限。指纹不代表已读或已授权。\n5. 按 templates/reply.md 说明已读、未核和交接待办，汇报后等待需求。",docs.join("\n"),rules::audit(&body,false)?))
+    Ok(format!("0. 自检：本机命令可运行。平台与能力档由接手者确认（甲：命令和 Git，乙：仅仓库，丙：仅对话）。\n1. 来源：BotOrd 本机版，只读核对，不连接外部服务。\n2. 项目：{selected} · {head}\n3. 项目资料（仅核文件指纹，正文由接手者阅读）：\n{}\n4. 核验：\n{}\n未核：远端、现场回执及操作权限。指纹不代表已读或已授权。\n5. 按 templates/reply.md 说明已读、未核和交接待办，汇报后等待需求。",docs.join("\n"),rules::audit(&body,false)?))
 }

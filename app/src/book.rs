@@ -327,7 +327,7 @@ pub fn apply(db: &Connection, expected: &Value, change: Change<'_>) -> Result<Va
             let input = serde_json::from_value(
                 json!({"current":s,"action":action,"actor":actor,"generation":generation,"now":now,"until":until,"notice":notice,"confirmed":confirm}),
             )?;
-            t["state"] = runnorm_core::task::change(input).map_err(|_| Error::Review)?;
+            t["state"] = botord_core::task::change(input).map_err(|_| Error::Review)?;
             t["contact"] = Value::Null;
             if let Some(e) = evidence {
                 t["attrs"]["evidence"] = json!(e);

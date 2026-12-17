@@ -1,4 +1,4 @@
-use runnorm::*;
+use botord::*;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use std::fs;
@@ -369,7 +369,7 @@ fn original_dashboard_and_versioned_sheet_are_intact() -> Result<()> {
     );
     assert_eq!(
         sha(ui::trial()?),
-        "76a364c8af78a1a1c3eafb60feefd8913be1ae05941f9475a6cb831350a1524b"
+        "ad33fc59f99180b7132e3181857ee7a8b5b76b74ad19466ce7be03be550dcd8c"
     );
     let answers = (0..10)
         .map(|i| json!([i, 10000, 2, i, i]))
