@@ -1,4 +1,4 @@
-use runnorm::*;
+use botord::*;
 use serde_json::json;
 
 fn selftest() -> Result<()> {
@@ -16,7 +16,7 @@ fn selftest() -> Result<()> {
             && page.matches("<section id=\"").count() == 17
             && page.matches("data-ref=").count() == 28,
     )?;
-    println!("RunNorm Rust self-test: OK (memory only; 1 task, 17 sections, 28 references)");
+    println!("BotOrd Rust self-test: OK (memory only; 1 task, 17 sections, 28 references)");
     Ok(())
 }
 #[tokio::main]
@@ -29,7 +29,7 @@ async fn main() -> std::process::ExitCode {
                 Ok(())
             }
             Err(Error::Invalid) => Err(Error::Message(
-                "请核对认领参数，运行 runnorm --help 查看用法。",
+                "请核对认领参数，运行 botord --help 查看用法。",
             )),
             Err(e) => {
                 eprintln!("{e}");

@@ -1,5 +1,5 @@
 //! Offline fixtures only: no remote project, real worker, approval or outbound notification.
-use runnorm::*;
+use botord::*;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;

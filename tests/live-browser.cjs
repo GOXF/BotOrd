@@ -1,4 +1,4 @@
-// W09/W14: only a disposable preview. Keep the RunNorm renderer, replace its offline data source.
+// W09/W14: only a disposable preview. Keep the BotOrd renderer, replace its offline data source.
 const fs = require('node:fs'), assert = require('node:assert/strict')
 const {pathToFileURL} = require('node:url')
 const {chromium} = require('playwright-core')
@@ -6,7 +6,7 @@ const html = fs.readFileSync(process.argv[2], 'utf8')
 assert(html.includes('id="rn-demo"') && html.includes("connect-src 'none'") && html.includes('function rnLocal('))
 const url = pathToFileURL(process.argv[2]).href
 ;(async () => {
-  const browser = await chromium.launch({executablePath:process.env.RUNNORM_CHROMIUM, headless:true,
+  const browser = await chromium.launch({executablePath:process.env.BOTORD_CHROMIUM, headless:true,
     args:['--disable-background-networking','--disable-sync','--disable-extensions']})
   try {
     for (const width of [1366,900,390]) {

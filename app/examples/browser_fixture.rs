@@ -1,5 +1,5 @@
-//! Synthetic data for the RunNorm browser checks. Does not open a user ledger or socket.
-use runnorm::*;
+//! Synthetic data for the BotOrd browser checks. Does not open a user ledger or socket.
+use botord::*;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 fn save(db: &mut Connection, route: &str, data: Value, rev: i64, t: i64) -> Result<Value> {

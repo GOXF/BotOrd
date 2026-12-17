@@ -16,7 +16,7 @@ use std::{
     sync::Arc,
 };
 
-const HINT:&str="RunNorm 工作流规则，只读。先核对 fingerprint，需要时 get_rule；核对定制差异，不自动覆盖。参考资料用 ref_search。";
+const HINT:&str="BotOrd 工作流规则，只读。先核对 fingerprint，需要时 get_rule；核对定制差异，不自动覆盖。参考资料用 ref_search。";
 const MAX: usize = 2_000_000;
 pub struct Catalog {
     pub root: PathBuf,
@@ -25,15 +25,24 @@ pub struct Catalog {
 }
 impl Catalog {
     pub fn configured() -> Result<Self> {
-        let explicit = env::var_os("RUNNORM_ROOT").filter(|s| !s.is_empty());
-        let endpoint = optional_env("RUNNORM_RULE_ENDPOINT")?;
-        let ledger = env::var_os("RUNNORM_RULE_LEDGER").filter(|s| !s.is_empty());
+        let explicit = config_value("ROOT")?;
+        // An endpoint and its ledger must come from the same configuration namespace.
+        for prefix in ["BOTORD", "RUNNORM"] {
+            let set = |suffix: &str| {
+                env::var_os(format!("{prefix}_RULE_{suffix}")).is_some_and(|s| !s.is_empty())
+            };
+            if set("ENDPOINT") != set("LEDGER") {
+                return Err(Error::Message("请成对配置同一版本的规则端点和账本。"));
+            }
+        }
+        let endpoint = optional_env("RULE_ENDPOINT")?;
+        let ledger = config_value("RULE_LEDGER")?;
         let managed = match (endpoint, ledger) {
             (Some(name), Some(path)) => Some((PathBuf::from(path), name)),
             (None, None) => None,
             _ => {
                 return Err(Error::Message(
-                    "请同时核对 RUNNORM_RULE_ENDPOINT 和 RUNNORM_RULE_LEDGER。",
+                    "请同时核对 BOTORD_RULE_ENDPOINT 和 BOTORD_RULE_LEDGER。",
                 ))
             }
         };
@@ -67,13 +76,18 @@ impl Catalog {
                 .as_object()
                 .is_some_and(|m| m.len() == rules::catalog().len())
         {
-            names.push("runnorm-init");
+            names.push("botord-init");
         }
         names
     }
     fn skill(&self, body: &Value, name: &str) -> Result<String> {
+        let name = if name == "runnorm-init" {
+            "botord-init"
+        } else {
+            name
+        };
         require(self.skill_names(body).contains(&name))?;
-        if name == "runnorm-init" {
+        if name == "botord-init" {
             return Ok(rules::opening(body)?[2].1.clone());
         }
         let &[k, file, _, _, desc] = rules::entry(name)?;
@@ -133,7 +147,7 @@ impl Catalog {
                 };
                 Ok(
                     json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{},"experimental":{"skills":{}}},
-                    "serverInfo":{"name":"RunNorm","version":env!("CARGO_PKG_VERSION")},"instructions":HINT}),
+                    "serverInfo":{"name":"BotOrd","version":env!("CARGO_PKG_VERSION")},"instructions":HINT}),
                 )
             }
             "ping" => Ok(json!({})),
@@ -185,7 +199,7 @@ impl Catalog {
                 let mut resources = Vec::new();
                 for name in self.skill_names(&body) {
                     resources.push(json!({"name":name,"uri":format!("skill://{name}/SKILL.md"),"mimeType":"text/markdown",
-                        "description":if name=="runnorm-init"{"RunNorm 本机接入"}else{rules::entry(name)?[4]}}));
+                        "description":if name=="botord-init"{"BotOrd 本机接入"}else{rules::entry(name)?[4]}}));
                 }
                 if method == "skills/list" {
                     Ok(json!({"skills":resources}))
@@ -239,7 +253,7 @@ impl Catalog {
         match self.handle(method, &params) {
             Ok(mut result) => {
                 if params["_meta"]["io.modelcontextprotocol/protocolVersion"] == "2026-07-28" {
-                    result["_meta"] = json!({"io.modelcontextprotocol/serverInfo":{"name":"RunNorm","version":env!("CARGO_PKG_VERSION")}});
+                    result["_meta"] = json!({"io.modelcontextprotocol/serverInfo":{"name":"BotOrd","version":env!("CARGO_PKG_VERSION")}});
                 }
                 Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
             }
@@ -335,8 +349,8 @@ pub async fn run(args: &[String]) -> Result<()> {
             Ok(())
         }
         [flag, ip, port] if flag == "--http" && ip == "127.0.0.1" => {
-            let token = optional_env("RUNNORM_MCP_TOKEN")?.ok_or(Error::Message(
-                "HTTP 模式需要 RUNNORM_MCP_TOKEN；本机直接接入可用标准输入输出。",
+            let token = optional_env("MCP_TOKEN")?.ok_or(Error::Message(
+                "HTTP 模式需要 BOTORD_MCP_TOKEN；本机直接接入可用标准输入输出。",
             ))?;
             let listener = tokio::net::TcpListener::bind((
                 std::net::Ipv4Addr::LOCALHOST,
@@ -344,7 +358,7 @@ pub async fn run(args: &[String]) -> Result<()> {
             ))
             .await?;
             let host = listener.local_addr()?.to_string();
-            eprintln!("RunNorm 只读规则：http://{host}/mcp");
+            eprintln!("BotOrd 只读规则：http://{host}/mcp");
             let router = Router::new()
                 .route("/mcp", post(http))
                 .with_state(Arc::new(Host {
@@ -361,10 +375,10 @@ pub async fn run(args: &[String]) -> Result<()> {
     }
 }
 fn optional_env(key: &str) -> Result<Option<String>> {
-    match env::var(key) {
-        Err(env::VarError::NotPresent) => Ok(None),
-        Ok(value) if value.is_empty() => Ok(None),
-        Ok(value) if value.trim() == value => Ok(Some(value)),
-        _ => Err(Error::Invalid),
-    }
+    let Some(val) = config_value(key)? else {
+        return Ok(None);
+    };
+    let value = val.into_string().map_err(|_| Error::Invalid)?;
+    require(value.trim() == value)?;
+    Ok(Some(value))
 }

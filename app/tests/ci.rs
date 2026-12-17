@@ -1,5 +1,5 @@
 //! Simulate all writes in memory; never connect to a remote CI or GitHub account.
-use runnorm::{
+use botord::{
     ci::{Journal, Observer, Recovery},
     *,
 };

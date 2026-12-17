@@ -1,9 +1,9 @@
-use runnorm::{id, Result};
+use botord::{id, Result};
 use std::{fs, path::PathBuf};
 pub struct Scratch(pub PathBuf);
 impl Scratch {
     pub fn new() -> Result<Self> {
-        let path = std::env::temp_dir().join(format!("runnorm-check-{}", id()?));
+        let path = std::env::temp_dir().join(format!("botord-check-{}", id()?));
         fs::create_dir(&path)?;
         Ok(Self(path))
     }

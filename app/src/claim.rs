@@ -1,4 +1,4 @@
-//! Explicit local RUNNORM_CLAIM_DIR directory only. A stale generation can never release a replacement.
+//! Explicit local BOTORD_CLAIM_DIR directory only. A stale generation can never release a replacement.
 use crate::*;
 use serde_json::json;
 use std::{
@@ -22,8 +22,8 @@ fn read(path: &Path) -> Result<Value> {
     Ok(data)
 }
 pub fn run(args: &[String]) -> Result<String> {
-    let root = PathBuf::from(std::env::var_os("RUNNORM_CLAIM_DIR").ok_or(Error::Message(
-        "请显式指定仓库外的 RUNNORM_CLAIM_DIR 绝对路径。",
+    let root = PathBuf::from(config_value("CLAIM_DIR")?.ok_or(Error::Message(
+        "请显式指定仓库外的 BOTORD_CLAIM_DIR 绝对路径。",
     ))?);
     require(root.is_absolute())?;
     let mut flags = BTreeMap::new();

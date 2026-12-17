@@ -1,6 +1,6 @@
 mod common;
+use botord::*;
 use common::Scratch;
-use runnorm::*;
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -94,8 +94,12 @@ fn published_mcp_reads_one_authorized_snapshot_and_never_falls_back() -> Result<
     Ok(())
 }
 fn server() -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_runnorm"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_botord"));
     for var in [
+        "BOTORD_ROOT",
+        "BOTORD_RULE_ENDPOINT",
+        "BOTORD_RULE_LEDGER",
+        "BOTORD_MCP_TOKEN",
         "RUNNORM_ROOT",
         "RUNNORM_RULE_ENDPOINT",
         "RUNNORM_RULE_LEDGER",
@@ -111,16 +115,27 @@ fn server() -> Command {
 }
 #[test]
 fn incomplete_managed_configuration_does_not_serve_local_rules() -> Result<()> {
-    for name in ["RUNNORM_RULE_LEDGER", "RUNNORM_RULE_ENDPOINT"] {
+    for name in [
+        "BOTORD_RULE_LEDGER",
+        "BOTORD_RULE_ENDPOINT",
+        "RUNNORM_RULE_LEDGER",
+        "RUNNORM_RULE_ENDPOINT",
+    ] {
         let out = server()
             .env(name, "not-a-real-endpoint")
             .arg("--check")
             .output()?;
         assert!(!out.status.success() && out.stdout.is_empty());
     }
+    let mixed = server()
+        .env("BOTORD_RULE_ENDPOINT", "fixture")
+        .env("RUNNORM_RULE_LEDGER", "without-a-partner")
+        .arg("--check")
+        .output()?;
+    assert!(!mixed.status.success() && mixed.stdout.is_empty());
     let missing = server().args(["--http", "127.0.0.1", "0"]).output()?;
     assert!(!missing.status.success() && missing.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&missing.stderr).contains("RUNNORM_MCP_TOKEN"));
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("BOTORD_MCP_TOKEN"));
     Ok(())
 }
 
@@ -180,7 +195,7 @@ fn explicit_loopback_mcp_checks_host_origin_bearer_and_type() -> Result<()> {
     let mut proc = Local(
         server()
             .args(["--http", "127.0.0.1", "0"])
-            .env("RUNNORM_MCP_TOKEN", &token)
+            .env("BOTORD_MCP_TOKEN", &token)
             .spawn()?,
     );
     let mut line = String::new();
@@ -226,12 +241,12 @@ fn explicit_loopback_mcp_checks_host_origin_bearer_and_type() -> Result<()> {
 }
 
 #[test]
-#[ignore = "build --release -p runnorm-core first; runs only a temporary verified copy"]
+#[ignore = "build --release -p botord-core first; runs only a temporary verified copy"]
 fn verified_agent_resumes_from_durable_cursor_and_uninstalls_after_drain() -> Result<()> {
     use std::env::consts::{ARCH, EXE_SUFFIX, OS};
     let src = rules::root()?
         .join("target/release")
-        .join(format!("runnorm-core{EXE_SUFFIX}"));
+        .join(format!("botord-core{EXE_SUFFIX}"));
     let tmp = Scratch::new()?;
     let folder = tmp.0.join("agent");
     let hash = sha(fs::read(src)?);
@@ -279,8 +294,8 @@ fn local_claim_requires_task_holder_and_current_generation_and_never_lists_recei
 {
     let dir = Scratch::new()?;
     let run = |args: &[&str], code: i32| -> Result<String> {
-        let output = Command::new(env!("CARGO_BIN_EXE_runnorm"))
-            .env("RUNNORM_CLAIM_DIR", &dir.0)
+        let output = Command::new(env!("CARGO_BIN_EXE_botord"))
+            .env("BOTORD_CLAIM_DIR", &dir.0)
             .arg("claim")
             .args(args)
             .output()?;

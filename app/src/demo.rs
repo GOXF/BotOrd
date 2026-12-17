@@ -55,7 +55,7 @@ impl Drop for Scratch {
 }
 impl Scratch {
     fn new() -> Result<Self> {
-        let path = std::env::temp_dir().join(format!("runnorm-demo-{}", id()?));
+        let path = std::env::temp_dir().join(format!("botord-demo-{}", id()?));
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;

@@ -1,10 +1,10 @@
-//! Compile the RunNorm workbench into the executable. Never load a live host template.
+//! Compile the BotOrd workbench into the executable. Never load a live host template.
 use crate::*;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::json;
 use std::collections::BTreeSet;
 
-pub const TRIAL_ID: &str = "543d130eb5844d5cfd6819d292ac9e465af4e50a74de5ca9ab0e434a4982b232";
+pub const TRIAL_ID: &str = "62fbac7a8656a6e5d631bb89a6cd25ec1cada21d826f7ff9b9c43088b9db3e4f";
 pub const STYLE_ID: &str = "7ec9ec634515140cf234949a37f80133d15275d98587544e37234b4236e81c36";
 const SOURCE: &str = include_str!("../ui/sections.html");
 const OPENING: &str = include_str!("../../templates/OPENING.md");
@@ -83,7 +83,7 @@ fn surface(template: &str) -> Result<String> {
         .replace("@@MATERIALS@@", &materials()?))
 }
 fn notices() -> String {
-    include_str!("../../runnorm/notifications.html")
+    include_str!("../../botord/notifications.html")
         .replace("@@EVENTS@@",r#"{"task": "任务提醒", "progress": "进度汇报", "expiry": "续费到期", "reflect": "自问提醒", "pr": "PR 动态", "ci": "CI 状态"}"#)
         .replace("@@CHANNELS@@",r#"{"default": "沿用原通道", "wx": "微信机器人", "ntfy": "ntfy", "sct": "Server酱", "off": "关闭"}"#)
         .replace("@@REQUEST@@","fetch('__tasks/notifications',cfg ? {method:'POST',headers:{'Content-Type':'application/json'},\n         body:JSON.stringify(cfg)} : {cache:'no-store'})")
@@ -93,11 +93,8 @@ fn notices() -> String {
 }
 pub fn template() -> Result<String> {
     let html = surface(include_str!("../ui/local.html"))?
-        .replace("@@LOCAL@@", include_str!("../../runnorm/local.js"))
-        .replace(
-            "@@LOCAL_PLAN@@",
-            include_str!("../../runnorm/local_plan.js"),
-        )
+        .replace("@@LOCAL@@", include_str!("../../botord/local.js"))
+        .replace("@@LOCAL_PLAN@@", include_str!("../../botord/local_plan.js"))
         .replace("@@NOTICES@@", &notices());
     require(html.matches("@@SNAPSHOT@@").count() == 1)?;
     Ok(html)
@@ -117,7 +114,7 @@ pub fn preview() -> Result<String> {
 }
 pub fn trial() -> Result<String> {
     let board = sections(include_str!("../ui/trial-board.html"))?;
-    let sheet = include_str!("../../runnorm/trial.html").replace("@@DASHBOARD@@", &escape(&board));
+    let sheet = include_str!("../../botord/trial.html").replace("@@DASHBOARD@@", &escape(&board));
     if sha(&sheet) != TRIAL_ID {
         return Err(Error::Message(
             "独立盲测卷已变化，请先复核新卷，不得混用旧答卷",

@@ -105,7 +105,7 @@ pub fn historical() -> Result<Value> {
     Ok(items)
 }
 const STATUSES: [&str; 4] = ["借鉴", "参考", "备用", "弃用"];
-const BEGIN: &str = "<!-- 索引开始：由 runnorm references --index 生成，勿手改 -->";
+const BEGIN: &str = "<!-- 索引开始：由 botord references --index 生成，勿手改 -->";
 const END: &str = "<!-- 索引结束 -->";
 fn reference(slug: &str, content: &str) -> Result<Value> {
     require(

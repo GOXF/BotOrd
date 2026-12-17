@@ -43,7 +43,10 @@ pub fn local_path() -> Result<PathBuf> {
         .map(PathBuf::from)
         .or_else(|| env::home_dir().map(|p| p.join(".local/share")))
         .ok_or(Error::Invalid)?;
-    let folder = base.join("RunNorm");
+    local_path_in(&base)
+}
+
+fn has_ledger(folder: &Path) -> Result<bool> {
     require(
         folder.is_absolute()
             && !folder.to_string_lossy().starts_with(r"\\")
@@ -53,15 +56,46 @@ pub fn local_path() -> Result<PathBuf> {
                 .any(|c| matches!(c, Component::ParentDir | Component::CurDir)),
     )?;
     for p in folder.ancestors() {
-        if let Ok(m) = p.symlink_metadata() {
-            require(!m.file_type().is_symlink())?;
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                require(m.file_attributes() & 0x400 == 0)?;
-            }
+        let m = match p.symlink_metadata() {
+            Ok(m) => m,
+            Err(e) if e.kind() == ErrorKind::NotFound => continue,
+            Err(e) => return Err(e.into()),
+        };
+        require(m.is_dir() && !m.file_type().is_symlink())?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            require(m.file_attributes() & 0x400 == 0)?;
         }
-        require(!p.join(".git").exists() && !p.join("Cargo.toml").is_file())?;
+        require(!p.join(".git").try_exists()? && !p.join("Cargo.toml").try_exists()?)?;
+    }
+    let path = folder.join("local.db");
+    let present = regular(&path)?;
+    if present && path.metadata()?.len() == 0 {
+        return Err(Error::Damaged);
+    }
+    // Sidecars without a database may be the remains of an interrupted recovery.
+    for file in ["local.db-journal", "local.db-wal", "local.db-shm"] {
+        if regular(&folder.join(file))? && !present {
+            return Err(Error::Damaged);
+        }
+    }
+    Ok(present)
+}
+
+fn local_path_in(base: &Path) -> Result<PathBuf> {
+    let legacy = base.join("RunNorm");
+    let folder = base.join("BotOrd");
+    // Check both before creating anything. Never move, merge or pick the newest ledger.
+    let old = has_ledger(&legacy)?;
+    let current = has_ledger(&folder)?;
+    if old && current {
+        return Err(Error::Message(
+            "RunNorm 和 BotOrd 目录中都有本机账本，请先分别备份并确认要使用哪一份。",
+        ));
+    }
+    if old {
+        return Ok(legacy.join("local.db"));
     }
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
@@ -134,4 +168,94 @@ fn initialize(mut db: Connection) -> Result<Connection> {
     }
     tx.commit()?;
     Ok(db)
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    struct Scratch(PathBuf);
+    impl Scratch {
+        fn new() -> Result<Self> {
+            let base = env::temp_dir();
+            #[cfg(unix)]
+            let base = base.canonicalize()?;
+            let path = base.join(format!("botord-path-{}", id()?));
+            fs::create_dir(&path)?;
+            Ok(Self(path))
+        }
+    }
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn new_ledger_uses_botord_even_with_an_empty_old_directory() -> Result<()> {
+        let tmp = Scratch::new()?;
+        let base = &tmp.0;
+        let path = base.join("BotOrd/local.db");
+        assert_eq!(local_path_in(base)?, path);
+        assert!(!base.join("RunNorm").exists());
+        fs::create_dir(base.join("RunNorm"))?;
+        assert_eq!(local_path_in(base)?, path);
+        drop(open(&path)?);
+        assert_eq!(local_path_in(base)?, path);
+        Ok(())
+    }
+
+    #[test]
+    fn legacy_ledger_stays_in_place_and_two_ledgers_are_ambiguous() -> Result<()> {
+        let tmp = Scratch::new()?;
+        let base = &tmp.0;
+        let old = base.join("RunNorm/local.db");
+        let new = base.join("BotOrd/local.db");
+        fs::create_dir(base.join("RunNorm"))?;
+        drop(open(&old)?);
+        let original = fs::read(&old)?;
+        assert_eq!(local_path_in(base)?, old);
+        assert!(!base.join("BotOrd").exists());
+        fs::create_dir(base.join("BotOrd"))?;
+        assert_eq!(local_path_in(base)?, old);
+        drop(open(&new)?);
+        let other = fs::read(&new)?;
+        assert!(matches!(local_path_in(base), Err(Error::Message(_))));
+        assert_eq!(fs::read(old)?, original);
+        assert_eq!(fs::read(new)?, other);
+        Ok(())
+    }
+
+    #[test]
+    fn broken_legacy_layout_never_falls_back_to_a_blank_ledger() -> Result<()> {
+        let tmp = Scratch::new()?;
+        let base = &tmp.0;
+        let old = base.join("RunNorm");
+        fs::write(&old, b"not a directory")?;
+        assert!(local_path_in(base).is_err());
+        fs::remove_file(&old)?;
+        fs::create_dir(&old)?;
+        fs::write(old.join("local.db-wal"), b"orphan")?;
+        assert!(local_path_in(base).is_err());
+        fs::remove_file(old.join("local.db-wal"))?;
+        let path = old.join("local.db");
+        fs::write(&path, b"")?;
+        assert!(local_path_in(base).is_err());
+        fs::write(&path, b"damaged")?;
+        assert!(open(&local_path_in(base)?).is_err());
+        fs::hard_link(&path, base.join("duplicate"))?;
+        assert!(local_path_in(base).is_err());
+        assert!(!base.join("BotOrd").exists());
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_legacy_link_is_not_an_absent_directory() -> Result<()> {
+        let tmp = Scratch::new()?;
+        std::os::unix::fs::symlink(tmp.0.join("missing"), tmp.0.join("RunNorm"))?;
+        assert!(local_path_in(&tmp.0).is_err());
+        assert!(!tmp.0.join("BotOrd").exists());
+        Ok(())
+    }
 }

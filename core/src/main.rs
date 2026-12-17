@@ -1,4 +1,4 @@
-use runnorm_core::line;
+use botord_core::line;
 use std::io::{self, BufRead, Write};
 
 fn main() -> io::Result<()> {
