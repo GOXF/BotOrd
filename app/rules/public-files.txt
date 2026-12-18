@@ -1,6 +1,7 @@
 .cargo/config.toml
 .gitattributes
 .gitignore
+.github/workflows/check.yml
 AGENTS.md
 app/Cargo.toml
 app/examples/browser_fixture.rs
