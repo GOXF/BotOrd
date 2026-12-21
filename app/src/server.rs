@@ -50,6 +50,7 @@ pub struct Desktop {
     prefix: String,
     shutdown: Notify,
     access: Option<access::Access>,
+    sessions: access::Sessions,
 }
 fn reply(code: StatusCode, body: String, html: bool) -> Response {
     (
@@ -103,12 +104,6 @@ fn failure(err: Error, read: bool) -> Response {
 async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let h = &parts.headers;
-    if let Some(access) = &app.access {
-        if !access.allows(one(h, "authorization")) {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-            return challenge();
-        }
-    }
     // Loopback pins the exact host; a password-protected address answers under any name it is reached by.
     let host = match &app.access {
         None => Some(app.host.as_str()).filter(|host| one(h, "host") == Some(host)),
@@ -120,6 +115,56 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         .and_then(|path| path.as_str().strip_prefix(&app.prefix))
         .filter(|_| host.is_some());
     let get = parts.method == Method::GET;
+    let secure = one(h, "x-forwarded-proto") == Some("https");
+    if let Some(access) = &app.access {
+        let now = Timestamp::now().as_second();
+        let same_origin = host.is_some_and(|host| {
+            one(h, "origin")
+                .is_some_and(|o| o == format!("http://{host}") || o == format!("https://{host}"))
+        });
+        match (route, get) {
+            (Some("login" | "login?e=1"), true) => {
+                return login_reply(StatusCode::OK, access::login_page(route == Some("login?e=1")))
+            }
+            (Some("__login"), false) => {
+                if !same_origin {
+                    return reject(StatusCode::FORBIDDEN, "");
+                }
+                let Ok(Ok(bytes)) =
+                    tokio::time::timeout(Duration::from_secs(8), to_bytes(body, 4096)).await
+                else {
+                    return reject(StatusCode::BAD_REQUEST, "");
+                };
+                let password = access::form_password(&bytes).unwrap_or_default();
+                if !access.check(&password) {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    return see_other("login?e=1", None);
+                }
+                return match app.sessions.open(now) {
+                    Ok(token) => see_other("./", Some(access::set_cookie(&token, secure))),
+                    Err(err) => failure(err, true),
+                };
+            }
+            _ => {}
+        }
+        let cookie = one(h, "cookie");
+        let signed_in = app.sessions.valid(cookie, now) || access.allows(one(h, "authorization"));
+        if !signed_in {
+            if one(h, "authorization").is_some() {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            return if get && route == Some("") {
+                see_other("login", None)
+            } else {
+                reject(StatusCode::UNAUTHORIZED, "登录已失效，请刷新页面重新登录。")
+            };
+        }
+        if route == Some("__exit") && !get && same_origin {
+            // On a shared address, 「退出」 signs this browser out and keeps serving.
+            app.sessions.close(cookie);
+            return see_other_json(access::clear_cookie(secure));
+        }
+    }
     let (route, input) = if get {
         match route.filter(|s| GETS.contains(s)) {
             Some(r) => (r.to_owned(), None),
@@ -167,10 +212,7 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             if value != json!({}) {
                 return failure(Error::Invalid, false);
             }
-            // A shared address keeps serving; only the person at the machine stops it.
-            if app.access.is_none() {
-                app.shutdown.notify_one();
-            }
+            app.shutdown.notify_one();
             return reply(StatusCode::OK, json!({"ok":true}).to_string(), false);
         }
         let rev = one(h, "if-match").and_then(|s| s.parse::<i64>().ok());
@@ -215,6 +257,7 @@ impl Desktop {
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
             shutdown: Notify::new(),
             access: None,
+            sessions: access::Sessions::default(),
         }))
     }
     /// A fixed address for a LAN or a server. The path is `/` so it can be bookmarked; the password guards it.
@@ -229,6 +272,7 @@ impl Desktop {
             prefix: "/".to_owned(),
             shutdown: Notify::new(),
             access: Some(access),
+            sessions: access::Sessions::default(),
         }))
     }
     pub fn url(&self) -> String {
@@ -264,20 +308,37 @@ fn browse(url: &str) {
         .stderr(Stdio::null())
         .spawn();
 }
-fn challenge() -> Response {
+fn login_reply(code: StatusCode, body: String) -> Response {
     (
-        StatusCode::UNAUTHORIZED,
+        code,
         [
-            (
-                "www-authenticate",
-                "Basic realm=\"BotOrd\", charset=\"UTF-8\"",
-            ),
+            ("content-type", "text/html; charset=utf-8"),
             ("cache-control", "no-store"),
-            ("content-type", "text/plain; charset=utf-8"),
+            ("x-content-type-options", "nosniff"),
+            ("referrer-policy", "no-referrer"),
+            ("content-security-policy", access::LOGIN_CSP),
         ],
-        "需要 BotOrd 访问密码。",
+        body,
     )
         .into_response()
+}
+fn see_other(location: &str, cookie: Option<String>) -> Response {
+    let mut response = (
+        StatusCode::SEE_OTHER,
+        [("location", location), ("cache-control", "no-store")],
+    )
+        .into_response();
+    if let Some(c) = cookie.and_then(|c| c.parse().ok()) {
+        response.headers_mut().insert("set-cookie", c);
+    }
+    response
+}
+fn see_other_json(cookie: String) -> Response {
+    let mut response = reply(StatusCode::OK, json!({"ok":true}).to_string(), false);
+    if let Ok(c) = cookie.parse() {
+        response.headers_mut().insert("set-cookie", c);
+    }
+    response
 }
 /// `botord serve 地址:端口`: fixed address, password required, for a LAN or behind a server's HTTPS proxy.
 pub async fn shared_run(listen: &str) -> Result<()> {

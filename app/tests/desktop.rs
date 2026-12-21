@@ -407,36 +407,49 @@ fn shared_address_requires_the_password() -> Result<()> {
         s.read_to_string(&mut out)?;
         Ok(out)
     };
-    let get = |auth: &str| {
+    const H: &str = "Host: app.example\r\n";
+    let get = |path: &str, extra: &str| {
         send(format!(
-            "GET / HTTP/1.1\r\nHost: botord.example:8443\r\n{auth}Connection: close\r\n\r\n"
+            "GET {path} HTTP/1.1\r\n{H}{extra}Connection: close\r\n\r\n"
         ))
     };
-    assert!(get("")?.starts_with("HTTP/1.1 401"));
-    let wrong = format!(
-        "Authorization: Basic {}\r\n",
-        STANDARD.encode("u:nope-nope-nope")
-    );
-    assert!(get(&wrong)?.starts_with("HTTP/1.1 401"));
-    let good = format!(
-        "Authorization: Basic {}\r\n",
-        STANDARD.encode("u:correct horse battery")
-    );
-    let page = get(&good)?;
-    assert!(
-        page.starts_with("HTTP/1.1 200"),
-        "{}",
-        &page[..page.len().min(200)]
-    );
-    // Same-origin writes through an HTTPS proxy are accepted; other origins are not.
-    let post = |origin: &str| {
+    let post = |path: &str, origin: &str, extra: &str, ctype: &str, body: &str| {
         send(format!(
-            "POST /__exit HTTP/1.1\r\nHost: botord.example:8443\r\n{good}Origin: {origin}\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+            "POST {path} HTTP/1.1\r\n{H}Origin: {origin}\r\n{extra}Content-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
         ))
     };
-    assert!(post("https://evil.example")?.starts_with("HTTP/1.1 403"));
-    assert!(post("https://botord.example:8443")?.starts_with("HTTP/1.1 200"));
-    // Exit does not stop a shared address.
-    assert!(get(&good)?.starts_with("HTTP/1.1 200"));
+    // Signed out: the page sends the browser to the login form; the API refuses.
+    let out = get("/", "")?;
+    assert!(out.starts_with("HTTP/1.1 303") && out.contains("location: login"), "{out}");
+    assert!(get("/__tasks/state", "")?.starts_with("HTTP/1.1 401"));
+    assert!(get("/login", "")?.contains("访问密码"));
+    // Wrong password goes back with an error; cross-site posts are refused.
+    let form = "application/x-www-form-urlencoded";
+    let out = post("/__login", "https://app.example", "", form, "password=nope-nope-nope")?;
+    assert!(out.contains("location: login?e=1"), "{out}");
+    assert!(get("/login?e=1", "")?.contains("密码不对"));
+    assert!(post("/__login", "https://evil.example", "", form, "password=correct+horse+battery")?
+        .starts_with("HTTP/1.1 403"));
+    // Right password: a session cookie, then the workbench.
+    let out = post("/__login", "https://app.example", "X-Forwarded-Proto: https\r\n", form, "password=correct+horse+battery")?;
+    assert!(out.starts_with("HTTP/1.1 303") && out.contains("location: ./"), "{out}");
+    let set = out
+        .lines()
+        .find_map(|l| l.strip_prefix("set-cookie: "))
+        .expect("session cookie");
+    assert!(set.contains("HttpOnly") && set.contains("Secure") && set.contains("SameSite=Strict"));
+    let cookie = format!("Cookie: {}\r\n", set.split(';').next().unwrap_or_default());
+    assert!(get("/", &cookie)?.starts_with("HTTP/1.1 200"));
+    // Scripts may still use HTTP Basic.
+    let basic = format!("Authorization: Basic {}\r\n", STANDARD.encode("u:correct horse battery"));
+    assert!(get("/__tasks/state", &basic)?.starts_with("HTTP/1.1 200"));
+    // Exit from another origin is refused; from the page it signs out and keeps serving.
+    let json_type = "application/json";
+    assert!(post("/__exit", "https://evil.example", &cookie, json_type, "{}")?.starts_with("HTTP/1.1 403"));
+    let out = post("/__exit", "https://app.example", &cookie, json_type, "{}")?;
+    assert!(out.starts_with("HTTP/1.1 200") && out.contains("Max-Age=0"), "{out}");
+    assert!(get("/", &cookie)?.starts_with("HTTP/1.1 303"));
+    assert!(get("/login", "")?.starts_with("HTTP/1.1 200"));
     Ok(())
 }

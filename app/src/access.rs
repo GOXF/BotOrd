@@ -167,3 +167,111 @@ mod tests {
         assert!(Access::new("short").is_err());
     }
 }
+
+/// Signed-in browsers. Kept in memory: a restart signs everyone out.
+pub struct Sessions(std::sync::Mutex<std::collections::HashMap<String, i64>>);
+pub const COOKIE: &str = "botord_session";
+const SESSION_DAYS: i64 = 30;
+
+impl Default for Sessions {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new(std::collections::HashMap::new()))
+    }
+}
+impl Sessions {
+    pub fn open(&self, now: i64) -> Result<String> {
+        let token = URL_SAFE_NO_PAD.encode(random::<32>()?);
+        let mut map = self.0.lock().map_err(|_| Error::Damaged)?;
+        map.retain(|_, until| *until > now);
+        require(map.len() < 1000)?;
+        map.insert(token.clone(), now + SESSION_DAYS * 86_400);
+        Ok(token)
+    }
+    pub fn valid(&self, cookie_header: Option<&str>, now: i64) -> bool {
+        let Some(token) = cookie(cookie_header) else {
+            return false;
+        };
+        self.0
+            .lock()
+            .map(|map| map.get(token).is_some_and(|until| *until > now))
+            .unwrap_or(false)
+    }
+    pub fn close(&self, cookie_header: Option<&str>) {
+        if let (Some(token), Ok(mut map)) = (cookie(cookie_header), self.0.lock()) {
+            map.remove(token);
+        }
+    }
+}
+fn cookie(header: Option<&str>) -> Option<&str> {
+    header?
+        .split(';')
+        .filter_map(|kv| kv.trim().split_once('='))
+        .find(|(k, _)| *k == COOKIE)
+        .map(|(_, v)| v)
+        .filter(|v| v.len() == 43)
+}
+pub fn set_cookie(token: &str, secure: bool) -> String {
+    format!(
+        "{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}{}",
+        SESSION_DAYS * 86_400,
+        if secure { "; Secure" } else { "" }
+    )
+}
+pub fn clear_cookie(secure: bool) -> String {
+    format!(
+        "{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{}",
+        if secure { "; Secure" } else { "" }
+    )
+}
+/// The password from a `password=...` form body.
+pub fn form_password(body: &[u8]) -> Option<String> {
+    let text = std::str::from_utf8(body).ok()?;
+    text.split('&')
+        .filter_map(|kv| kv.split_once('='))
+        .find(|(k, _)| *k == "password")
+        .map(|(_, v)| v.replace('+', " "))
+        .and_then(|v| {
+            percent_encoding::percent_decode_str(&v)
+                .decode_utf8()
+                .ok()
+                .map(|s| s.into_owned())
+        })
+}
+pub const LOGIN_CSP: &str = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'unsafe-inline'";
+pub fn login_page(failed: bool) -> String {
+    format!(
+        r#"<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · BotOrd</title><style>
+body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;color:#e6edf3;font:16px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}}
+form{{width:min(340px,88vw);padding:32px 28px;border:1px solid #30363d;border-radius:14px;background:#161b22}}
+h1{{margin:0 0 4px;font-size:22px}}p{{margin:0 0 20px;color:#8b949e;font-size:14px}}
+label{{display:block;font-size:14px;margin-bottom:6px}}
+input{{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #30363d;border-radius:8px;background:#0d1117;color:#e6edf3;font-size:16px}}
+button{{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;background:#2f81f7;color:#fff;font-size:16px;cursor:pointer}}
+.err{{color:#f85149;font-size:14px;margin:10px 0 0}}</style></head><body>
+<form method="post" action="__login"><h1>BotOrd · 有序</h1><p>输入访问密码进入工作台</p>
+<label for="pw">密码</label><input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>{}
+<button type="submit">登录</button></form></body></html>"#,
+        if failed {
+            r#"<div class="err">密码不对，请再试一次。</div>"#
+        } else {
+            ""
+        }
+    )
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::*;
+    #[test]
+    fn sessions_and_form() {
+        let s = Sessions::default();
+        let t = s.open(100).unwrap();
+        let header = format!("a=b; {COOKIE}={t}");
+        assert!(s.valid(Some(&header), 101));
+        assert!(!s.valid(Some(&header), 100 + SESSION_DAYS * 86_400 + 1));
+        s.close(Some(&header));
+        assert!(!s.valid(Some(&header), 101));
+        assert_eq!(form_password(b"password=a%2Bb+c%E4%BD%A0"), Some("a+b c你".into()));
+        assert_eq!(form_password(b"x=1"), None);
+    }
+}
