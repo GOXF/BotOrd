@@ -271,7 +271,10 @@ mod session_tests {
         assert!(!s.valid(Some(&header), 100 + SESSION_DAYS * 86_400 + 1));
         s.close(Some(&header));
         assert!(!s.valid(Some(&header), 101));
-        assert_eq!(form_password(b"password=a%2Bb+c%E4%BD%A0"), Some("a+b c你".into()));
+        assert_eq!(
+            form_password(b"password=a%2Bb+c%E4%BD%A0"),
+            Some("a+b c你".into())
+        );
         assert_eq!(form_password(b"x=1"), None);
     }
 }

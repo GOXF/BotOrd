@@ -124,7 +124,10 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         });
         match (route, get) {
             (Some("login" | "login?e=1"), true) => {
-                return login_reply(StatusCode::OK, access::login_page(route == Some("login?e=1")))
+                return login_reply(
+                    StatusCode::OK,
+                    access::login_page(route == Some("login?e=1")),
+                )
             }
             (Some("__login"), false) => {
                 if !same_origin {
