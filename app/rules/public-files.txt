@@ -71,6 +71,7 @@ app/tests/desktop.rs
 app/tests/intake.rs
 app/tests/safeguards.rs
 app/tests/workflow.rs
+app/ui/console.html
 app/ui/local.html
 app/ui/materials.html
 app/ui/preview.html

@@ -486,7 +486,12 @@ fn shared_address_requires_the_password() -> Result<()> {
         .expect("session cookie");
     assert!(set.contains("HttpOnly") && set.contains("Secure") && set.contains("SameSite=Strict"));
     let cookie = format!("Cookie: {}\r\n", set.split(';').next().unwrap_or_default());
-    assert!(get("/", &cookie)?.starts_with("HTTP/1.1 200"));
+    let old = get("/", &cookie)?;
+    assert!(old.starts_with("HTTP/1.1 200") && old.contains("href=\"console\""));
+    // The seven-centre workbench sits beside the original page and links back to it.
+    let new = get("/console", &cookie)?;
+    assert!(new.starts_with("HTTP/1.1 200"), "{}", &new[..new.len().min(300)]);
+    assert!(new.contains("AI 协作中心") && new.contains("href=\"./\"") && !new.contains("@@"));
     // Scripts may still use HTTP Basic.
     let basic = format!(
         "Authorization: Basic {}\r\n",
