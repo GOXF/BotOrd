@@ -99,6 +99,12 @@ pub fn template() -> Result<String> {
     require(html.matches("@@SNAPSHOT@@").count() == 1)?;
     Ok(html)
 }
+/// The seven-centre workbench, the main page; the original page moves to `classic`. Same ledger, same APIs.
+pub fn console() -> Result<String> {
+    let html = include_str!("../ui/console.html").to_owned();
+    require(html.matches("@@SNAPSHOT@@").count() == 1 && html.matches("@@").count() == 2)?;
+    Ok(html)
+}
 pub fn render(template: &str, snapshot: &Value, now: i64) -> Result<String> {
     let date = local(now)?;
     Ok(template

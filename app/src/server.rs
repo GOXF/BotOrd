@@ -19,8 +19,9 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 5] = [
+const GETS: [&str; 6] = [
     "",
+    "classic",
     "__tasks/state",
     "__tasks/notifications",
     "__life/direction",
@@ -46,6 +47,7 @@ const CSP:&str="default-src 'none'; base-uri 'none'; frame-ancestors 'none'; for
 pub struct Desktop {
     db: Mutex<Connection>,
     template: String,
+    console: String,
     host: String,
     prefix: String,
     shutdown: Notify,
@@ -228,11 +230,16 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
+        } else if route == "classic" {
+            desk::read(&mut db, "", now)?
         } else {
             desk::read(&mut db, &route, now)?
         };
         drop(db);
+        // The seven-centre workbench is the main page; the original stays at `classic`.
         if route.is_empty() {
+            Ok((ui::render(&app.console, &value, now)?, true))
+        } else if route == "classic" {
             Ok((ui::render(&app.template, &value, now)?, true))
         } else {
             Ok((value.to_string(), false))
@@ -258,6 +265,7 @@ impl Desktop {
         Ok(Arc::new(Self {
             db: Mutex::new(db),
             template: ui::template()?,
+            console: ui::console()?,
             host,
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
             shutdown: Notify::new(),
@@ -278,6 +286,7 @@ impl Desktop {
         Ok(Arc::new(Self {
             db: Mutex::new(db),
             template: ui::template()?,
+            console: ui::console()?,
             host,
             prefix: "/".to_owned(),
             shutdown: Notify::new(),
