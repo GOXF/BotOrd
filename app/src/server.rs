@@ -118,10 +118,12 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
     let secure = one(h, "x-forwarded-proto") == Some("https");
     if let Some(access) = &app.access {
         let now = Timestamp::now().as_second();
+        // Browsers may send `Origin: null` on a form post; then trust their Sec-Fetch-Site.
         let same_origin = host.is_some_and(|host| {
             one(h, "origin")
                 .is_some_and(|o| o == format!("http://{host}") || o == format!("https://{host}"))
-        });
+        }) || (one(h, "origin").is_none_or(|o| o == "null")
+            && one(h, "sec-fetch-site") == Some("same-origin"));
         match (route, get) {
             (Some("login" | "login?e=1"), true) => {
                 return login_reply(
@@ -323,7 +325,7 @@ fn login_reply(code: StatusCode, body: String) -> Response {
             ("content-type", "text/html; charset=utf-8"),
             ("cache-control", "no-store"),
             ("x-content-type-options", "nosniff"),
-            ("referrer-policy", "no-referrer"),
+            ("referrer-policy", "same-origin"),
             ("content-security-policy", access::LOGIN_CSP),
         ],
         body,

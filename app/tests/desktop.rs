@@ -451,6 +451,17 @@ fn shared_address_requires_the_password() -> Result<()> {
         "password=correct+horse+battery"
     )?
     .starts_with("HTTP/1.1 403"));
+    // A form post with `Origin: null` counts only when the browser says it is same-origin.
+    assert!(post("/__login", "null", "", form, "password=correct+horse+battery")?
+        .starts_with("HTTP/1.1 403"));
+    let out = post(
+        "/__login",
+        "null",
+        "Sec-Fetch-Site: same-origin\r\n",
+        form,
+        "password=correct+horse+battery",
+    )?;
+    assert!(out.contains("location: ./"), "{out}");
     // Right password: a session cookie, then the workbench.
     let out = post(
         "/__login",
