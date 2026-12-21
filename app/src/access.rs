@@ -47,7 +47,7 @@ fn same(a: &[u8], b: &[u8]) -> bool {
 
 impl Access {
     pub fn new(password: &str) -> Result<Self> {
-        require((12..=256).contains(&password.chars().count()))?;
+        require((8..=256).contains(&password.chars().count()))?;
         let salt = random::<16>()?.to_vec();
         let hash = stretch(&salt, password.as_bytes(), ROUNDS);
         Ok(Self {
@@ -137,9 +137,14 @@ pub fn passwd(args: &[String]) -> Result<()> {
         _ => return Err(Error::Invalid),
     };
     let access =
-        Access::new(&password).map_err(|_| Error::Message("密码长度需为 12 到 256 个字符。"))?;
+        Access::new(&password).map_err(|_| Error::Message("密码长度需为 8 到 256 个字符。"))?;
     let file = path(&store::local_path()?)?;
     access.save(&file)?;
+    // A new password signs every browser out.
+    let sessions = sessions_path(&store::local_path()?)?;
+    if store::regular(&sessions)? {
+        fs::remove_file(&sessions)?;
+    }
     if args.is_empty() {
         println!("访问密码（只显示这一次，请保存）：{password}");
     }
@@ -165,6 +170,7 @@ mod tests {
         assert!(!a.allows(Some(&format!("Basic {}", STANDARD.encode("nouser")))));
         assert!(!a.allows(None));
         assert!(Access::new("short").is_err());
+        assert!(Access::new("Abc12345").is_ok());
     }
 }
 
