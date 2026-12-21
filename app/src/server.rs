@@ -1,4 +1,5 @@
 //! The desktop binds an ephemeral loopback port and a fresh, unlogged launch path.
+//! `serve` binds a fixed address for a LAN or a server and requires the access password.
 use crate::*;
 use axum::{
     body::to_bytes,
@@ -48,6 +49,7 @@ pub struct Desktop {
     host: String,
     prefix: String,
     shutdown: Notify,
+    access: Option<access::Access>,
 }
 fn reply(code: StatusCode, body: String, html: bool) -> Response {
     (
@@ -101,11 +103,22 @@ fn failure(err: Error, read: bool) -> Response {
 async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let h = &parts.headers;
+    if let Some(access) = &app.access {
+        if !access.allows(one(h, "authorization")) {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            return challenge();
+        }
+    }
+    // Loopback pins the exact host; a password-protected address answers under any name it is reached by.
+    let host = match &app.access {
+        None => Some(app.host.as_str()).filter(|host| one(h, "host") == Some(host)),
+        Some(_) => one(h, "host").filter(|s| !s.is_empty() && s.len() <= 255),
+    };
     let route = parts
         .uri
         .path_and_query()
         .and_then(|path| path.as_str().strip_prefix(&app.prefix))
-        .filter(|_| one(h, "host") == Some(&app.host));
+        .filter(|_| host.is_some());
     let get = parts.method == Method::GET;
     let (route, input) = if get {
         match route.filter(|s| GETS.contains(s)) {
@@ -117,7 +130,11 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             return reject(StatusCode::FORBIDDEN, "");
         };
         if parts.method != Method::POST
-            || one(h, "origin") != Some(&format!("http://{}", app.host))
+            || !host.is_some_and(|host| {
+                one(h, "origin").is_some_and(|o| {
+                    o == format!("http://{host}") || (app.access.is_some() && o == format!("https://{host}"))
+                })
+            })
             || !one(h, "content-type")
                 .and_then(|s| s.split(';').next())
                 .is_some_and(|s| s.trim().eq_ignore_ascii_case("application/json"))
@@ -149,7 +166,10 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             if value != json!({}) {
                 return failure(Error::Invalid, false);
             }
-            app.shutdown.notify_one();
+            // A shared address keeps serving; only the person at the machine stops it.
+            if app.access.is_none() {
+                app.shutdown.notify_one();
+            }
             return reply(StatusCode::OK, json!({"ok":true}).to_string(), false);
         }
         let rev = one(h, "if-match").and_then(|s| s.parse::<i64>().ok());
@@ -193,6 +213,21 @@ impl Desktop {
             host,
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
             shutdown: Notify::new(),
+            access: None,
+        }))
+    }
+    /// A fixed address for a LAN or a server. The path is `/` so it can be bookmarked; the password guards it.
+    pub fn shared(mut db: Connection, host: String, access: access::Access) -> Result<Arc<Self>> {
+        host.parse::<std::net::SocketAddr>()
+            .map_err(|_| Error::Invalid)?;
+        desk::read(&mut db, "", Timestamp::now().as_second())?;
+        Ok(Arc::new(Self {
+            db: Mutex::new(db),
+            template: ui::template()?,
+            host,
+            prefix: "/".to_owned(),
+            shutdown: Notify::new(),
+            access: Some(access),
         }))
     }
     pub fn url(&self) -> String {
@@ -227,6 +262,34 @@ fn browse(url: &str) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+}
+fn challenge() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        [
+            ("www-authenticate", "Basic realm=\"BotOrd\", charset=\"UTF-8\""),
+            ("cache-control", "no-store"),
+            ("content-type", "text/plain; charset=utf-8"),
+        ],
+        "需要 BotOrd 访问密码。",
+    )
+        .into_response()
+}
+/// `botord serve 地址:端口`: fixed address, password required, for a LAN or behind a server's HTTPS proxy.
+pub async fn shared_run(listen: &str) -> Result<()> {
+    let address = listen
+        .parse::<std::net::SocketAddr>()
+        .map_err(|_| Error::Message("地址格式应为 IP:端口，例如 0.0.0.0:8790 或 127.0.0.1:8790。"))?;
+    require(address.port() != 0)?;
+    let path = store::local_path()?;
+    let access = access::Access::load(&access::path(&path)?)?;
+    let db = store::open(&path)?;
+    let listener = TcpListener::bind(address).await?;
+    let host = listener.local_addr()?.to_string();
+    let app = Desktop::shared(db, host.clone(), access)?;
+    println!("BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。", env!("CARGO_PKG_VERSION"));
+    std::io::stdout().flush()?;
+    app.serve(listener).await
 }
 pub async fn run() -> Result<()> {
     let path = store::local_path()?;

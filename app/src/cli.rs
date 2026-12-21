@@ -3,6 +3,8 @@ use serde_json::json;
 use std::{io::Read, path::Path};
 const HELP: &str = "BotOrd · 有序（Rust 本机版）\n\
   local                              打开 BotOrd 工作台，仅本机保存\n\
+  serve 地址:端口                      固定地址共享访问（局域网或服务器），需要访问密码\n\
+  passwd [--stdin]                     设置 serve 的访问密码，默认随机生成并只显示一次\n\
   init [项目名或编号] [--projects 文件]  只读接入，空项目先列清单\n\
   list-projects [--projects 文件]       列出本机项目\n\
   audit [--fp] [--all] [--brief]       核对本机规则指纹\n\
@@ -111,6 +113,8 @@ pub async fn run(args: &[String]) -> Result<()> {
         "-h" | "--help" | "help" => HELP.to_owned(),
         "-V" | "--version" => format!("botord {}", env!("CARGO_PKG_VERSION")),
         "local" if rest.is_empty() => return server::run().await,
+        "serve" if rest.len() == 1 => return server::shared_run(&rest[0]).await,
+        "passwd" => return access::passwd(rest),
         "init" | "list-projects" => {
             let mut registry = None;
             let mut project = None;

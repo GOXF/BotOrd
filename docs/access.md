@@ -1,0 +1,48 @@
+# 访问方式：本机、局域网、服务器
+
+BotOrd 有三种打开方式，账本格式相同。
+
+| 场景 | 命令 | 地址 | 密码 |
+|---|---|---|---|
+| 本机 | `botord local`（或双击启动器） | 每次启动随机端口和路径，只有本机能开 | 不需要 |
+| 局域网 | `botord serve 0.0.0.0:8790` | `http://电脑的局域网IP:8790/`，可收藏 | 需要 |
+| 服务器 | `botord serve 127.0.0.1:8790`，前面放 HTTPS 反向代理 | `https://你的地址/`，可收藏 | 需要 |
+
+## 设置访问密码
+
+`serve` 没有密码不会启动。运行 `botord passwd` 随机生成一个密码，只显示一次；想自己定就用 `botord passwd --stdin` 从标准输入读入（12 到 256 个字符）。账本目录里只保存加盐哈希（`access.json`），不保存明文。改密码后重启 `serve`。
+
+浏览器打开地址会弹出登录框，用户名随意，密码填访问密码。输错会等 1 秒再提示。
+
+## 局域网
+
+在要常开的那台电脑上运行 `botord serve 0.0.0.0:8790`，同一网络的手机、电脑用 `http://它的IP:8790/` 打开。局域网内是 HTTP，密码以明文经过本地网络；不要把这个端口映射到公网。
+
+## 服务器（Linux + systemd）
+
+`serve` 只监听 127.0.0.1，由反向代理提供 HTTPS。示例服务：
+
+```ini
+[Unit]
+Description=BotOrd shared workbench
+After=network.target
+
+[Service]
+User=botord
+WorkingDirectory=/opt/botord
+ExecStart=/opt/botord/botord serve 127.0.0.1:8790
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Caddy 示例（有域名时自动申请证书）：
+
+```
+botord.example.com {
+    reverse_proxy 127.0.0.1:8790
+}
+```
+
+页面里的「退出」在共享地址下不会停止服务，只有在服务器上停止服务才会关。云防火墙只需放行 HTTPS 端口，8790 不要对外开放。

@@ -389,3 +389,44 @@ fn interrupted_receipt_is_read_not_replayed() -> Result<()> {
     assert_eq!(report["real_notifications"], 0);
     Ok(())
 }
+
+#[test]
+fn shared_address_requires_the_password() -> Result<()> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use std::io::{Read, Write};
+    let rt = tokio::runtime::Runtime::new()?;
+    let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
+    let host = listener.local_addr()?.to_string();
+    let access = botord::access::Access::new("correct horse battery")?;
+    let app = server::Desktop::shared(store::memory()?, host.clone(), access)?;
+    rt.spawn(app.serve(listener));
+    let send = |raw: String| -> Result<String> {
+        let mut s = std::net::TcpStream::connect(&host)?;
+        s.write_all(raw.as_bytes())?;
+        let mut out = String::new();
+        s.read_to_string(&mut out)?;
+        Ok(out)
+    };
+    let get = |auth: &str| {
+        send(format!(
+            "GET / HTTP/1.1\r\nHost: botord.example:8443\r\n{auth}Connection: close\r\n\r\n"
+        ))
+    };
+    assert!(get("")?.starts_with("HTTP/1.1 401"));
+    let wrong = format!("Authorization: Basic {}\r\n", STANDARD.encode("u:nope-nope-nope"));
+    assert!(get(&wrong)?.starts_with("HTTP/1.1 401"));
+    let good = format!("Authorization: Basic {}\r\n", STANDARD.encode("u:correct horse battery"));
+    let page = get(&good)?;
+    assert!(page.starts_with("HTTP/1.1 200"), "{}", &page[..page.len().min(200)]);
+    // Same-origin writes through an HTTPS proxy are accepted; other origins are not.
+    let post = |origin: &str| {
+        send(format!(
+            "POST /__exit HTTP/1.1\r\nHost: botord.example:8443\r\n{good}Origin: {origin}\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+        ))
+    };
+    assert!(post("https://evil.example")?.starts_with("HTTP/1.1 403"));
+    assert!(post("https://botord.example:8443")?.starts_with("HTTP/1.1 200"));
+    // Exit does not stop a shared address.
+    assert!(get(&good)?.starts_with("HTTP/1.1 200"));
+    Ok(())
+}
