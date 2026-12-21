@@ -452,8 +452,14 @@ fn shared_address_requires_the_password() -> Result<()> {
     )?
     .starts_with("HTTP/1.1 403"));
     // A form post with `Origin: null` counts only when the browser says it is same-origin.
-    assert!(post("/__login", "null", "", form, "password=correct+horse+battery")?
-        .starts_with("HTTP/1.1 403"));
+    assert!(post(
+        "/__login",
+        "null",
+        "",
+        form,
+        "password=correct+horse+battery"
+    )?
+    .starts_with("HTTP/1.1 403"));
     let out = post(
         "/__login",
         "null",
