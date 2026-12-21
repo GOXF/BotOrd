@@ -49,7 +49,7 @@ cargo build --workspace --release --locked --offline --target-dir target
 
 ## 局域网和服务器访问
 
-除了本机的 `local`，`botord serve 地址:端口` 提供固定地址，可收藏，必须先用 `botord passwd` 设置访问密码。局域网用 `0.0.0.0:8790`，服务器用 `127.0.0.1:8790` 加 HTTPS 反向代理。详见[访问方式](docs/access.md)。
+除了本机的 `local`，`botord serve 地址:端口` 提供固定地址，可收藏，必须先用 `botord passwd` 设置访问密码。局域网用 `0.0.0.0:8790`，服务器用 `127.0.0.1:8790` 加 HTTPS 反向代理。详见[访问方式](botord/ACCESS.md)。
 
 ## 给下一个 AI 接手（只读）
 

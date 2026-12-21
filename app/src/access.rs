@@ -50,13 +50,15 @@ impl Access {
         require((12..=256).contains(&password.chars().count()))?;
         let salt = random::<16>()?.to_vec();
         let hash = stretch(&salt, password.as_bytes(), ROUNDS);
-        Ok(Self { salt, hash, rounds: ROUNDS })
+        Ok(Self {
+            salt,
+            hash,
+            rounds: ROUNDS,
+        })
     }
     pub fn load(file: &Path) -> Result<Self> {
         if !store::regular(file)? {
-            return Err(Error::Message(
-                "还没有访问密码，请先运行 botord passwd。",
-            ));
+            return Err(Error::Message("还没有访问密码，请先运行 botord passwd。"));
         }
         require(file.metadata()?.len() <= MAX_FILE)?;
         let v = parse_json(&fs::read(file)?)?;
@@ -101,7 +103,10 @@ impl Access {
         Ok(())
     }
     pub fn check(&self, password: &str) -> bool {
-        same(&stretch(&self.salt, password.as_bytes(), self.rounds), &self.hash)
+        same(
+            &stretch(&self.salt, password.as_bytes(), self.rounds),
+            &self.hash,
+        )
     }
     /// HTTP Basic: any user name, the access password.
     pub fn allows(&self, authorization: Option<&str>) -> bool {
@@ -131,7 +136,8 @@ pub fn passwd(args: &[String]) -> Result<()> {
         }
         _ => return Err(Error::Invalid),
     };
-    let access = Access::new(&password).map_err(|_| Error::Message("密码长度需为 12 到 256 个字符。"))?;
+    let access =
+        Access::new(&password).map_err(|_| Error::Message("密码长度需为 12 到 256 个字符。"))?;
     let file = path(&store::local_path()?)?;
     access.save(&file)?;
     if args.is_empty() {

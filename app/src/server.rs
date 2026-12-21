@@ -132,7 +132,8 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         if parts.method != Method::POST
             || !host.is_some_and(|host| {
                 one(h, "origin").is_some_and(|o| {
-                    o == format!("http://{host}") || (app.access.is_some() && o == format!("https://{host}"))
+                    o == format!("http://{host}")
+                        || (app.access.is_some() && o == format!("https://{host}"))
                 })
             })
             || !one(h, "content-type")
@@ -267,7 +268,10 @@ fn challenge() -> Response {
     (
         StatusCode::UNAUTHORIZED,
         [
-            ("www-authenticate", "Basic realm=\"BotOrd\", charset=\"UTF-8\""),
+            (
+                "www-authenticate",
+                "Basic realm=\"BotOrd\", charset=\"UTF-8\"",
+            ),
             ("cache-control", "no-store"),
             ("content-type", "text/plain; charset=utf-8"),
         ],
@@ -277,9 +281,9 @@ fn challenge() -> Response {
 }
 /// `botord serve 地址:端口`: fixed address, password required, for a LAN or behind a server's HTTPS proxy.
 pub async fn shared_run(listen: &str) -> Result<()> {
-    let address = listen
-        .parse::<std::net::SocketAddr>()
-        .map_err(|_| Error::Message("地址格式应为 IP:端口，例如 0.0.0.0:8790 或 127.0.0.1:8790。"))?;
+    let address = listen.parse::<std::net::SocketAddr>().map_err(|_| {
+        Error::Message("地址格式应为 IP:端口，例如 0.0.0.0:8790 或 127.0.0.1:8790。")
+    })?;
     require(address.port() != 0)?;
     let path = store::local_path()?;
     let access = access::Access::load(&access::path(&path)?)?;
@@ -287,7 +291,10 @@ pub async fn shared_run(listen: &str) -> Result<()> {
     let listener = TcpListener::bind(address).await?;
     let host = listener.local_addr()?.to_string();
     let app = Desktop::shared(db, host.clone(), access)?;
-    println!("BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。", env!("CARGO_PKG_VERSION"));
+    println!(
+        "BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。",
+        env!("CARGO_PKG_VERSION")
+    );
     std::io::stdout().flush()?;
     app.serve(listener).await
 }

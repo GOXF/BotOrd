@@ -413,11 +413,21 @@ fn shared_address_requires_the_password() -> Result<()> {
         ))
     };
     assert!(get("")?.starts_with("HTTP/1.1 401"));
-    let wrong = format!("Authorization: Basic {}\r\n", STANDARD.encode("u:nope-nope-nope"));
+    let wrong = format!(
+        "Authorization: Basic {}\r\n",
+        STANDARD.encode("u:nope-nope-nope")
+    );
     assert!(get(&wrong)?.starts_with("HTTP/1.1 401"));
-    let good = format!("Authorization: Basic {}\r\n", STANDARD.encode("u:correct horse battery"));
+    let good = format!(
+        "Authorization: Basic {}\r\n",
+        STANDARD.encode("u:correct horse battery")
+    );
     let page = get(&good)?;
-    assert!(page.starts_with("HTTP/1.1 200"), "{}", &page[..page.len().min(200)]);
+    assert!(
+        page.starts_with("HTTP/1.1 200"),
+        "{}",
+        &page[..page.len().min(200)]
+    );
     // Same-origin writes through an HTTPS proxy are accepted; other origins are not.
     let post = |origin: &str| {
         send(format!(

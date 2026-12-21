@@ -95,7 +95,7 @@ core/src/lib.rs
 core/src/main.rs
 core/src/routing.rs
 core/src/task.rs
-docs/access.md
+botord/ACCESS.md
 docs/bridge.md
 docs/ci-min.md
 docs/ci-sandbox.md
