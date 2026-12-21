@@ -165,7 +165,7 @@ function lifePage(){
  const dir=Object.keys(d).length?Object.entries(d).map(([k,v])=>`<div class="item"><div class="grow"><b>${esc(k)}</b><small>${esc(typeof v==='string'?v:JSON.stringify(v))}</small></div></div>`).join(''):'';
  return `<div class="grid">${panel('我的方向','',0,dir?dir:'<div class="empty">还没写方向，可在旧界面填写</div>')}${panel('每日自问','',0,q.map(x=>`<div class="timeline"><time>${esc(x.slot)}</time><div class="event" style="--c:var(--lime)"><b>${esc(x.q)}</b></div></div>`).join(''))}</div>`;
 }
-function aboutPage(){return `<div class="panel" style="padding:20px 21px"><p>这是新版七中心工作台，和旧界面读写同一份账本。任务新增、完成、调整象限、到期日和一次提醒都能在这里做；循环提醒、标签分组、计划和复盘仍在旧界面。</p><p style="margin-top:12px">账本修订号 ${esc(DATA.revision)}，最近保存 ${esc(DATA.saved||'—')}。</p><div class="row" style="margin-top:16px">${btn('打开旧界面',"location.href='./'")}${btn('退出登录','logout()')}</div></div>`}
+function aboutPage(){return `<div class="panel" style="padding:20px 21px"><p>这是新版七中心工作台，和旧界面读写同一份账本。任务新增、完成、调整象限、到期日和一次提醒都能在这里做；循环提醒、标签分组、计划和复盘仍在旧界面。</p><p style="margin-top:12px">账本修订号 ${esc(DATA.revision)}，最近保存 ${esc(DATA.saved||'—')}。</p><div class="row" style="margin-top:16px">${btn('打开旧界面',"location.href='classic'")}${btn('退出登录','logout()')}</div></div>`}
 function detail(id){
  const t=tasks().find(x=>x.id===id);if(!t)return;
  drawer('任务详情',`<label>标题<input id="d-title" value="${esc(t.title)}" maxlength="1000" style="width:100%"></label>
@@ -205,6 +205,6 @@ function render(){
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#dropdown'))hideMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
 window.addEventListener('hashchange',route);
-$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="./" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(10)">我</button>`;
+$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(10)">我</button>`;
 route();
 </script></body></html>

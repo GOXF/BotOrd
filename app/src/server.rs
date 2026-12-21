@@ -21,7 +21,7 @@ use tokio::{net::TcpListener, sync::Notify};
 const LIMIT: usize = 2_000_000;
 const GETS: [&str; 6] = [
     "",
-    "console",
+    "classic",
     "__tasks/state",
     "__tasks/notifications",
     "__life/direction",
@@ -230,16 +230,17 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
-        } else if route == "console" {
+        } else if route == "classic" {
             desk::read(&mut db, "", now)?
         } else {
             desk::read(&mut db, &route, now)?
         };
         drop(db);
+        // The seven-centre workbench is the main page; the original stays at `classic`.
         if route.is_empty() {
-            Ok((ui::render(&app.template, &value, now)?, true))
-        } else if route == "console" {
             Ok((ui::render(&app.console, &value, now)?, true))
+        } else if route == "classic" {
+            Ok((ui::render(&app.template, &value, now)?, true))
         } else {
             Ok((value.to_string(), false))
         }
