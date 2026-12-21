@@ -216,7 +216,11 @@ impl Sessions {
         }
         use std::io::Write;
         let mut f = opts.open(&tmp)?;
-        f.write_all(serde_json::to_string(map).map_err(|_| Error::Invalid)?.as_bytes())?;
+        f.write_all(
+            serde_json::to_string(map)
+                .map_err(|_| Error::Invalid)?
+                .as_bytes(),
+        )?;
         f.sync_all()?;
         fs::rename(&tmp, file)?;
         Ok(())
@@ -326,7 +330,9 @@ mod session_tests {
         // A restart reads the saved hashes back; the file never holds the token itself.
         let again = Sessions::stored(dir.join("sessions.json"));
         assert!(again.valid(Some(&header), 101));
-        assert!(!fs::read_to_string(dir.join("sessions.json")).unwrap().contains(&t));
+        assert!(!fs::read_to_string(dir.join("sessions.json"))
+            .unwrap()
+            .contains(&t));
         s.close(Some(&header));
         assert!(!s.valid(Some(&header), 101));
         assert!(!Sessions::stored(dir.join("sessions.json")).valid(Some(&header), 101));
