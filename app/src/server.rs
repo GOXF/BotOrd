@@ -264,7 +264,12 @@ impl Desktop {
         }))
     }
     /// A fixed address for a LAN or a server. The path is `/` so it can be bookmarked; the password guards it.
-    pub fn shared(mut db: Connection, host: String, access: access::Access) -> Result<Arc<Self>> {
+    pub fn shared(
+        mut db: Connection,
+        host: String,
+        access: access::Access,
+        sessions: access::Sessions,
+    ) -> Result<Arc<Self>> {
         host.parse::<std::net::SocketAddr>()
             .map_err(|_| Error::Invalid)?;
         desk::read(&mut db, "", Timestamp::now().as_second())?;
@@ -275,7 +280,7 @@ impl Desktop {
             prefix: "/".to_owned(),
             shutdown: Notify::new(),
             access: Some(access),
-            sessions: access::Sessions::default(),
+            sessions,
         }))
     }
     pub fn url(&self) -> String {
@@ -354,7 +359,8 @@ pub async fn shared_run(listen: &str) -> Result<()> {
     let db = store::open(&path)?;
     let listener = TcpListener::bind(address).await?;
     let host = listener.local_addr()?.to_string();
-    let app = Desktop::shared(db, host.clone(), access)?;
+    let sessions = access::Sessions::stored(access::sessions_path(&path)?);
+    let app = Desktop::shared(db, host.clone(), access, sessions)?;
     println!(
         "BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。",
         env!("CARGO_PKG_VERSION")

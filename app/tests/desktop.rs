@@ -398,7 +398,12 @@ fn shared_address_requires_the_password() -> Result<()> {
     let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
     let host = listener.local_addr()?.to_string();
     let access = botord::access::Access::new("correct horse battery")?;
-    let app = server::Desktop::shared(store::memory()?, host.clone(), access)?;
+    let app = server::Desktop::shared(
+        store::memory()?,
+        host.clone(),
+        access,
+        botord::access::Sessions::default(),
+    )?;
     rt.spawn(app.serve(listener));
     let send = |raw: String| -> Result<String> {
         let mut s = std::net::TcpStream::connect(&host)?;

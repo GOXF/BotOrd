@@ -168,39 +168,91 @@ mod tests {
     }
 }
 
-/// Signed-in browsers. Kept in memory: a restart signs everyone out.
-pub struct Sessions(std::sync::Mutex<std::collections::HashMap<String, i64>>);
+/// Signed-in browsers. Only a hash of each token is kept, in `sessions.json` beside the ledger,
+/// so a restart keeps everyone signed in and the file alone cannot sign anyone in.
+pub struct Sessions {
+    map: std::sync::Mutex<std::collections::HashMap<String, i64>>,
+    file: Option<PathBuf>,
+}
 pub const COOKIE: &str = "botord_session";
-const SESSION_DAYS: i64 = 30;
+const SESSION_DAYS: i64 = 365;
 
 impl Default for Sessions {
     fn default() -> Self {
-        Self(std::sync::Mutex::new(std::collections::HashMap::new()))
+        Self {
+            map: std::sync::Mutex::new(std::collections::HashMap::new()),
+            file: None,
+        }
     }
 }
+fn token_hash(token: &str) -> String {
+    sha(token)
+}
 impl Sessions {
+    /// Sessions saved beside the ledger; a missing or unreadable file starts empty.
+    pub fn stored(file: PathBuf) -> Self {
+        let map = fs::read(&file)
+            .ok()
+            .filter(|b| b.len() <= 1_000_000)
+            .and_then(|b| serde_json::from_slice::<std::collections::HashMap<String, i64>>(&b).ok())
+            .unwrap_or_default();
+        Self {
+            map: std::sync::Mutex::new(map),
+            file: Some(file),
+        }
+    }
+    fn persist(&self, map: &std::collections::HashMap<String, i64>) -> Result<()> {
+        let Some(file) = &self.file else {
+            return Ok(());
+        };
+        let tmp = file.with_extension("json.tmp");
+        let _ = fs::remove_file(&tmp);
+        let mut opts = fs::OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        use std::io::Write;
+        let mut f = opts.open(&tmp)?;
+        f.write_all(serde_json::to_string(map).map_err(|_| Error::Invalid)?.as_bytes())?;
+        f.sync_all()?;
+        fs::rename(&tmp, file)?;
+        Ok(())
+    }
     pub fn open(&self, now: i64) -> Result<String> {
         let token = URL_SAFE_NO_PAD.encode(random::<32>()?);
-        let mut map = self.0.lock().map_err(|_| Error::Damaged)?;
+        let mut map = self.map.lock().map_err(|_| Error::Damaged)?;
         map.retain(|_, until| *until > now);
         require(map.len() < 1000)?;
-        map.insert(token.clone(), now + SESSION_DAYS * 86_400);
+        map.insert(token_hash(&token), now + SESSION_DAYS * 86_400);
+        self.persist(&map)?;
         Ok(token)
     }
     pub fn valid(&self, cookie_header: Option<&str>, now: i64) -> bool {
         let Some(token) = cookie(cookie_header) else {
             return false;
         };
-        self.0
+        self.map
             .lock()
-            .map(|map| map.get(token).is_some_and(|until| *until > now))
+            .map(|map| {
+                map.get(&token_hash(token))
+                    .is_some_and(|until| *until > now)
+            })
             .unwrap_or(false)
     }
     pub fn close(&self, cookie_header: Option<&str>) {
-        if let (Some(token), Ok(mut map)) = (cookie(cookie_header), self.0.lock()) {
-            map.remove(token);
+        if let (Some(token), Ok(mut map)) = (cookie(cookie_header), self.map.lock()) {
+            if map.remove(&token_hash(token)).is_some() {
+                let _ = self.persist(&map);
+            }
         }
     }
+}
+/// `sessions.json` sits beside the ledger.
+pub fn sessions_path(ledger: &Path) -> Result<PathBuf> {
+    Ok(ledger.parent().ok_or(Error::Invalid)?.join("sessions.json"))
 }
 fn cookie(header: Option<&str>) -> Option<&str> {
     header?
@@ -249,7 +301,7 @@ input{{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #3036
 button{{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;background:#2f81f7;color:#fff;font-size:16px;cursor:pointer}}
 .err{{color:#f85149;font-size:14px;margin:10px 0 0}}</style></head><body>
 <form method="post" action="__login"><h1>BotOrd · 有序</h1><p>输入访问密码进入工作台</p>
-<label for="pw">密码</label><input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>{}
+<input name="username" type="text" value="botord" autocomplete="username" hidden><label for="pw">密码</label><input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>{}
 <button type="submit">登录</button></form></body></html>"#,
         if failed {
             r#"<div class="err">密码不对，请再试一次。</div>"#
@@ -264,13 +316,21 @@ mod session_tests {
     use super::*;
     #[test]
     fn sessions_and_form() {
-        let s = Sessions::default();
+        let dir = std::env::temp_dir().join(format!("botord-sess-{}", id().unwrap()));
+        fs::create_dir_all(&dir).unwrap();
+        let s = Sessions::stored(dir.join("sessions.json"));
         let t = s.open(100).unwrap();
         let header = format!("a=b; {COOKIE}={t}");
         assert!(s.valid(Some(&header), 101));
         assert!(!s.valid(Some(&header), 100 + SESSION_DAYS * 86_400 + 1));
+        // A restart reads the saved hashes back; the file never holds the token itself.
+        let again = Sessions::stored(dir.join("sessions.json"));
+        assert!(again.valid(Some(&header), 101));
+        assert!(!fs::read_to_string(dir.join("sessions.json")).unwrap().contains(&t));
         s.close(Some(&header));
         assert!(!s.valid(Some(&header), 101));
+        assert!(!Sessions::stored(dir.join("sessions.json")).valid(Some(&header), 101));
+        let _ = fs::remove_dir_all(&dir);
         assert_eq!(
             form_password(b"password=a%2Bb+c%E4%BD%A0"),
             Some("a+b c你".into())
