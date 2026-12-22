@@ -419,7 +419,11 @@ fn devices() -> String {
     let mut devices = devices;
     let edits = read_uses();
     for d in devices.iter_mut() {
-        let id = d.get("id").and_then(|x| x.as_str()).unwrap_or("").to_owned();
+        let id = d
+            .get("id")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_owned();
         if let Some(uses) = edits.get(&id) {
             d["uses"] = uses.clone();
             d["edited"] = json!(true);
@@ -478,7 +482,10 @@ fn save_uses(value: &serde_json::Value) -> Result<String> {
         std::fs::create_dir_all(dir)?;
     }
     let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(&body).map_err(|_| Error::Damaged)?)?;
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(&body).map_err(|_| Error::Damaged)?,
+    )?;
     std::fs::rename(&tmp, &path)?;
     let log = json!({"at": now.to_string(), "id": id, "before": before, "after": uses});
     if let Ok(mut f) = std::fs::OpenOptions::new()
