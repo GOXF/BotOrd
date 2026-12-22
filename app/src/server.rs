@@ -303,9 +303,7 @@ fn vault_catalog() -> String {
             })
             .unwrap_or_default()
     };
-    let flag = |v: &serde_json::Value, k: &str| {
-        v.get(k).and_then(|x| x.as_bool()).unwrap_or(false)
-    };
+    let flag = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_bool()).unwrap_or(false);
     let items: Vec<serde_json::Value> = raw
         .get("items")
         .and_then(|x| x.as_array())
