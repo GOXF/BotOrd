@@ -29,7 +29,8 @@ const GETS: [&str; 8] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 13] = [
+const POSTS: [&str; 14] = [
+    "__devices/uses",
     "__tasks/add",
     "__tasks/state",
     "__tasks/plan",
@@ -235,6 +236,12 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         if route == "__devices" {
             return Ok((devices(), false));
         }
+        if route == "__devices/uses" {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            return Ok((save_uses(value)?, false));
+        }
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
@@ -409,7 +416,79 @@ fn devices() -> String {
                 .collect()
         })
         .unwrap_or_default();
+    let mut devices = devices;
+    let edits = read_uses();
+    for d in devices.iter_mut() {
+        let id = d.get("id").and_then(|x| x.as_str()).unwrap_or("").to_owned();
+        if let Some(uses) = edits.get(&id) {
+            d["uses"] = uses.clone();
+            d["edited"] = json!(true);
+        }
+    }
     json!({"ok": true, "generated": text(&raw, "generated"), "devices": devices}).to_string()
+}
+/// Uses edited on the 设备 page live in a file the service itself owns; which machine is checked
+/// and how stays in the root-owned inventory, so the page cannot redirect a root check.
+fn uses_path() -> std::path::PathBuf {
+    std::env::var_os("BOTORD_DEVICE_USES")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(|h| std::path::PathBuf::from(h).join(".local/share/BotOrd/device-uses.json"))
+        })
+        .unwrap_or_else(|| "device-uses.json".into())
+}
+fn read_uses() -> serde_json::Map<String, serde_json::Value> {
+    std::fs::read(uses_path())
+        .ok()
+        .filter(|b| b.len() <= LIMIT)
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v.get("uses").and_then(|u| u.as_object()).cloned())
+        .unwrap_or_default()
+}
+fn save_uses(value: &serde_json::Value) -> Result<String> {
+    let id = value.get("id").and_then(|x| x.as_str()).unwrap_or("");
+    require(
+        !id.is_empty()
+            && id.len() <= 64
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'),
+    )?;
+    let list = value
+        .get("uses")
+        .and_then(|x| x.as_array())
+        .ok_or(Error::Invalid)?;
+    require(list.len() <= 30)?;
+    let mut uses = Vec::new();
+    for u in list {
+        let t = u.as_str().ok_or(Error::Invalid)?.trim();
+        require(t.chars().count() <= 300 && !t.chars().any(char::is_control))?;
+        if !t.is_empty() {
+            uses.push(t.to_owned());
+        }
+    }
+    let path = uses_path();
+    let mut all = read_uses();
+    let before = all.get(id).cloned();
+    all.insert(id.to_owned(), json!(uses));
+    let now = Timestamp::now();
+    let body = json!({"note": "BotOrd 设备页编辑的用途（类别｜用途）。检查目标在 /etc/botord/devices.json。", "updated": now.to_string(), "uses": all});
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&body).map_err(|_| Error::Damaged)?)?;
+    std::fs::rename(&tmp, &path)?;
+    let log = json!({"at": now.to_string(), "id": id, "before": before, "after": uses});
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path.with_file_name("device-uses.log"))
+    {
+        let _ = writeln!(f, "{log}");
+    }
+    Ok(json!({"ok": true, "id": id, "uses": uses}).to_string())
 }
 pub fn router(app: Arc<Desktop>) -> Router {
     Router::new().fallback(handler).with_state(app)
