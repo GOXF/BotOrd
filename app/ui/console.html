@@ -71,7 +71,7 @@ const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 const nowMin=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,16).replace('T',' ');
-let page=0,filter='open',timer,notify=null,life=null,busy=false;
+let page=0,filter='open',timer,notify=null,life=null,vault=null,vq='',busy=false;
 const S=()=>DATA.state;
 function tasks(){return (DATA.tasks||[]).map(c=>{const s=S(),id=c.id;return {id,title:s.edits[id]||c.text,proj:c.proj,q:+(s.qset[id]??c.q),due:s.due[id]??c.due??'',done:s.done[id]||'',added:c.added,remind:s.remind[id]||[],sched:(DATA.schedules||{})[id]||[]}})}
 function group(i){return starts.findIndex(x=>x>i)-1}
@@ -97,7 +97,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=7&&page<=8&&!notify)loadNotify();if(page===9&&!life)loadLife()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=7&&page<=8&&!notify)loadNotify();if(page===9&&!life)loadLife();if(page===6&&!vault)loadVault()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -150,6 +150,15 @@ function projectPage(){
 }
 function pending(text){return `<div class="panel"><div class="empty" style="padding:40px 0">${text}</div></div>`}
 async function loadNotify(){try{notify=await api('__tasks/notifications');render()}catch(e){toast(e.message)}}
+async function loadVault(){try{vault=await api('__vault/catalog');render()}catch(e){toast(e.message)}}
+function vaultPage(){
+ if(!vault)return pending('读取中…');
+ if(!vault.ok)return pending(esc(vault.detail||'密码库目录读不到。'));
+ const q=vq.trim().toLowerCase(),all=vault.items||[];
+ const hit=all.filter(i=>!q||[i.name,i.folder,i.uri,i.purpose].join(' ').toLowerCase().includes(q));
+ const link=/^https:\/\/[^\s"'<>]+$/.test(vault.server||'')?`<a href="${esc(vault.server)}" target="_blank" rel="noopener">${esc(vault.server)}</a>`:'';
+ return `<p>密码库目录：只有条目名和用途，不含任何密码。取值在服务器上运行 <code>secret 条目名</code>，或打开 ${link||'密码库网页'}。目录生成于 ${esc(vault.generated||'—')}，共 ${all.length} 条。</p><div class="row" style="margin:12px 0"><input id="vq" placeholder="搜索条目、网址、用途" value="${esc(vq)}" oninput="vq=this.value;render();const x=$('vq');x.focus();x.setSelectionRange(x.value.length,x.value.length)" style="flex:1;max-width:360px"></div>`+table(['条目名','文件夹','网址','用户名','用途','录入'],hit.map(i=>[`<b>${esc(i.name)}</b>${i.attachments?`<small> · 附件 ${esc(i.attachments)}</small>`:''}`,esc(i.folder),esc(i.uri),i.username?'有':'无',esc(i.purpose),esc(i.date)]),q?'没有匹配的条目':'密码库是空的');
+}
 async function loadLife(){try{const [d,r]=await Promise.all([api('__life/direction'),api('__life/reflect')]);life={d,r};render()}catch(e){toast(e.message)}}
 const EV={task:'任务提醒',progress:'进度汇报',expiry:'续费到期',reflect:'自问提醒',pr:'PR 动态',ci:'CI 状态'},CH={default:'沿用原通道',wx:'微信机器人',ntfy:'ntfy',sct:'Server酱',off:'关闭'};
 function notifyPage(){
@@ -198,7 +207,7 @@ async function addTask(){
 async function logout(){try{await fetch('__exit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}location.href='login'}
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),()=>pending('资源中心（服务器、密码库、网盘、书签）还没接入服务器版，目前在旧界面的「后台」「库」里查看。'),notifyPage,historyPage,lifePage,aboutPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,notifyPage,historyPage,lifePage,aboutPage];
  const d=new Date(Date.now()+8*36e5);
  $('content').innerHTML=`<small>${groups[group(page)]}　/　${pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+views[page]();
 }

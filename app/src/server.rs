@@ -19,9 +19,10 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 6] = [
+const GETS: [&str; 7] = [
     "",
     "classic",
+    "__vault/catalog",
     "__tasks/state",
     "__tasks/notifications",
     "__life/direction",
@@ -227,6 +228,9 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
     };
     let result = tokio::task::spawn_blocking(move || -> Result<(String, bool)> {
         let now = Timestamp::now().as_second();
+        if route == "__vault/catalog" {
+            return Ok((vault_catalog(), false));
+        }
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
@@ -251,6 +255,62 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         Ok(Err(err)) => failure(err, get),
         Err(_) => failure(Error::Damaged, get),
     }
+}
+/// The password-vault catalog: names and purposes only, written by a root timer on the server.
+/// Never carries a value; fields outside the allow-list are dropped even if the file has them.
+fn vault_catalog() -> String {
+    let path = std::env::var_os("BOTORD_VAULT_CATALOG")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-vault/catalog.json".into());
+    let missing = |detail: &str| json!({"ok": false, "detail": detail}).to_string();
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return missing("本机还没有密码库目录。");
+    };
+    if meta.len() > LIMIT as u64 {
+        return missing("密码库目录文件过大，没有读取。");
+    }
+    let Ok(bytes) = std::fs::read(&path) else {
+        return missing("读不到密码库目录（权限不足）。");
+    };
+    let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return missing("密码库目录格式不对。");
+    };
+    let text = |v: &serde_json::Value, k: &str| -> String {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(200)
+            .collect()
+    };
+    let items: Vec<serde_json::Value> = raw
+        .get("items")
+        .and_then(|x| x.as_array())
+        .map(|a| {
+            a.iter()
+                .take(5000)
+                .map(|i| {
+                    json!({
+                        "name": text(i, "name"),
+                        "folder": text(i, "folder"),
+                        "type": text(i, "type"),
+                        "uri": text(i, "uri"),
+                        "username": i.get("username").and_then(|x| x.as_bool()).unwrap_or(false),
+                        "purpose": text(i, "purpose"),
+                        "date": text(i, "date"),
+                        "attachments": i.get("attachments").and_then(|x| x.as_u64()).unwrap_or(0),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    json!({
+        "ok": true,
+        "generated": text(&raw, "generated"),
+        "server": text(&raw, "server"),
+        "items": items,
+    })
+    .to_string()
 }
 pub fn router(app: Arc<Desktop>) -> Router {
     Router::new().fallback(handler).with_state(app)
