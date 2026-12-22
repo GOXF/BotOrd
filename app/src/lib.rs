@@ -1,4 +1,5 @@
 //! Native application and the offline workflow adapters. No interpreter, child core or external service.
+pub mod access;
 pub mod actions;
 pub mod agent;
 pub mod book;

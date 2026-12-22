@@ -1,4 +1,5 @@
 //! The desktop binds an ephemeral loopback port and a fresh, unlogged launch path.
+//! `serve` binds a fixed address for a LAN or a server and requires the access password.
 use crate::*;
 use axum::{
     body::to_bytes,
@@ -48,6 +49,8 @@ pub struct Desktop {
     host: String,
     prefix: String,
     shutdown: Notify,
+    access: Option<access::Access>,
+    sessions: access::Sessions,
 }
 fn reply(code: StatusCode, body: String, html: bool) -> Response {
     (
@@ -101,12 +104,72 @@ fn failure(err: Error, read: bool) -> Response {
 async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let h = &parts.headers;
+    // Loopback pins the exact host; a password-protected address answers under any name it is reached by.
+    let host = match &app.access {
+        None => Some(app.host.as_str()).filter(|host| one(h, "host") == Some(host)),
+        Some(_) => one(h, "host").filter(|s| !s.is_empty() && s.len() <= 255),
+    };
     let route = parts
         .uri
         .path_and_query()
         .and_then(|path| path.as_str().strip_prefix(&app.prefix))
-        .filter(|_| one(h, "host") == Some(&app.host));
+        .filter(|_| host.is_some());
     let get = parts.method == Method::GET;
+    let secure = one(h, "x-forwarded-proto") == Some("https");
+    if let Some(access) = &app.access {
+        let now = Timestamp::now().as_second();
+        // Browsers may send `Origin: null` on a form post; then trust their Sec-Fetch-Site.
+        let same_origin = host.is_some_and(|host| {
+            one(h, "origin")
+                .is_some_and(|o| o == format!("http://{host}") || o == format!("https://{host}"))
+        }) || (one(h, "origin").is_none_or(|o| o == "null")
+            && one(h, "sec-fetch-site") == Some("same-origin"));
+        match (route, get) {
+            (Some("login" | "login?e=1"), true) => {
+                return login_reply(
+                    StatusCode::OK,
+                    access::login_page(route == Some("login?e=1")),
+                )
+            }
+            (Some("__login"), false) => {
+                if !same_origin {
+                    return reject(StatusCode::FORBIDDEN, "");
+                }
+                let Ok(Ok(bytes)) =
+                    tokio::time::timeout(Duration::from_secs(8), to_bytes(body, 4096)).await
+                else {
+                    return reject(StatusCode::BAD_REQUEST, "");
+                };
+                let password = access::form_password(&bytes).unwrap_or_default();
+                if !access.check(&password) {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    return see_other("login?e=1", None);
+                }
+                return match app.sessions.open(now) {
+                    Ok(token) => see_other("./", Some(access::set_cookie(&token, secure))),
+                    Err(err) => failure(err, true),
+                };
+            }
+            _ => {}
+        }
+        let cookie = one(h, "cookie");
+        let signed_in = app.sessions.valid(cookie, now) || access.allows(one(h, "authorization"));
+        if !signed_in {
+            if one(h, "authorization").is_some() {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            return if get && route == Some("") {
+                see_other("login", None)
+            } else {
+                reject(StatusCode::UNAUTHORIZED, "登录已失效，请刷新页面重新登录。")
+            };
+        }
+        if route == Some("__exit") && !get && same_origin {
+            // On a shared address, 「退出」 signs this browser out and keeps serving.
+            app.sessions.close(cookie);
+            return see_other_json(access::clear_cookie(secure));
+        }
+    }
     let (route, input) = if get {
         match route.filter(|s| GETS.contains(s)) {
             Some(r) => (r.to_owned(), None),
@@ -117,7 +180,12 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             return reject(StatusCode::FORBIDDEN, "");
         };
         if parts.method != Method::POST
-            || one(h, "origin") != Some(&format!("http://{}", app.host))
+            || !host.is_some_and(|host| {
+                one(h, "origin").is_some_and(|o| {
+                    o == format!("http://{host}")
+                        || (app.access.is_some() && o == format!("https://{host}"))
+                })
+            })
             || !one(h, "content-type")
                 .and_then(|s| s.split(';').next())
                 .is_some_and(|s| s.trim().eq_ignore_ascii_case("application/json"))
@@ -193,6 +261,28 @@ impl Desktop {
             host,
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
             shutdown: Notify::new(),
+            access: None,
+            sessions: access::Sessions::default(),
+        }))
+    }
+    /// A fixed address for a LAN or a server. The path is `/` so it can be bookmarked; the password guards it.
+    pub fn shared(
+        mut db: Connection,
+        host: String,
+        access: access::Access,
+        sessions: access::Sessions,
+    ) -> Result<Arc<Self>> {
+        host.parse::<std::net::SocketAddr>()
+            .map_err(|_| Error::Invalid)?;
+        desk::read(&mut db, "", Timestamp::now().as_second())?;
+        Ok(Arc::new(Self {
+            db: Mutex::new(db),
+            template: ui::template()?,
+            host,
+            prefix: "/".to_owned(),
+            shutdown: Notify::new(),
+            access: Some(access),
+            sessions,
         }))
     }
     pub fn url(&self) -> String {
@@ -227,6 +317,58 @@ fn browse(url: &str) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+}
+fn login_reply(code: StatusCode, body: String) -> Response {
+    (
+        code,
+        [
+            ("content-type", "text/html; charset=utf-8"),
+            ("cache-control", "no-store"),
+            ("x-content-type-options", "nosniff"),
+            ("referrer-policy", "same-origin"),
+            ("content-security-policy", access::LOGIN_CSP),
+        ],
+        body,
+    )
+        .into_response()
+}
+fn see_other(location: &str, cookie: Option<String>) -> Response {
+    let mut response = (
+        StatusCode::SEE_OTHER,
+        [("location", location), ("cache-control", "no-store")],
+    )
+        .into_response();
+    if let Some(c) = cookie.and_then(|c| c.parse().ok()) {
+        response.headers_mut().insert("set-cookie", c);
+    }
+    response
+}
+fn see_other_json(cookie: String) -> Response {
+    let mut response = reply(StatusCode::OK, json!({"ok":true}).to_string(), false);
+    if let Ok(c) = cookie.parse() {
+        response.headers_mut().insert("set-cookie", c);
+    }
+    response
+}
+/// `botord serve 地址:端口`: fixed address, password required, for a LAN or behind a server's HTTPS proxy.
+pub async fn shared_run(listen: &str) -> Result<()> {
+    let address = listen.parse::<std::net::SocketAddr>().map_err(|_| {
+        Error::Message("地址格式应为 IP:端口，例如 0.0.0.0:8790 或 127.0.0.1:8790。")
+    })?;
+    require(address.port() != 0)?;
+    let path = store::local_path()?;
+    let access = access::Access::load(&access::path(&path)?)?;
+    let db = store::open(&path)?;
+    let listener = TcpListener::bind(address).await?;
+    let host = listener.local_addr()?.to_string();
+    let sessions = access::Sessions::stored(access::sessions_path(&path)?);
+    let app = Desktop::shared(db, host.clone(), access, sessions)?;
+    println!(
+        "BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。",
+        env!("CARGO_PKG_VERSION")
+    );
+    std::io::stdout().flush()?;
+    app.serve(listener).await
 }
 pub async fn run() -> Result<()> {
     let path = store::local_path()?;

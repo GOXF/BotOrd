@@ -389,3 +389,122 @@ fn interrupted_receipt_is_read_not_replayed() -> Result<()> {
     assert_eq!(report["real_notifications"], 0);
     Ok(())
 }
+
+#[test]
+fn shared_address_requires_the_password() -> Result<()> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use std::io::{Read, Write};
+    let rt = tokio::runtime::Runtime::new()?;
+    let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
+    let host = listener.local_addr()?.to_string();
+    let access = botord::access::Access::new("correct horse battery")?;
+    let app = server::Desktop::shared(
+        store::memory()?,
+        host.clone(),
+        access,
+        botord::access::Sessions::default(),
+    )?;
+    rt.spawn(app.serve(listener));
+    let send = |raw: String| -> Result<String> {
+        let mut s = std::net::TcpStream::connect(&host)?;
+        s.write_all(raw.as_bytes())?;
+        let mut out = String::new();
+        s.read_to_string(&mut out)?;
+        Ok(out)
+    };
+    const H: &str = "Host: app.example\r\n";
+    let get = |path: &str, extra: &str| {
+        send(format!(
+            "GET {path} HTTP/1.1\r\n{H}{extra}Connection: close\r\n\r\n"
+        ))
+    };
+    let post = |path: &str, origin: &str, extra: &str, ctype: &str, body: &str| {
+        send(format!(
+            "POST {path} HTTP/1.1\r\n{H}Origin: {origin}\r\n{extra}Content-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        ))
+    };
+    // Signed out: the page sends the browser to the login form; the API refuses.
+    let out = get("/", "")?;
+    assert!(
+        out.starts_with("HTTP/1.1 303") && out.contains("location: login"),
+        "{out}"
+    );
+    assert!(get("/__tasks/state", "")?.starts_with("HTTP/1.1 401"));
+    assert!(get("/login", "")?.contains("访问密码"));
+    // Wrong password goes back with an error; cross-site posts are refused.
+    let form = "application/x-www-form-urlencoded";
+    let out = post(
+        "/__login",
+        "https://app.example",
+        "",
+        form,
+        "password=nope-nope-nope",
+    )?;
+    assert!(out.contains("location: login?e=1"), "{out}");
+    assert!(get("/login?e=1", "")?.contains("密码不对"));
+    assert!(post(
+        "/__login",
+        "https://evil.example",
+        "",
+        form,
+        "password=correct+horse+battery"
+    )?
+    .starts_with("HTTP/1.1 403"));
+    // A form post with `Origin: null` counts only when the browser says it is same-origin.
+    assert!(post(
+        "/__login",
+        "null",
+        "",
+        form,
+        "password=correct+horse+battery"
+    )?
+    .starts_with("HTTP/1.1 403"));
+    let out = post(
+        "/__login",
+        "null",
+        "Sec-Fetch-Site: same-origin\r\n",
+        form,
+        "password=correct+horse+battery",
+    )?;
+    assert!(out.contains("location: ./"), "{out}");
+    // Right password: a session cookie, then the workbench.
+    let out = post(
+        "/__login",
+        "https://app.example",
+        "X-Forwarded-Proto: https\r\n",
+        form,
+        "password=correct+horse+battery",
+    )?;
+    assert!(
+        out.starts_with("HTTP/1.1 303") && out.contains("location: ./"),
+        "{out}"
+    );
+    let set = out
+        .lines()
+        .find_map(|l| l.strip_prefix("set-cookie: "))
+        .expect("session cookie");
+    assert!(set.contains("HttpOnly") && set.contains("Secure") && set.contains("SameSite=Strict"));
+    let cookie = format!("Cookie: {}\r\n", set.split(';').next().unwrap_or_default());
+    assert!(get("/", &cookie)?.starts_with("HTTP/1.1 200"));
+    // Scripts may still use HTTP Basic.
+    let basic = format!(
+        "Authorization: Basic {}\r\n",
+        STANDARD.encode("u:correct horse battery")
+    );
+    assert!(get("/__tasks/state", &basic)?.starts_with("HTTP/1.1 200"));
+    // Exit from another origin is refused; from the page it signs out and keeps serving.
+    let json_type = "application/json";
+    assert!(
+        post("/__exit", "https://evil.example", &cookie, json_type, "{}")?
+            .starts_with("HTTP/1.1 403")
+    );
+    let out = post("/__exit", "https://app.example", &cookie, json_type, "{}")?;
+    assert!(
+        out.starts_with("HTTP/1.1 200") && out.contains("Max-Age=0"),
+        "{out}"
+    );
+    assert!(get("/", &cookie)?.starts_with("HTTP/1.1 303"));
+    assert!(get("/login", "")?.starts_with("HTTP/1.1 200"));
+    Ok(())
+}
