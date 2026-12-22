@@ -418,6 +418,8 @@ fn devices() -> String {
         .unwrap_or_default();
     let mut devices = devices;
     let edits = read_uses();
+    let probe = read_probe();
+    let probes = probe.get("devices").and_then(|x| x.as_object()).cloned().unwrap_or_default();
     for d in devices.iter_mut() {
         let id = d
             .get("id")
@@ -428,8 +430,29 @@ fn devices() -> String {
             d["uses"] = uses.clone();
             d["edited"] = json!(true);
         }
+        if let Some(p) = probes.get(&id) {
+            d["probe"] = p.clone();
+        }
     }
-    json!({"ok": true, "generated": text(&raw, "generated"), "devices": devices}).to_string()
+    json!({
+        "ok": true,
+        "generated": text(&raw, "generated"),
+        "devices": devices,
+        "probe_at": probe.get("generated").cloned().unwrap_or(json!("")),
+        "monitors": probe.get("monitors").cloned().unwrap_or(json!([])),
+    })
+    .to_string()
+}
+/// Live probe (Komari) and port-watch (Uptime Kuma) state, written each minute by a root timer.
+fn read_probe() -> serde_json::Value {
+    let path = std::env::var_os("BOTORD_PROBE")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-feed/probe.json".into());
+    std::fs::read(path)
+        .ok()
+        .filter(|b| b.len() <= LIMIT)
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or(json!({}))
 }
 /// Uses edited on the 设备 page live in a file the service itself owns; which machine is checked
 /// and how stays in the root-owned inventory, so the page cannot redirect a root check.
