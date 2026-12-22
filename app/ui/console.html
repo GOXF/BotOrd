@@ -62,8 +62,8 @@ label{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
 const groups=['控制中心','任务中心','项目中心','AI 协作中心','资源中心','消息中心','系统设置'];
-const pages=['工作总览','全部任务','四象限','日程与提醒','项目列表','AI 执行者','资源','通知订阅','发送记录','方向与自问','关于本机'];
-const starts=[0,1,4,5,6,7,9,11];
+const pages=['工作总览','全部任务','四象限','日程与提醒','项目列表','AI 执行者','密码库','设备','通知订阅','发送记录','方向与自问','关于本机'];
+const starts=[0,1,4,5,6,8,10,12];
 const quadrants=['重要且紧急','重要不紧急','紧急不重要','不重要不紧急'];
 const qtone=['var(--red)','var(--blue)','var(--orange)','var(--muted)'];
 const P=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3','M12 3v18M3 12h18','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','M3 12l6 6L21 5','M8 6l6 6-6 6','M3 6h18v15H3zM7 3v5m10-5v5M3 11h18','M12 3 2 20h20zM12 9v4m0 3v.5'];
@@ -71,7 +71,7 @@ const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 const nowMin=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,16).replace('T',' ');
-let page=0,filter='open',timer,notify=null,life=null,vault=null,vq='',busy=false;
+let page=0,filter='open',timer,notify=null,life=null,vault=null,devs=null,vq='',busy=false;
 const S=()=>DATA.state;
 function tasks(){return (DATA.tasks||[]).map(c=>{const s=S(),id=c.id;return {id,title:s.edits[id]||c.text,proj:c.proj,q:+(s.qset[id]??c.q),due:s.due[id]??c.due??'',done:s.done[id]||'',added:c.added,remind:s.remind[id]||[],sched:(DATA.schedules||{})[id]||[]}})}
 function group(i){return starts.findIndex(x=>x>i)-1}
@@ -97,7 +97,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=7&&page<=8&&!notify)loadNotify();if(page===9&&!life)loadLife();if(page===6&&!vault)loadVault()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=8&&page<=9&&!notify)loadNotify();if(page===10&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -126,7 +126,7 @@ function overview(){
  const m=[['进行中',open.length,'var(--blue)',1],['重要且紧急',q1.length,'var(--red)',2],['已逾期',over.length,'var(--orange)',1],['近 7 天完成',done7.length,'var(--lime)',1]].map(([n,v,c,j])=>`<button class="metric" onclick="jump(${j})"><span class="between">${n}<span class="badge" style="--c:${c}">${icon(4)}</span></span><span class="between" style="margin:0;color:white"><strong>${v}</strong><span class="muted">${icon(5)}</span></span></button>`).join('');
  const todo=[...over,...q1.filter(t=>!over.includes(t)),...open.filter(t=>!over.includes(t)&&t.q!==1)].slice(0,6).map(item).join('');
  const ag=agendaRows().map(([time,title,kind,c,id])=>`<div class="timeline"><time>${time}</time><div class="event" style="--c:${c}"><b>${esc(title)}</b><small>${kind}</small></div></div>`).join('');
- return `<div class="metrics">${m}</div><div class="grid">${panel('需要我处理','全部任务',1,todo)}${panel('今日日程','日程与提醒',3,ag?'<div style="padding:8px 0">'+ag+'</div>':'')}${panel('AI 正在执行','',0,'<div class="empty">服务器版还没接入 AI 执行队列</div>')}${panel('重要动态','发送记录',8,'<div class="empty">本机版不推送，暂无动态</div>')}</div>`;
+ return `<div class="metrics">${m}</div><div class="grid">${panel('需要我处理','全部任务',1,todo)}${panel('今日日程','日程与提醒',3,ag?'<div style="padding:8px 0">'+ag+'</div>':'')}${panel('AI 正在执行','',0,'<div class="empty">服务器版还没接入 AI 执行队列</div>')}${panel('重要动态','发送记录',9,'<div class="empty">本机版不推送，暂无动态</div>')}</div>`;
 }
 function item(t){return `<div class="item">${qtag(t.q)}<div class="grow"><b>${esc(t.title)}</b><small>${esc(t.proj)}　·　到期 ${dueText(t.due)}</small></div>${btn('完成',`setDone('${t.id}',1)`)}${btn('详情',`detail('${t.id}')`,'linky')}</div>`}
 function taskPage(){
@@ -183,6 +183,19 @@ ${(i.files||[]).length?`<b>附件</b><span>${i.files.map(esc).join('、')}</span
 <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><input id="vq" placeholder="搜索名字、网址、用户名、备注" value="${esc(VF.q)}" oninput="vset('q',this.value)" style="flex:1;min-width:220px;max-width:380px">${sel('col','集合',uniq('collection'),cnt('collection'))}${sel('fold','文件夹',uniq('folder'),cnt('folder'))}</div>
 <div class="sheet"><table><thead><tr><th>条目名</th><th>集合</th><th>文件夹</th><th>用户名</th><th>说明</th><th>更新</th></tr></thead><tbody>${body}</tbody></table>${rows.length?'':`<div class="empty">${q||VF.col||VF.fold?'没有匹配的条目':'密码库是空的'}</div>`}</div>${pager}`;
 }
+const DF={kind:'',open:''};
+async function loadDevs(){try{devs=await api('__devices');render()}catch(e){toast(e.message)}}
+function dset(k,v){DF[k]=v;render()}
+function devPage(){
+ if(!devs)return pending('读取中…');
+ if(!devs.ok)return pending(esc(devs.detail||'设备清单读不到。'));
+ const all=devs.devices||[],kinds=[...new Set(all.map(d=>d.kind).filter(Boolean))];
+ const st=d=>{const c={'在线':'var(--green,#3a9a4a)','离线':'var(--red)','不检查':'var(--muted)'}[d.state]||'var(--orange)';return `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${c};display:inline-block"></i>${esc(d.state||'未知')}${d.ms!=null?`<small> ${esc(d.ms)} ms</small>`:''}</span>`};
+ const on=all.filter(d=>d.state==='在线').length,off=all.filter(d=>d.state==='离线').length;
+ const tabs=['',...kinds].map(k=>`<button class="${DF.kind===k?'primary':'outline'}" onclick="dset('kind',${esc(JSON.stringify(k))})">${k?esc(k):'全部'}（${k?all.filter(d=>d.kind===k).length:all.length}）</button>`).join('');
+ const sec=k=>{const rows=all.filter(d=>d.kind===k);return `<h3 style="margin:18px 0 8px">${esc(k)}（${rows.length}）</h3><div class="sheet"><table><thead><tr><th>名称</th><th>状态</th><th>位置 / 提供方</th><th>IP</th><th>费用</th><th>到期</th></tr></thead><tbody>${rows.map(d=>{const o=DF.open===d.id;return `<tr style="cursor:pointer" onclick="dset('open',${esc(JSON.stringify(o?'':d.id))})"><td data-label="名称"><b>${o?'▾':'▸'} ${esc(d.name)}</b></td><td data-label="状态">${st(d)}</td><td data-label="位置">${esc([d.location,d.provider].filter(Boolean).join(' · ')||'—')}</td><td data-label="IP">${esc(d.ip||'—')}</td><td data-label="费用">${esc(d.cost||'—')}</td><td data-label="到期">${esc(d.expiry||'—')}</td></tr>`+(o?`<tr><td colspan="6" style="background:rgba(127,127,127,.06)"><div style="display:grid;grid-template-columns:110px 1fr;gap:6px 14px;padding:6px 2px;font-size:13px"><b>系统</b><span>${esc(d.os||'—')}</span><b>配置</b><span>${esc(d.spec||'—')}</span><b>账号</b><span>${esc(d.account||'—')}</span><b>检查方式</b><span>${esc(d.via||'不检查')}　${esc(d.detail||'')}　${d.checked?'于 '+vtime(d.checked):''}</span><b>备注</b><span style="white-space:pre-wrap">${esc(d.note||'—')}</span></div></td></tr>`:'')}).join('')}</tbody></table>${rows.length?'':'<div class="empty">暂无</div>'}</div>`};
+ return `<p>共 ${all.length} 台，在线 ${on}，离线 ${off}。每 5 分钟检查一次（有 MCP 的只做握手，不跑命令；其他只连端口），最近 ${vtime(devs.generated)}。点一台展开详情。</p><div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap">${tabs}</div>`+(DF.kind?[DF.kind]:kinds).map(sec).join('');
+}
 async function loadLife(){try{const [d,r]=await Promise.all([api('__life/direction'),api('__life/reflect')]);life={d,r};render()}catch(e){toast(e.message)}}
 const EV={task:'任务提醒',progress:'进度汇报',expiry:'续费到期',reflect:'自问提醒',pr:'PR 动态',ci:'CI 状态'},CH={default:'沿用原通道',wx:'微信机器人',ntfy:'ntfy',sct:'Server酱',off:'关闭'};
 function notifyPage(){
@@ -231,13 +244,13 @@ async function addTask(){
 async function logout(){try{await fetch('__exit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}location.href='login'}
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,notifyPage,historyPage,lifePage,aboutPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,devPage,notifyPage,historyPage,lifePage,aboutPage];
  const d=new Date(Date.now()+8*36e5);
  $('content').innerHTML=`<small>${groups[group(page)]}　/　${pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+views[page]();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#dropdown'))hideMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
 window.addEventListener('hashchange',route);
-$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(10)">我</button>`;
+$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(11)">我</button>`;
 route();
 </script></body></html>

@@ -19,10 +19,11 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 7] = [
+const GETS: [&str; 8] = [
     "",
     "classic",
     "__vault/catalog",
+    "__devices",
     "__tasks/state",
     "__tasks/notifications",
     "__life/direction",
@@ -231,6 +232,9 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         if route == "__vault/catalog" {
             return Ok((vault_catalog(), false));
         }
+        if route == "__devices" {
+            return Ok((devices(), false));
+        }
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
@@ -342,6 +346,58 @@ fn vault_catalog() -> String {
         "items": items,
     })
     .to_string()
+}
+/// Devices (servers and local computers) with the status a root timer last checked.
+/// The file holds no keys; fields outside the allow-list are dropped.
+fn devices() -> String {
+    let path = std::env::var_os("BOTORD_DEVICES")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-feed/devices.json".into());
+    let missing = |detail: &str| json!({"ok": false, "detail": detail}).to_string();
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return missing("本机还没有设备清单。");
+    };
+    if meta.len() > LIMIT as u64 {
+        return missing("设备清单文件过大，没有读取。");
+    }
+    let Ok(bytes) = std::fs::read(&path) else {
+        return missing("读不到设备清单（权限不足）。");
+    };
+    let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return missing("设备清单格式不对。");
+    };
+    let text = |v: &serde_json::Value, k: &str| -> String {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(400)
+            .collect()
+    };
+    const KEYS: [&str; 16] = [
+        "id", "name", "kind", "provider", "location", "ip", "os", "spec", "cost", "account",
+        "expiry", "note", "via", "state", "detail", "checked",
+    ];
+    let devices: Vec<serde_json::Value> = raw
+        .get("devices")
+        .and_then(|x| x.as_array())
+        .map(|a| {
+            a.iter()
+                .take(500)
+                .map(|d| {
+                    let mut o = serde_json::Map::new();
+                    for k in KEYS {
+                        o.insert(k.to_owned(), json!(text(d, k)));
+                    }
+                    if let Some(ms) = d.get("ms").and_then(|x| x.as_u64()) {
+                        o.insert("ms".to_owned(), json!(ms));
+                    }
+                    serde_json::Value::Object(o)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    json!({"ok": true, "generated": text(&raw, "generated"), "devices": devices}).to_string()
 }
 pub fn router(app: Arc<Desktop>) -> Router {
     Router::new().fallback(handler).with_state(app)
