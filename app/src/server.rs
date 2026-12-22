@@ -424,6 +424,11 @@ fn devices() -> String {
         .and_then(|x| x.as_object())
         .cloned()
         .unwrap_or_default();
+    let metas = probe
+        .get("meta")
+        .and_then(|x| x.as_object())
+        .cloned()
+        .unwrap_or_default();
     for d in devices.iter_mut() {
         let id = d
             .get("id")
@@ -437,6 +442,9 @@ fn devices() -> String {
         if let Some(p) = probes.get(&id) {
             d["probe"] = p.clone();
         }
+        if let Some(m) = metas.get(&id) {
+            d["auto"] = m.clone();
+        }
     }
     json!({
         "ok": true,
@@ -444,6 +452,8 @@ fn devices() -> String {
         "devices": devices,
         "probe_at": probe.get("generated").cloned().unwrap_or(json!("")),
         "monitors": probe.get("monitors").cloned().unwrap_or(json!([])),
+        "vault_at": probe.get("vault_at").cloned().unwrap_or(json!("")),
+        "vault_unmatched": probe.get("vault_unmatched").cloned().unwrap_or(json!([])),
     })
     .to_string()
 }
