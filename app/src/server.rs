@@ -419,7 +419,11 @@ fn devices() -> String {
     let mut devices = devices;
     let edits = read_uses();
     let probe = read_probe();
-    let probes = probe.get("devices").and_then(|x| x.as_object()).cloned().unwrap_or_default();
+    let probes = probe
+        .get("devices")
+        .and_then(|x| x.as_object())
+        .cloned()
+        .unwrap_or_default();
     for d in devices.iter_mut() {
         let id = d
             .get("id")
