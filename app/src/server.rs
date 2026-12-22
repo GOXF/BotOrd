@@ -389,6 +389,18 @@ fn devices() -> String {
                     for k in KEYS {
                         o.insert(k.to_owned(), json!(text(d, k)));
                     }
+                    let uses: Vec<String> = d
+                        .get("uses")
+                        .and_then(|x| x.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .take(30)
+                                .filter_map(|x| x.as_str())
+                                .map(|x| x.chars().take(300).collect())
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    o.insert("uses".to_owned(), json!(uses));
                     if let Some(ms) = d.get("ms").and_then(|x| x.as_u64()) {
                         o.insert("ms".to_owned(), json!(ms));
                     }
