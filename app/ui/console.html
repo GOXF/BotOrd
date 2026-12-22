@@ -151,13 +151,36 @@ function projectPage(){
 function pending(text){return `<div class="panel"><div class="empty" style="padding:40px 0">${text}</div></div>`}
 async function loadNotify(){try{notify=await api('__tasks/notifications');render()}catch(e){toast(e.message)}}
 async function loadVault(){try{vault=await api('__vault/catalog');render()}catch(e){toast(e.message)}}
+const VF={q:'',col:'',fold:'',page:0,open:''};
+function vset(k,v){VF[k]=v;if(k!=='page'&&k!=='open')VF.page=0;render();if(k==='q'){const x=$('vq');x.focus();x.setSelectionRange(x.value.length,x.value.length)}}
+function vtime(s){const d=new Date(s);if(!s||isNaN(d))return esc(s||'—');const b=new Date(d.getTime()+8*36e5);return b.toISOString().slice(0,16).replace('T',' ')}
+function vsum(i){return i.purpose||(i.notes||'').split('\n').find(l=>l.trim())||''}
 function vaultPage(){
  if(!vault)return pending('读取中…');
  if(!vault.ok)return pending(esc(vault.detail||'密码库目录读不到。'));
- const q=vq.trim().toLowerCase(),all=vault.items||[];
- const hit=all.filter(i=>!q||[i.name,i.folder,i.uri,i.purpose].join(' ').toLowerCase().includes(q));
- const link=/^https:\/\/[^\s"'<>]+$/.test(vault.server||'')?`<a href="${esc(vault.server)}" target="_blank" rel="noopener">${esc(vault.server)}</a>`:'';
- return `<p>密码库目录：只有条目名和用途，不含任何密码。取值在服务器上运行 <code>secret 条目名</code>，或打开 ${link||'密码库网页'}。目录生成于 ${esc(vault.generated||'—')}，共 ${all.length} 条。</p><div class="row" style="margin:12px 0"><input id="vq" placeholder="搜索条目、网址、用途" value="${esc(vq)}" oninput="vq=this.value;render();const x=$('vq');x.focus();x.setSelectionRange(x.value.length,x.value.length)" style="flex:1;max-width:360px"></div>`+table(['条目名','文件夹','网址','用户名','用途','录入'],hit.map(i=>[`<b>${esc(i.name)}</b>${i.attachments?`<small> · 附件 ${esc(i.attachments)}</small>`:''}`,esc(i.folder),esc(i.uri),i.username?'有':'无',esc(i.purpose),esc(i.date)]),q?'没有匹配的条目':'密码库是空的');
+ const all=vault.items||[],q=VF.q.trim().toLowerCase();
+ const uniq=k=>[...new Set(all.map(i=>i[k]).filter(Boolean))].sort();
+ const hit=all.filter(i=>(!VF.col||i.collection===VF.col)&&(!VF.fold||i.folder===VF.fold)&&(!q||[i.name,i.folder,i.collection,i.uri,i.user,i.notes,(i.files||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+ const per=20,pages=Math.max(1,Math.ceil(hit.length/per)),p=Math.min(VF.page,pages-1),rows=hit.slice(p*per,p*per+per);
+ const cnt=k=>v=>all.filter(i=>i[k]===v).length;
+ const sel=(k,label,opts,c)=>`<select onchange="vset('${k}',this.value)"><option value="">${label}（全部 ${all.length}）</option>${opts.map(o=>`<option value="${esc(o)}" ${VF[k]===o?'selected':''}>${esc(o)}（${c(o)}）</option>`).join('')}</select>`;
+ const link=/^https:\/\/[^\s"'<>]+$/.test(vault.server||'')?`<a href="${esc(vault.server)}" target="_blank" rel="noopener">${esc(vault.server)}</a>`:'密码库网页';
+ const tag=c=>`<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;background:${c==='AI 可读'?'rgba(80,160,255,.18)':'rgba(120,200,80,.18)'}">${esc(c)}</span>`;
+ const detail=i=>`<tr><td colspan="6" style="background:var(--soft,rgba(127,127,127,.06))"><div style="display:grid;grid-template-columns:110px 1fr;gap:6px 14px;padding:6px 2px;font-size:13px">
+<b>集合</b><span>${tag(i.collection)}　文件夹 ${esc(i.folder)}　类型 ${esc(i.type)}</span>
+<b>用户名</b><span>${esc(i.user||'—')}</span>
+<b>密码 / TOTP</b><span>${i.password?'有密码':'无密码'}　${i.totp?'有 TOTP':'无 TOTP'}　（值不在这里显示）</span>
+<b>网址</b><span>${(i.uris||[]).map(esc).join('<br>')||'—'}</span>
+${(i.fields||[]).length?`<b>自定义字段</b><span>${i.fields.map(esc).join('、')}</span>`:''}
+${(i.files||[]).length?`<b>附件</b><span>${i.files.map(esc).join('、')}</span>`:''}
+<b>建立 / 更新</b><span>${vtime(i.created)}　/　${vtime(i.updated)}</span>
+<b>备注</b><span style="white-space:pre-wrap;word-break:break-word">${esc(i.notes||'—')}</span>
+<b>取值</b><span><code>secret ${esc(i.name)}</code></span></div></td></tr>`;
+ const body=rows.map(i=>{const o=VF.open===i.name;return `<tr style="cursor:pointer" onclick="vset('open',${esc(JSON.stringify(o?'':i.name))})"><td data-label="条目名"><b>${o?'▾':'▸'} ${esc(i.name)}</b></td><td data-label="集合">${tag(i.collection)}</td><td data-label="文件夹">${esc(i.folder)}</td><td data-label="用户名">${esc(i.user||'—')}</td><td data-label="说明">${esc(vsum(i).slice(0,60))}</td><td data-label="更新">${vtime(i.updated)}</td></tr>`+(o?detail(i):'')}).join('');
+ const pager=`<div class="row" style="margin-top:12px;gap:8px;align-items:center">${btn('上一页',`vset('page',${p-1})`)}<span>第 ${p+1} / ${pages} 页 · 共 ${hit.length} 条</span>${btn('下一页',`vset('page',${p+1})`)}</div>`.replace(p===0?`onclick="vset('page',${p-1})"`:'@@',p===0?'disabled':'@@').replace(p>=pages-1?`onclick="vset('page',${p+1})"`:'@@',p>=pages-1?'disabled':'@@');
+ return `<p>密码库 ${link} 的目录，${all.length} 条，生成于 ${esc(vault.generated||'—')}（每 15 分钟刷新）。不显示密码、TOTP 和私钥；备注里出现的库内值已替换为「［已隐藏］」。点一条展开详情。</p>
+<div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><input id="vq" placeholder="搜索名字、网址、用户名、备注" value="${esc(VF.q)}" oninput="vset('q',this.value)" style="flex:1;min-width:220px;max-width:380px">${sel('col','集合',uniq('collection'),cnt('collection'))}${sel('fold','文件夹',uniq('folder'),cnt('folder'))}</div>
+<div class="sheet"><table><thead><tr><th>条目名</th><th>集合</th><th>文件夹</th><th>用户名</th><th>说明</th><th>更新</th></tr></thead><tbody>${body}</tbody></table>${rows.length?'':`<div class="empty">${q||VF.col||VF.fold?'没有匹配的条目':'密码库是空的'}</div>`}</div>${pager}`;
 }
 async function loadLife(){try{const [d,r]=await Promise.all([api('__life/direction'),api('__life/reflect')]);life={d,r};render()}catch(e){toast(e.message)}}
 const EV={task:'任务提醒',progress:'进度汇报',expiry:'续费到期',reflect:'自问提醒',pr:'PR 动态',ci:'CI 状态'},CH={default:'沿用原通道',wx:'微信机器人',ntfy:'ntfy',sct:'Server酱',off:'关闭'};

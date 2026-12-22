@@ -256,8 +256,8 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         Err(_) => failure(Error::Damaged, get),
     }
 }
-/// The password-vault catalog: names and purposes only, written by a root timer on the server.
-/// Never carries a value; fields outside the allow-list are dropped even if the file has them.
+/// The password-vault catalog written by a root timer on the server: names, collections, notes
+/// (with any vault value already masked), flags and dates. Never carries a password, TOTP or key; fields outside the allow-list are dropped even if the file has them.
 fn vault_catalog() -> String {
     let path = std::env::var_os("BOTORD_VAULT_CATALOG")
         .map(std::path::PathBuf::from)
@@ -283,6 +283,27 @@ fn vault_catalog() -> String {
             .take(200)
             .collect()
     };
+    let long = |v: &serde_json::Value, k: &str| -> String {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(6000)
+            .collect()
+    };
+    let list = |v: &serde_json::Value, k: &str| -> Vec<String> {
+        v.get(k)
+            .and_then(|x| x.as_array())
+            .map(|a| {
+                a.iter()
+                    .take(30)
+                    .filter_map(|x| x.as_str())
+                    .map(|x| x.chars().take(200).collect())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let flag = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_bool()).unwrap_or(false);
     let items: Vec<serde_json::Value> = raw
         .get("items")
         .and_then(|x| x.as_array())
@@ -292,13 +313,23 @@ fn vault_catalog() -> String {
                 .map(|i| {
                     json!({
                         "name": text(i, "name"),
+                        "collection": text(i, "collection"),
                         "folder": text(i, "folder"),
                         "type": text(i, "type"),
                         "uri": text(i, "uri"),
-                        "username": i.get("username").and_then(|x| x.as_bool()).unwrap_or(false),
+                        "uris": list(i, "uris"),
+                        "username": flag(i, "username"),
+                        "user": text(i, "user"),
+                        "password": flag(i, "password"),
+                        "totp": flag(i, "totp"),
                         "purpose": text(i, "purpose"),
                         "date": text(i, "date"),
+                        "notes": long(i, "notes"),
+                        "fields": list(i, "fields"),
                         "attachments": i.get("attachments").and_then(|x| x.as_u64()).unwrap_or(0),
+                        "files": list(i, "files"),
+                        "created": text(i, "created"),
+                        "updated": text(i, "updated"),
                     })
                 })
                 .collect()
