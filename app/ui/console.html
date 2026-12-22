@@ -62,8 +62,8 @@ label{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
 const groups=['控制中心','任务中心','项目中心','AI 协作中心','资源中心','消息中心','系统设置'];
-const pages=['工作总览','全部任务','四象限','日程与提醒','项目列表','AI 执行者','密码库','设备','通知订阅','发送记录','方向与自问','关于本机'];
-const starts=[0,1,4,5,6,8,10,12];
+const pages=['工作总览','全部任务','四象限','日程与提醒','项目列表','AI 执行者','密码库','设备','探针','VPS 监控','通知订阅','发送记录','方向与自问','关于本机'];
+const starts=[0,1,4,5,6,10,12,14];
 const quadrants=['重要且紧急','重要不紧急','紧急不重要','不重要不紧急'];
 const qtone=['var(--red)','var(--blue)','var(--orange)','var(--muted)'];
 const P=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3','M12 3v18M3 12h18','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','M3 12l6 6L21 5','M8 6l6 6-6 6','M3 6h18v15H3zM7 3v5m10-5v5M3 11h18','M12 3 2 20h20zM12 9v4m0 3v.5'];
@@ -97,7 +97,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=8&&page<=9&&!notify)loadNotify();if(page===10&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -198,6 +198,9 @@ function unPage(){const u=(devs&&devs.vault_unmatched)||[];if(!u.length)return '
 function cfg(d){const p=d.probe;if(p&&p.cpu_cores)return `${p.cpu_cores} 核 · ${GB(p.mem_total)} · ${GB(p.disk_total)}`;return d.spec||'—'}
 function live(d){const p=d.probe;if(!p)return '没装探针';if(!p.online)return '探针离线';return `CPU ${Math.round(p.cpu||0)}% · 内存 ${pct(p.ram,p.ram_total)}（${GB(p.ram)}/${GB(p.ram_total)}）· 磁盘 ${pct(p.disk,p.disk_total)}（${GB(p.disk)}/${GB(p.disk_total)}）· 负载 ${p.load??'—'} · ↑${spd(p.net_out)} ↓${spd(p.net_in)} · 本期 ↑${GB(p.net_total_up)} ↓${GB(p.net_total_down)} · 已运行 ${Math.floor((p.uptime||0)/86400)} 天`}
 function monPage(){const m=(devs&&devs.monitors)||[];if(!m.length)return '';return `<h3 style="margin:18px 0 8px">端口监测（${m.length}）</h3><div class="sheet"><table><thead><tr><th>名称</th><th>目标</th><th>状态</th><th>延迟</th><th>最近</th></tr></thead><tbody>${m.map(x=>`<tr><td data-label="名称">${esc(x.name)}</td><td data-label="目标">${esc(x.target||(x.type==='push'?'等脚本来报':'—'))}</td><td data-label="状态">${!x.active?'已暂停':x.up?'<span style="color:var(--green,#3a9a4a)">正常</span>':'<span style="color:var(--red)">异常</span>'}${x.msg?' <small>'+esc(x.msg)+'</small>':''}</td><td data-label="延迟">${x.ping!=null?esc(x.ping)+' ms':'—'}</td><td data-label="最近">${x.at?vtime(x.at):'—'}</td></tr>`).join('')}</tbody></table></div>`}
+function linkPage(url,what,login){return `<div class="panel" style="padding:20px 21px"><p>${what}</p><p style="margin-top:14px"><a href="${esc(url)}" style="display:inline-block;padding:9px 16px;border-radius:8px;background:var(--lime);color:#111;font-weight:600;text-decoration:none" target="_blank" rel="noopener">打开 ${esc(url.replace(/^https:\/\//,'').replace(/\/$/,''))} ↗</a></p><p style="margin-top:12px"><small>${login}</small></p></div>`}
+function probePage(){return linkPage('https://komari-54-255-73-165.sslip.io/','探针主控（Komari）：各台机器的 CPU、内存、磁盘、流量、延迟曲线，和原来慈云上那个页面一样，现在跑在新加坡刘丽英机。','用探针自己的账号登录，和原来一样（密码库「服务器/komari-54-255-73-165.sslip.io」）；登录一次会记住。')}
+function vpsPage(){return linkPage('https://vps.fanjj.com/','VPS 监控与挑选页（proxy-vps 项目），跑在东京 Oracle AMD。','用它自己的登录页登录，和原来一样。')}
 function devPage(){
  if(!devs)return pending('读取中…');
  if(!devs.ok)return pending(esc(devs.detail||'设备清单读不到。'));
@@ -264,13 +267,13 @@ async function addTask(){
 async function logout(){try{await fetch('__exit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}location.href='login'}
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,devPage,notifyPage,historyPage,lifePage,aboutPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,devPage,probePage,vpsPage,notifyPage,historyPage,lifePage,aboutPage];
  const d=new Date(Date.now()+8*36e5);
  $('content').innerHTML=`<small>${groups[group(page)]}　/　${pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+views[page]();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#dropdown'))hideMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
 window.addEventListener('hashchange',route);
-$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(11)">我</button>`;
+$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(13)">我</button>`;
 route();
 </script></body></html>
