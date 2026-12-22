@@ -374,9 +374,9 @@ fn devices() -> String {
             .take(400)
             .collect()
     };
-    const KEYS: [&str; 16] = [
+    const KEYS: [&str; 18] = [
         "id", "name", "kind", "provider", "location", "ip", "os", "spec", "cost", "account",
-        "expiry", "note", "via", "state", "detail", "checked",
+        "expiry", "note", "via", "state", "detail", "checked", "mcp", "mcp_new",
     ];
     let devices: Vec<serde_json::Value> = raw
         .get("devices")
