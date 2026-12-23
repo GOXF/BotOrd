@@ -98,7 +98,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4&&!agenda)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -182,7 +182,8 @@ function remindRows(){
 }
 function projectPage(){
  const by={};for(const t of tasks()){const p=by[t.proj]||(by[t.proj]={open:0,done:0,over:0});t.done?p.done++:p.open++;if(!t.done&&left(t.due)<0)p.over++}
- return table(['项目','进行中','已完成','逾期'],Object.entries(by).map(([k,v])=>[esc(k),v.open,v.done,v.over]),'还没有任务，项目会随任务出现');
+ const M=(agenda&&agenda.projects)||{},c=v=>`<small>${esc(v||'—')}</small>`;
+ return `<div class="sheet"><table class="dtab" style="table-layout:fixed;width:100%"><thead><tr><th style="width:12%">项目</th><th style="width:6%">进行中</th><th style="width:6%">已完成</th><th style="width:5%">逾期</th><th style="width:15%">仓库</th><th style="width:20%">开发 / 运行位置</th><th style="width:18%">线上部署</th><th style="width:18%">数据备份</th></tr></thead><tbody>${Object.entries(by).map(([k,v])=>{const m=M[k]||{};return `<tr><td data-label="项目"><b>${esc(k)}</b></td><td data-label="进行中">${v.open}</td><td data-label="已完成">${v.done}</td><td data-label="逾期">${v.over}</td><td data-label="仓库">${c(m.repo)}</td><td data-label="开发 / 运行位置">${c(m.where)}</td><td data-label="线上部署">${c(m.deploy)}</td><td data-label="数据备份">${/只有|未|暂无|停/.test(m.backup||'')?'<small style="color:var(--orange)">'+esc(m.backup)+'</small>':c(m.backup)}</td></tr>`}).join('')}</tbody></table>${Object.keys(by).length?'':'<div class="empty">还没有任务，项目会随任务出现</div>'}</div><p style="margin-top:10px"><small>位置与备份记在服务器 /var/lib/agenda/projects.json，每分钟同步。</small></p>`;
 }
 function pending(text){return `<div class="panel"><div class="empty" style="padding:40px 0">${text}</div></div>`}
 async function loadNotify(){try{notify=await api('__tasks/notifications');render()}catch(e){toast(e.message)}}
