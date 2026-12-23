@@ -98,7 +98,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -140,10 +140,41 @@ function matrixPage(){
  return '<small class="qhelp">拖动任务到其他象限即可调整</small><div class="matrix">'+quadrants.map((n,i)=>{const list=open.filter(t=>t.q===i+1);
  return `<section class="quadrant" style="--tone:${qtone[i]}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');setQ(event.dataTransfer.getData('text/plain'),${i+1})"><div class="qhead"><span class="qnum">Q${i+1}</span><b>${n}</b><span class="qcount">${list.length}</span></div>${list.map(t=>`<button class="quad-task" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')" onclick="detail('${t.id}')"><span class="grow"><b>${esc(t.title)}</b><small>${esc(t.proj)}　·　${dueText(t.due)}</small></span>${icon(5)}</button>`).join('')||'<p class="qempty">暂无任务</p>'}</section>`}).join('')+'</div>';
 }
+let agenda=null;const AG={tab:'today'};
+async function loadAgenda(){try{agenda=await api('__agenda');render()}catch(e){toast(e.message)}}
 function schedulePage(){
+ if(!agenda)return pending('读取中…');
+ if(!agenda.ok)return pending(esc(agenda.detail||'日程数据读不到。'));
+ const d=new Date(Date.now()+8*36e5),hm=d.toISOString().slice(11,16),day=d.toISOString().slice(0,10);
+ const st=t=>String(t||'').split(/[–-]/)[0].trim(),en=t=>{const p=String(t||'').split('–');return (p[1]||p[0]||'').trim()};
+ const KN={manual:'我做',auto:'自动',remind:'叫我',lever:'关键动作'},KC={manual:'var(--blue)',auto:'var(--lime)',remind:'var(--orange)',lever:'var(--red)'};
+ const L=life||{},qs=(L.r&&L.r.questions)||[],ans=(L.r&&L.r.reflect&&L.r.reflect[day])||{};
+ const levers=String((L.d&&L.d.direction&&L.d.direction.levers)||'').split('\n').map(x=>x.replace(/^[\s\-•]+/,'').trim()).filter(Boolean).slice(0,3);
+ const items=[...agenda.daily.map(x=>({time:x.time,title:x.title,kind:'manual'})),
+  ...agenda.auto.map(x=>({time:x.time,title:x.title,kind:'auto',sub:!x.ok?'没在跑':x.done?'今天 '+x.last.slice(6)+' 已跑':'今天还没跑',done:x.done,off:!x.ok})),
+  ...levers.map((t,k)=>({time:'今天',sort:'08:0'+k,title:t,kind:'lever',sub:'今天的关键动作'})),
+  ...qs.map(q=>({time:q.slot,title:'自问：'+q.q,kind:'remind',sub:ans[q.slot]?'已回答':'推到手机，去「方向与自问」回答',done:!!ans[q.slot]}))];
+ items.forEach(x=>{x.sort=x.sort||st(x.time);if(x.kind==='manual'){const e=en(x.time),s0=st(x.time);x.past=e&&e!==s0?(e<=hm&&e!=='24:00'):s0<hm;x.cur=s0<=hm&&!x.past&&e!==s0}});
+ items.sort((a,b)=>a.sort.localeCompare(b.sort));
+ const man=items.filter(x=>x.kind==='manual'),past=man.filter(x=>x.past).length,cur=man.find(x=>x.cur);
+ const au=agenda.auto,aud=au.filter(x=>x.done).length;
+ const pct=man.length?Math.round(past*100/man.length):0;
+ const head=`<div class="panel" style="padding:16px 20px;margin-bottom:14px"><div class="between" style="flex-wrap:wrap;gap:8px"><b>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 现在 ${hm}${cur?'　正在：'+esc(cur.title):''}</b><small>今天 ${man.length} 件我做的事，已过 ${past} 件；自动任务已跑 ${aud}/${au.length}；自问 ${qs.filter(q=>ans[q.slot]).length}/${qs.length}。数据 ${esc(agenda.generated)}</small></div><div style="height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--lime)"></i></div></div>`;
+ const tabs=`<div class="views" style="display:inline-flex;margin-bottom:12px">${[['today','今天（'+items.length+'）'],['up','即将到期（'+agenda.upcoming.length+'）'],['bg','后台（'+agenda.background.length+'）'],['rem','任务提醒']].map(([k,l])=>`<button aria-pressed="${AG.tab===k}" onclick="AG.tab='${k}';render()">${l}</button>`).join('')}</div>`;
+ const tag=k=>`<span class="tag" style="--c:${KC[k]}">${KN[k]}</span>`;
+ if(AG.tab==='up')return head+tabs+table(['日期','还剩','事项','类型','费用'],agenda.upcoming.map(x=>[esc(x.date)+(x.time?' <small>'+esc(x.time)+'</small>':''),x.left<0?'<span style="color:var(--red)">已过 '+(-x.left)+' 天</span>':x.left<=7?'<span style="color:var(--red)">'+x.left+' 天</span>':x.left+' 天',esc(x.title),esc(x.type),esc(x.price||'—')]),'30 天内没有到期的');
+ if(AG.tab==='bg')return head+tabs+table(['名称','频率','状态','上次','下次'],agenda.background.map(x=>[esc(x.title),esc(x.time),x.ok?'<span style="color:var(--green,#3a9a4a)">在跑</span>':'<span style="color:var(--red)">没在跑</span>',esc(x.last||'—'),esc(x.next||'—')]),'没有');
+ if(AG.tab==='rem')return head+tabs+'<p>任务上设的提醒，在任务详情里设置。</p>'+remindRows();
+ let h='',put=false;
+ for(const x of items){if(!put&&x.sort>hm&&x.time!=='今天'){h+=`<div style="display:flex;align-items:center;gap:10px;margin:6px 0;color:var(--lime);font-size:12px"><i style="flex:1;height:1px;background:var(--lime)"></i>现在 ${hm}<i style="flex:1;height:1px;background:var(--lime)"></i></div>`;put=true}
+  const dim=x.past||x.done;h+=`<div style="display:grid;grid-template-columns:120px 1fr 80px 200px;gap:12px;align-items:center;padding:9px 12px;border-radius:8px;${x.cur?'background:rgba(180,230,80,.10);outline:1px solid var(--lime);':''}${dim?'opacity:.5;':''}${x.off?'color:var(--red);':''}"><span style="font-variant-numeric:tabular-nums">${esc(x.time)}</span><span>${x.done?'✓ ':''}${esc(x.title)}</span>${tag(x.kind)}<small>${esc(x.cur?'进行中':x.sub||(x.past?'已过':''))}</small></div>`}
+ if(!put)h+=`<div style="margin:6px 0;color:var(--lime);font-size:12px">现在 ${hm}</div>`;
+ return head+tabs+`<div class="panel" style="padding:8px">${h}</div><p style="margin-top:10px"><small>每天的安排从旧工作流迁来（36 项），自问与关键动作来自「方向与自问」。</small></p>`;
+}
+function remindRows(){
  const rows=[];for(const t of tasks())for(const r of t.sched)rows.push([esc((r.upcoming||r.at||'').replace('T',' ')),esc(t.title),r.period==='once'?'一次':esc(r.period),r.paused?'已暂停':'生效中',btn('详情',`detail('${t.id}')`,'linky')]);
  rows.sort((a,b)=>a[0].localeCompare(b[0]));
- return '<p>提醒在任务详情里设置；循环提醒请在旧界面里编辑。</p>'+table(['时间','任务','周期','状态',''],rows,'还没有提醒');
+ return table(['时间','任务','周期','状态',''],rows,'还没有提醒');
 }
 function projectPage(){
  const by={};for(const t of tasks()){const p=by[t.proj]||(by[t.proj]={open:0,done:0,over:0});t.done?p.done++:p.open++;if(!t.done&&left(t.due)<0)p.over++}

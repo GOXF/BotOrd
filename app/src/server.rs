@@ -19,8 +19,9 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 8] = [
+const GETS: [&str; 9] = [
     "",
+    "__agenda",
     "classic",
     "__vault/catalog",
     "__devices",
@@ -235,6 +236,9 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         }
         if route == "__devices" {
             return Ok((devices(), false));
+        }
+        if route == "__agenda" {
+            return Ok((agenda(), false));
         }
         if route == "__devices/uses" {
             let Some((value, _)) = &input else {
@@ -456,6 +460,23 @@ fn devices() -> String {
         "vault_unmatched": probe.get("vault_unmatched").cloned().unwrap_or(json!([])),
     })
     .to_string()
+}
+/// 日历日程: daily routine, timed jobs and upcoming renewals, written each minute by a root timer.
+fn agenda() -> String {
+    let path = std::env::var_os("BOTORD_AGENDA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-feed/agenda.json".into());
+    match std::fs::read(path)
+        .ok()
+        .filter(|b| b.len() <= LIMIT)
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+    {
+        Some(mut v) if v.is_object() => {
+            v["ok"] = json!(true);
+            v.to_string()
+        }
+        _ => json!({"ok": false, "detail": "本机还没有日程数据。"}).to_string(),
+    }
 }
 /// Live probe (Komari) and port-watch (Uptime Kuma) state, written each minute by a root timer.
 fn read_probe() -> serde_json::Value {
