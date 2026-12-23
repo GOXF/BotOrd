@@ -141,6 +141,8 @@ function matrixPage(){
  return `<section class="quadrant" style="--tone:${qtone[i]}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');setQ(event.dataTransfer.getData('text/plain'),${i+1})"><div class="qhead"><span class="qnum">Q${i+1}</span><b>${n}</b><span class="qcount">${list.length}</span></div>${list.map(t=>`<button class="quad-task" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${t.id}')" onclick="detail('${t.id}')"><span class="grow"><b>${esc(t.title)}</b><small>${esc(t.proj)}　·　${dueText(t.due)}</small></span>${icon(5)}</button>`).join('')||'<p class="qempty">暂无任务</p>'}</section>`}).join('')+'</div>';
 }
 let agenda=null;const AG={tab:'today'};
+const SHI=['子时 · 胆经','丑时 · 肝经','寅时 · 肺经','卯时 · 大肠经','辰时 · 胃经','巳时 · 脾经','午时 · 心经','未时 · 小肠经','申时 · 膀胱经','酉时 · 肾经','戌时 · 心包经','亥时 · 三焦经'];
+const shi=t=>{const m=String(t||'').match(/^(\d\d):(\d\d)/);if(!m)return '';return SHI[Math.floor(((+m[1]+1)%24)/2)]};
 async function loadAgenda(){try{agenda=await api('__agenda');render()}catch(e){toast(e.message)}}
 function schedulePage(){
  if(!agenda)return pending('读取中…');
@@ -159,7 +161,7 @@ function schedulePage(){
  const man=items.filter(x=>x.kind==='manual'),past=man.filter(x=>x.past).length,cur=man.find(x=>x.cur);
  const au=agenda.auto,aud=au.filter(x=>x.done).length;
  const pct=man.length?Math.round(past*100/man.length):0;
- const head=`<div class="panel" style="padding:16px 20px;margin-bottom:14px"><div class="between" style="flex-wrap:wrap;gap:8px"><b>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 现在 ${hm}${cur?'　正在：'+esc(cur.title):''}</b><small>今天 ${man.length} 件我做的事，已过 ${past} 件；自动任务已跑 ${aud}/${au.length}；自问 ${qs.filter(q=>ans[q.slot]).length}/${qs.length}。数据 ${esc(agenda.generated)}</small></div><div style="height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--lime)"></i></div></div>`;
+ const head=`<div class="panel" style="padding:16px 20px;margin-bottom:14px"><div class="between" style="flex-wrap:wrap;gap:8px"><b>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 现在 ${hm}（${shi(hm)}）${cur?'　正在：'+esc(cur.title):''}</b><small>今天 ${man.length} 件我做的事，已过 ${past} 件；自动任务已跑 ${aud}/${au.length}；自问 ${qs.filter(q=>ans[q.slot]).length}/${qs.length}。数据 ${esc(agenda.generated)}</small></div><div style="height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--lime)"></i></div></div>`;
  const tabs=`<div class="views" style="display:inline-flex;margin-bottom:12px">${[['today','今天（'+items.length+'）'],['up','即将到期（'+agenda.upcoming.length+'）'],['bg','后台（'+agenda.background.length+'）'],['rem','任务提醒']].map(([k,l])=>`<button aria-pressed="${AG.tab===k}" onclick="AG.tab='${k}';render()">${l}</button>`).join('')}</div>`;
  const tag=k=>`<span class="tag" style="--c:${KC[k]}">${KN[k]}</span>`;
  if(AG.tab==='up')return head+tabs+table(['日期','还剩','事项','类型','费用'],agenda.upcoming.map(x=>[esc(x.date)+(x.time?' <small>'+esc(x.time)+'</small>':''),x.left<0?'<span style="color:var(--red)">已过 '+(-x.left)+' 天</span>':x.left<=7?'<span style="color:var(--red)">'+x.left+' 天</span>':x.left+' 天',esc(x.title),esc(x.type),esc(x.price||'—')]),'30 天内没有到期的');
@@ -167,7 +169,7 @@ function schedulePage(){
  if(AG.tab==='rem')return head+tabs+'<p>任务上设的提醒，在任务详情里设置。</p>'+remindRows();
  let h='',put=false;
  for(const x of items){if(!put&&x.sort>hm&&x.time!=='今天'){h+=`<div style="display:flex;align-items:center;gap:10px;margin:6px 0;color:var(--lime);font-size:12px"><i style="flex:1;height:1px;background:var(--lime)"></i>现在 ${hm}<i style="flex:1;height:1px;background:var(--lime)"></i></div>`;put=true}
-  const dim=x.past||x.done;h+=`<div style="display:grid;grid-template-columns:120px 1fr 80px 200px;gap:12px;align-items:center;padding:9px 12px;border-radius:8px;${x.cur?'background:rgba(180,230,80,.10);outline:1px solid var(--lime);':''}${dim?'opacity:.5;':''}${x.off?'color:var(--red);':''}"><span style="font-variant-numeric:tabular-nums">${esc(x.time)}</span><span>${x.done?'✓ ':''}${esc(x.title)}</span>${tag(x.kind)}<small>${esc(x.cur?'进行中':x.sub||(x.past?'已过':''))}</small></div>`}
+  const dim=x.past||x.done;h+=`<div style="display:grid;grid-template-columns:110px 110px 1fr 80px 200px;gap:12px;align-items:center;padding:9px 12px;border-radius:8px;${x.cur?'background:rgba(180,230,80,.10);outline:1px solid var(--lime);':''}${dim?'opacity:.5;':''}${x.off?'color:var(--red);':''}"><span style="font-variant-numeric:tabular-nums">${esc(x.time)}</span><small style="color:var(--muted)">${esc(x.time==="今天"?"":shi(x.sort))}</small><span>${x.done?'✓ ':''}${esc(x.title)}</span>${tag(x.kind)}<small>${esc(x.cur?'进行中':x.sub||(x.past?'已过':''))}</small></div>`}
  if(!put)h+=`<div style="margin:6px 0;color:var(--lime);font-size:12px">现在 ${hm}</div>`;
  return head+tabs+`<div class="panel" style="padding:8px">${h}</div><p style="margin-top:10px"><small>每天的安排从旧工作流迁来（36 项），自问与关键动作来自「方向与自问」。</small></p>`;
 }
