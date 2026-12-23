@@ -97,12 +97,12 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?i:0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
  b.setAttribute('aria-expanded','true');const m=$('dropdown');
- m.innerHTML=pages.map((n,j)=>group(j)!==i?'':`<button ${page===j?'aria-current="page"':''} onclick="jump(${j})">${n}</button>`).join('');
+ m.innerHTML=pages.map((n,j)=>group(j)!==i||j===2?'':`<button ${page===j?'aria-current="page"':''} onclick="jump(${j})">${n}</button>`).join('');
  m.hidden=false;m.style.left=Math.max(8,Math.min(b.getBoundingClientRect().left,document.documentElement.clientWidth-m.offsetWidth-8))+'px';
 }
 function nav(){$('nav').innerHTML=groups.map((n,i)=>`<button data-center="${i}" class="${group(page)===i?'current':''}" ${i===0?'onclick="jump(0)"':`aria-expanded="false" onclick="openCenter(${i})"`}>${n}${i===0?'':icon(5)}</button>`).join('')}
@@ -132,7 +132,7 @@ function item(t){return `<div class="item">${qtag(t.q)}<div class="grow"><b>${es
 function taskPage(){
  const all=tasks().filter(t=>filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>a.q-b.q||(a.due||'9').localeCompare(b.due||'9'));
  const head=`<div class="row wrap"><div class="views">${[['open','进行中'],['done','已完成'],['all','全部']].map(([k,l])=>`<button aria-pressed="${filter===k}" onclick="filter='${k}';render()">${l}</button>`).join('')}</div><div class="grow"></div>${btn(icon(2)+'新建任务','createTask()','primary')}</div>`;
- return head+table(['任务','项目','象限','到期','状态','操作'],all.map(t=>[esc(t.title)+'<br><small>添加于 '+esc(t.added.slice(0,10))+'</small>',esc(t.proj),qtag(t.q),dueText(t.due),t.done?'<span class="tag" style="--c:var(--lime)">已完成</span>':'<span class="tag" style="--c:var(--blue)">进行中</span>',(t.done?btn('恢复',`setDone('${t.id}',0)`):btn('完成',`setDone('${t.id}',1)`))+' '+btn('详情',`detail('${t.id}')`,'linky')]),filter==='open'?'没有进行中的任务，点「新建任务」开始':'暂无任务');
+ return matrixPage()+'<h3 style="margin:26px 0 10px">任务列表</h3>'+head+table(['任务','项目','象限','到期','状态','操作'],all.map(t=>[esc(t.title)+'<br><small>添加于 '+esc(t.added.slice(0,10))+'</small>',esc(t.proj),qtag(t.q),dueText(t.due),t.done?'<span class="tag" style="--c:var(--lime)">已完成</span>':'<span class="tag" style="--c:var(--blue)">进行中</span>',(t.done?btn('恢复',`setDone('${t.id}',0)`):btn('完成',`setDone('${t.id}',1)`))+' '+btn('详情',`detail('${t.id}')`,'linky')]),filter==='open'?'没有进行中的任务，点「新建任务」开始':'暂无任务');
 }
 function matrixPage(){
  const open=tasks().filter(t=>!t.done);
