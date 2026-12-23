@@ -98,7 +98,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4&&!agenda)loadAgenda()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=10&&page<=11&&!notify)loadNotify();if(page===12&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===7&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -180,10 +180,23 @@ function remindRows(){
  rows.sort((a,b)=>a[0].localeCompare(b[0]));
  return table(['时间','任务','周期','状态',''],rows,'还没有提醒');
 }
+const PF={q:'',sort:'pushed',dir:'desc',pg:1};
+function psort(k){if(PF.sort===k)PF.dir=PF.dir==='asc'?'desc':'asc';else{PF.sort=k;PF.dir=k==='name'?'asc':'desc'}PF.pg=1;render()}
 function projectPage(){
+ if(!agenda)return pending('读取中…');
  const by={};for(const t of tasks()){const p=by[t.proj]||(by[t.proj]={open:0,done:0,over:0});t.done?p.done++:p.open++;if(!t.done&&left(t.due)<0)p.over++}
- const M=(agenda&&agenda.projects)||{},c=v=>`<small>${esc(v||'—')}</small>`;
- return `<div class="sheet"><table class="dtab" style="table-layout:fixed;width:100%"><thead><tr><th style="width:12%">项目</th><th style="width:6%">进行中</th><th style="width:6%">已完成</th><th style="width:5%">逾期</th><th style="width:15%">仓库</th><th style="width:20%">开发 / 运行位置</th><th style="width:18%">线上部署</th><th style="width:18%">数据备份</th></tr></thead><tbody>${Object.entries(by).map(([k,v])=>{const m=M[k]||{};return `<tr><td data-label="项目"><b>${esc(k)}</b></td><td data-label="进行中">${v.open}</td><td data-label="已完成">${v.done}</td><td data-label="逾期">${v.over}</td><td data-label="仓库">${c(m.repo)}</td><td data-label="开发 / 运行位置">${c(m.where)}</td><td data-label="线上部署">${c(m.deploy)}</td><td data-label="数据备份">${/只有|未|暂无|停/.test(m.backup||'')?'<small style="color:var(--orange)">'+esc(m.backup)+'</small>':c(m.backup)}</td></tr>`}).join('')}</tbody></table>${Object.keys(by).length?'':'<div class="empty">还没有任务，项目会随任务出现</div>'}</div><p style="margin-top:10px"><small>位置与备份记在服务器 /var/lib/agenda/projects.json，每分钟同步。</small></p>`;
+ const AL={'ai-workflow':'运维'},M=agenda.projects||{},R=agenda.repos||[],z={open:0,done:0,over:0};
+ const rows=R.map(r=>({name:r.name,url:r.url,kind:(r.private?'私有':'公开')+(r.fork?' · fork':''),pushed:r.pushed,desc:r.desc,st:by[r.name]||by[AL[r.name]]||z,m:M[r.name]||{}}));
+ const used=new Set(R.flatMap(r=>[r.name,AL[r.name]]));
+ Object.keys(by).filter(k=>!used.has(k)).forEach(k=>rows.push({name:k,url:'',kind:'不是仓库',pushed:'',desc:'',st:by[k],m:M[k]||{}}));
+ const q=PF.q.trim().toLowerCase(),f=rows.filter(r=>!q||(r.name+r.desc+JSON.stringify(r.m)).toLowerCase().includes(q));
+ const key={name:r=>r.name.toLowerCase(),open:r=>r.st.open,pushed:r=>r.pushed||'',kind:r=>r.kind}[PF.sort],k=PF.dir==='desc'?-1:1;
+ f.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*k});
+ const ps=20,np=Math.max(1,Math.ceil(f.length/ps)),pg=Math.min(PF.pg,np),show=f.slice((pg-1)*ps,pg*ps);
+ const th=(k,l,w)=>k?`<th style="width:${w};cursor:pointer;white-space:nowrap" onclick="psort('${k}')">${l}${PF.sort===k?(PF.dir==='desc'?' ▾':' ▴'):' <small style="opacity:.35">↕</small>'}</th>`:`<th style="width:${w}">${l}</th>`;
+ const c=(v,warn)=>v?`<small${warn&&/只有|未|暂无|停/.test(v)?' style="color:var(--orange)"':''}>${esc(v)}</small>`:'<small style="color:var(--muted)">未登记</small>';
+ const withT=rows.filter(r=>r.st.open+r.st.done).length,reg=rows.filter(r=>r.m.where).length;
+ return `<p>共 ${rows.length} 个项目（GitHub 仓库 ${R.length} 个，每小时同步），有任务的 ${withT} 个，已登记位置与备份的 ${reg} 个。</p><div class="row" style="margin:10px 0;gap:8px"><input placeholder="搜项目、说明、位置" value="${esc(PF.q)}" oninput="PF.q=this.value;PF.pg=1;render();const e=document.querySelector('#content input');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="min-width:260px"></div><div class="sheet"><table class="dtab" style="table-layout:fixed;width:100%"><thead><tr>${th('name','项目','16%')}${th('kind','类型','8%')}${th('pushed','最近提交','8%')}${th('open','进行中','6%')}${th('','已完成 / 逾期','7%')}${th('','开发 / 运行位置','19%')}${th('','线上部署','18%')}${th('','数据备份','18%')}</tr></thead><tbody>${show.map(r=>`<tr><td data-label="项目"><b>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(r.name)}</a>`:esc(r.name)}</b>${r.desc?'<br><small style="color:var(--muted)">'+esc(r.desc)+'</small>':''}</td><td data-label="类型"><small>${esc(r.kind)}</small></td><td data-label="最近提交"><small>${esc(r.pushed||'—')}</small></td><td data-label="进行中">${r.st.open}</td><td data-label="已完成 / 逾期">${r.st.done} / ${r.st.over}</td><td data-label="开发 / 运行位置">${c(r.m.where)}</td><td data-label="线上部署">${c(r.m.deploy)}</td><td data-label="数据备份">${c(r.m.backup,1)}</td></tr>`).join('')}</tbody></table>${f.length?'':'<div class="empty">没有匹配的项目</div>'}</div>${np>1?`<div class="row" style="margin-top:10px;gap:8px;justify-content:flex-end;align-items:center"><small>第 ${pg}/${np} 页</small><button class="outline" ${pg<=1?'disabled':''} onclick="PF.pg=${pg-1};render()">上一页</button>${Array.from({length:np},(_,i)=>`<button class="${i+1===pg?'primary':'outline'}" onclick="PF.pg=${i+1};render()">${i+1}</button>`).join('')}<button class="outline" ${pg>=np?'disabled':''} onclick="PF.pg=${pg+1};render()">下一页</button></div>`:''}<p style="margin-top:10px"><small>位置与备份记在服务器 /var/lib/agenda/projects.json，未登记的告诉我就补上。</small></p>`;
 }
 function pending(text){return `<div class="panel"><div class="empty" style="padding:40px 0">${text}</div></div>`}
 async function loadNotify(){try{notify=await api('__tasks/notifications');render()}catch(e){toast(e.message)}}
