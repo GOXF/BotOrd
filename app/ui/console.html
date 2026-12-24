@@ -328,9 +328,9 @@ async function addTask(){
 }
 async function logout(){try{await fetch('__exit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}location.href='login'}
 // 消息中心 · 通知通道（2026-12-24）：微信机器人 / 公众号测试号 / ntfy。数据经 __notify 由本机中转到东京 AMD 统一推送（notify.py）。
-let nst=null,NRES={},NBUSY='';const NF={appid:'',secret:'',openid:'',template_id:'',url:null,topic:null,token:'',newsrc:''};let ND=null;
+let nst=null,NRES={},NBUSY='',NLOAD=false;const NF={appid:'',secret:'',openid:'',template_id:'',url:null,topic:null,token:'',newsrc:''};let ND=null;
 const CHN={wx:'微信机器人',mpwx:'公众号测试号',ntfy:'ntfy'},CHP={wx:13,mpwx:14,ntfy:15};
-async function loadChan(){try{const r=await fetch('__notify',{cache:'no-store'});if(r.status===401){location.href='login';return}nst=await r.json()}catch(e){nst={ok:false,detail:'连接不上 BotOrd。'}}ND=null;render()}
+async function loadChan(){NLOAD=true;if(nst)render();try{const r=await fetch('__notify',{cache:'no-store'});if(r.status===401){location.href='login';return}nst=await r.json()}catch(e){nst={ok:false,detail:'连接不上 BotOrd。'}}NLOAD=false;ND=null;render()}
 async function npost(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.status===401){location.href='login';throw Error('登录已失效')}const j=await r.json().catch(()=>({ok:false,detail:'返回格式不对'}));return j}
 function nago(ts){if(!ts)return '—';const s=Math.max(0,Date.now()/1000-ts);const t=s<90?'刚刚':s<5400?Math.round(s/60)+' 分钟前':s<172800?Math.round(s/3600)+' 小时前':Math.round(s/86400)+' 天前';return `${vtime(new Date(ts*1000).toISOString())}（${t}）`}
 function nst2(s){return {ok:['var(--lime)','正常'],warn:['var(--orange)','注意'],bad:['var(--red)','异常'],off:['var(--muted)','未启用']}[s]||['var(--muted)','—']}
@@ -348,7 +348,7 @@ function nchain(hl){
 function nstats(){const t=nst.today,bs=Object.entries(nst.by_src||{}).sort((a,b)=>b[1]-a[1]);
  return `<h3 style="margin:18px 0 8px">今天的发送（北京时间，来自 notify.log）</h3>`+table(['通道','成功','失败'],['wx','mpwx','ntfy'].map(k=>[CHN[k],String(t[k][0]),t[k][1]?`<span style="color:var(--orange)">${t[k][1]}</span>`:'0']).concat([['进 outbox',String(t.outbox),''],['outbox 补发成功',String(t.resend_ok),''],['按商家静音',String(t.muted),'']]))+(bs.length?`<p style="margin-top:6px"><small>送达条数按来源：${bs.map(([k,v])=>esc(k)+' '+v).join(' · ')}</small></p>`:'')}
 function nresult(ch){const r=NRES[ch];if(!r)return '';return `<div class="panel" style="padding:12px 16px;margin-top:10px;border-color:${r.ok?'var(--lime)':'var(--red)'}"><b style="color:${r.ok?'var(--lime)':'var(--red)'}">${r.ok?'✓ 已发出':'✗ 没发出'}</b> <small>${esc(r.at||'')}</small><p style="margin-top:6px">${esc(r.hint||r.detail||'')}</p>${r.errcode!=null||r.errmsg?`<p><small style="color:var(--muted)">微信 / 服务返回：${r.errcode!=null?'errcode '+esc(r.errcode)+'　':''}${esc(r.errmsg||'')}${r.stage?'（'+(r.stage==='token'?'获取 access_token 这一步':r.stage==='send'?'发送这一步':'配置检查')+'）':''}</small></p>`:''}</div>`}
-async function ntest(ch){if(NBUSY)return;NBUSY='test';render();try{const j=await npost('__notify/test',{channel:ch});NRES[ch]=j.ok?Object.assign({at:nowMin()},j.result):{ok:false,at:nowMin(),detail:j.detail||'失败'}}catch(e){NRES[ch]={ok:false,at:nowMin(),detail:e.message}}NBUSY='';await loadChan()}
+async function ntest(ch){if(NBUSY)return;NBUSY='test';render();try{const j=await npost('__notify/test',{channel:ch});NRES[ch]=j.ok?Object.assign({at:nowMin()},j.result):{ok:false,at:nowMin(),detail:j.detail||'失败'}}catch(e){NRES[ch]={ok:false,at:nowMin(),detail:e.message}}NBUSY='';render();await loadChan()}
 function ndraft(){if(!ND){const c=nst.cfg;ND=JSON.parse(JSON.stringify({order:c.order,enabled:c.enabled,routes:c.routes,quiet:c.quiet}))}return ND}
 async function nsave(body,msg){if(NBUSY)return;NBUSY='set';render();try{const j=await npost('__notify/set',body);toast(j.ok?(msg||j.detail):(j.detail||'保存失败'));}catch(e){toast(e.message)}NBUSY='';await loadChan()}
 function ntoggle(ch,on){nsave({enabled:{[ch]:on}},(on?'已启用 ':'已停用 ')+CHN[ch])}
@@ -368,7 +368,7 @@ function nhead(ch){
  if(!nst)return null;
  if(!nst.ok&&!nst.cfg)return pending(esc(nst.detail||'读取失败')+'　'+btn('重试','nst=null;loadChan()'));
  const on=nst.cfg.enabled[ch];
- return `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${nbadge(on?nst[ch].state:'off',on?nst[ch].state_text:'已停用（兜底链里跳过）')}<span class="grow"></span>${btn(on?'停用此通道':'启用此通道',`ntoggle('${ch}',${!on})`)}${btn(NBUSY==='test'?'发送中…':'发送测试消息',`ntest('${ch}')`,'primary')}${btn('刷新','nst=null;render();loadChan()')}</div>${nresult(ch)}`;
+ return `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${nbadge(on?nst[ch].state:'off',on?nst[ch].state_text:'已停用（兜底链里跳过）')}<span class="grow"></span>${btn(on?'停用此通道':'启用此通道',`ntoggle('${ch}',${!on})`)}${btn(NBUSY==='test'?'发送中…':'发送测试消息',`ntest('${ch}')`,'primary')}${NLOAD?'<small style="color:var(--muted)">刷新中…</small>':btn('刷新','loadChan()')}</div>${nresult(ch)}`;
 }
 function wxPage(){
  const h=nhead('wx');if(h===null)return pending('读取中…（要连东京 AMD，约 5 秒）');if(!nst.cfg)return h;const w=nst.wx,lf=w.last_fail;
