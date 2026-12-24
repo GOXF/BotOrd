@@ -63,8 +63,9 @@ label{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
 const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置'];
-const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机'];
-const starts=[0,1,3,4,5,6,11,16,18];
+const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活'];
+// 页面编号固定（书签、#p 链接不变）；新页加在末尾，按 GRP 归到所属中心。
+const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5];
 const vis=i=>pages.map((_,j)=>j).filter(j=>group(j)===i&&j!==2);
 const quadrants=['重要且紧急','重要不紧急','紧急不重要','不重要不紧急'];
 const qtone=['var(--red)','var(--blue)','var(--orange)','var(--muted)'];
@@ -76,7 +77,7 @@ const nowMin=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,16).replace('
 let page=0,filter='open',timer,notify=null,life=null,vault=null,devs=null,vq='',busy=false;
 const S=()=>DATA.state;
 function tasks(){return (DATA.tasks||[]).map(c=>{const s=S(),id=c.id;return {id,title:s.edits[id]||c.text,proj:c.proj,q:+(s.qset[id]??c.q),due:s.due[id]??c.due??'',done:s.done[id]||'',added:c.added,remind:s.remind[id]||[],sched:(DATA.schedules||{})[id]||[]}})}
-function group(i){return starts.findIndex(x=>x>i)-1}
+function group(i){return GRP[i]??0}
 function toast(t){clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=t;timer=setTimeout(()=>$('toast').hidden=true,2600)}
 async function api(path,body){
  const opt=body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json','If-Match':String(DATA.revision)},body:JSON.stringify(body)};
@@ -99,7 +100,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -441,9 +442,33 @@ function ntfyPage(){
  `<h3 style="margin:18px 0 8px">设置</h3><div class="panel" style="padding:14px 18px"><label style="display:flex;flex-direction:column;gap:4px;margin:6px 0">服务器地址<input value="${esc(NF.url??n.url)}" oninput="NF.url=this.value" style="width:min(520px,100%)"></label><label style="display:flex;flex-direction:column;gap:4px;margin:6px 0">主题<input value="${esc(NF.topic??n.topic)}" oninput="NF.topic=this.value" style="width:min(320px,100%)"></label><div class="row" style="margin:8px 0">${btn('保存地址与主题','nntfy()','primary')}</div><label style="display:flex;flex-direction:column;gap:4px;margin:12px 0 6px">更换推送令牌（只写不读；保存时会用新令牌发一条验证，失败自动回退）<input type="password" autocomplete="new-password" value="${esc(NF.token)}" placeholder="${n.token_set?'已设置（留空不改）':'tk_ 开头'}" oninput="NF.token=this.value" style="width:min(520px,100%)"></label><div class="row">${btn(NBUSY==='secret'?'保存中…':'保存令牌','ntoken()')}</div></div>`+
  `<h3 style="margin:18px 0 8px">原理与订阅</h3><div class="panel" style="padding:14px 18px"><p>东京 AMD notify.py 用 pusher 的令牌（只写）POST 到 <code>${esc(n.url)}/${esc(n.topic)}</code> → LLY Caddy（ntfy.fanjj.com / ntfy-54-255-73-165.sslip.io）→ docker ntfy（127.0.0.1:2586，匿名一律拒绝）→ 订阅了主题的手机 / 电脑。iOS 即时推送经 ntfy.sh 中转（upstream-base-url）。</p><p style="margin-top:6px">手机订阅：ntfy App 添加订阅，服务器填 <b>https://ntfy.fanjj.com</b>，主题 <b>${esc(n.topic)}</b>，用户 <b>deskbox</b>（只读，密码在密码库）。</p><p style="margin-top:6px">谁在用 ntfy：东京 AMD notify.push（兜底一档 + 「微信推送失败」提醒）；LLY kuma-wxpush（东京 AMD 连不上时直推本机）；东京 AMD llywatch（LLY 健康时）。</p></div>`+nglobal()+nstats();
 }
+// 资源中心 · 账号保活（2026-12-24）：干杯 5 号线 /opt/keepalive，每个账号一个 Chromium 配置，定时开一下看是否仍登录。数据经 __keepalive 由本机 root 中转（受限钥匙，只能跑固定几条 keepalive 命令）。
+let kl=null,KLBUSY='',KLT=null;const KF={name:'',url:'',hours:'24',pick:''};
+async function loadKl(){if(kl)render();try{const r=await fetch('__keepalive',{cache:'no-store'});if(r.status===401){location.href='login';return}kl=await r.json()}catch(e){kl={ok:false,detail:'连接不上 BotOrd。'}}render();clearTimeout(KLT);if(page===18&&kl&&(kl.session||kl.manual))KLT=setTimeout(()=>{if(page===18)loadKl()},15000)}
+async function klDo(act,body,msg,ask){if(KLBUSY)return;if(ask&&!confirm(ask))return;KLBUSY=act;render();try{const j=await npost('__keepalive/'+act,body);toast(j.ok?(msg||j.detail||'已完成'):(j.detail||'失败'));if(j.ok&&act==='add'){KF.name='';KF.url='';KF.hours='24'}}catch(e){toast(e.message)}KLBUSY='';await loadKl()}
+const KLS={ok:['var(--lime)','仍登录'],logged_out:['var(--red)','掉登录'],error:['var(--orange)','检测出错'],never:['var(--muted)','未首次登录'],waiting:['var(--blue)','已登录过，等首检']};
+function klTag(s){const [c,t]=KLS[s]||['var(--muted)',s||'—'];return `<span class="tag" style="--c:${c}">${t}</span>`}
+function klLogin(n){const s=kl.session;if(s){toast('已有会话在开（'+s.name+'），先结束它');return}klDo('login',{name:n},'已开 '+n+' 的首次登录会话：打开上面的入口登录，最长 30 分钟')}
+function klPage(){
+ if(!kl)return pending('读取中…（要连 5 号线，约 3 秒）');
+ if(!kl.ok)return pending(esc(kl.detail||'读不到 5 号线。'))+`<div class="row" style="margin-top:10px">${btn('重试','kl=null;loadKl()')}</div>`;
+ const A=kl.accounts||[],s=kl.session,m=kl.manual,portal=kl.portal||'https://kl-54-255-73-165.sslip.io',busy=!!(s||m);
+ const opts=A.map(a=>`<option value="${esc(a.name)}" ${(KF.pick||(A.find(x=>x.state==='never')||A[0]||{}).name)===a.name?'selected':''}>${esc(a.name)}${a.state==='never'?'（未首次登录）':''}</option>`).join('');
+ const pick=()=>KF.pick||(A.find(x=>x.state==='never')||A[0]||{}).name||'';
+ const sess=s?`<div class="panel" style="padding:12px 16px;margin-top:12px;border-color:var(--lime)"><b>首次登录会话进行中：${esc(s.name)}</b>　<small>${esc(s.started)} 开始，最晚 ${esc(s.ends_by)} 自动结束（还剩约 ${esc(s.left_min)} 分钟）。登录完关掉网页里的浏览器窗口，或点「结束会话」。</small><div class="row" style="margin-top:8px">${btn(KLBUSY==='stop'?'结束中…':'结束会话',`klDo('stop',{},'',${esc(JSON.stringify('确定结束 '+s.name+' 的首次登录会话？没登录完的话要重开。'))})`)}</div></div>`
+  :`<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><label>账号 <select onchange="KF.pick=this.value">${opts}</select></label>${btn(KLBUSY==='login'?'开会话中…':'开首次登录',"klLogin(KF.pick||"+esc(JSON.stringify(pick()))+")",'primary')}<small>一次只能开一个会话；开好后打开上面的入口。</small></div>`;
+ const head=`<div class="panel" style="padding:18px 20px"><h3 style="margin-bottom:8px">首次登录入口</h3><p><a href="${esc(portal)}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;border-radius:8px;background:var(--lime);color:#111;font-weight:700;text-decoration:none;font-size:15px">打开 ${esc(portal.replace(/^https:\/\//,''))} ↗</a></p><p style="margin-top:10px"><small>网页会先要用户名和口令：用户名 <b>keepalive</b>，口令在密码库「<b>5号线/5号线-novnc/keepalive</b>」（这里不显示）。进去后是 5 号线上那个账号专用的 Chromium，在里面正常登录 / 扫码 / 两步验证即可；登录完关掉浏览器窗口（或点「结束会话」），10 分钟内做第一次检测。</small></p>${sess}</div>`;
+ const rows=A.map(a=>{const nm=esc(JSON.stringify(a.name));const acts=[(!s&&!m)?btn(a.state==='never'?'开首次登录':'重新登录',`KF.pick=${nm};klLogin(${nm})`):'',a.initialized&&!busy?btn(KLBUSY==='check'?'检测中…':'立即检测',`klDo('check',{name:${nm}},'',${esc(JSON.stringify('现在检测 '+a.name+'？会在 5 号线开一次浏览器（约 70 秒，内存 200–500M）。'))})`):'',btn(a.enabled?'停用':'启用',`klDo('enable',{name:${nm},on:${!a.enabled}},${esc(JSON.stringify(a.name+(a.enabled?' 已停用':' 已启用')))})`)].filter(Boolean).join(' ');
+  const res=(m&&m.name===a.name)?'<span class="tag" style="--c:var(--blue)">检测中…</span>':(s&&s.name===a.name)?'<span class="tag" style="--c:var(--lime)">登录会话中</span>':klTag(a.state);
+  return [`<b>${esc(a.name)}</b>${a.enabled?'':' <small style="color:var(--muted)">（已停用）</small>'}`,`<small style="overflow-wrap:anywhere">${esc(a.url)}</small>`,`每 ${esc(a.interval_hours)} 小时`,res+(a.detail?`<br><small style="color:var(--muted);overflow-wrap:anywhere">${esc(a.detail)}</small>`:''),a.at?esc(a.at):'—',a.peak_mb!=null?esc(a.peak_mb)+' M':'—',a.next?`<small>${esc(a.next)}</small>`:'—',acts]});
+ const add=`<h3 style="margin:18px 0 8px">新增账号</h3><div class="panel" style="padding:14px 18px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="display:flex;flex-direction:column;gap:4px">名字<input placeholder="如 github-goxf" value="${esc(KF.name)}" oninput="KF.name=this.value" style="width:200px"></label><label style="display:flex;flex-direction:column;gap:4px">保活网址（登录后的页面）<input placeholder="https://…" value="${esc(KF.url)}" oninput="KF.url=this.value" style="width:min(360px,80vw)"></label><label style="display:flex;flex-direction:column;gap:4px">间隔（小时）<input type="number" min="1" max="720" value="${esc(KF.hours)}" oninput="KF.hours=this.value" style="width:90px"></label>${btn(KLBUSY==='add'?'添加中…':'添加',"klAdd()",'primary')}</div><p style="margin-top:8px"><small>名字只能小写字母、数字和 . _ -，也是 5 号线上的配置目录名；网址要 https://，不含 &amp; 等特殊符号。加完点它的「开首次登录」登录一次。判断方式：打开网址停 60 秒，跳到登录页（含 /login、/signin 等）算掉登录；要按特定网址判断跟 Hark 说。</small></p></div>`;
+ const info=`<h3 style="margin:18px 0 8px">运行情况</h3>`+table(['项目','情况'],[['定时器',kl.timer==='active'?'<span style="color:var(--lime)">在跑</span>（每 10 分钟最多检测一个到期账号）':`<span style="color:var(--red)">${esc(kl.timer||'—')}</span>`],['最近一轮',`${esc(kl.status_updated||'—')}　<small>${esc(kl.status_note||'')}</small>`],['手动检测',m?`${esc(m.name)}（${esc(m.started)} 开始）`:'无'],['5 号线内存',kl.mem&&kl.mem.avail_mb!=null?`可用 ${esc(kl.mem.avail_mb)}M / ${esc(kl.mem.total_mb)}M，交换已用 ${esc(kl.mem.swap_used_mb)}M`:'—'],['读取时间',esc(kl.now)+'（北京）']])+`<p style="margin-top:6px"><small>空闲时不占内存；一次检测峰值约 200–530M，登录会话约 300M，所以一次只开一个。掉登录 / 检测出错 / 定时器停 会经 Kuma「5号线 账号保活」推到微信；未首次登录的不报。会话进行中或手动检测时，本页每 15 秒自动刷新。</small></p>`;
+ return head+`<div class="between" style="margin:18px 0 8px"><h3>账号（${A.length}）</h3>${btn('刷新','loadKl()')}</div>`+table(['名字','网址','间隔','最近结果','检测时间(北京)','内存峰值','下次检测','操作'],rows,'还没有账号，下面新增')+add+info;
+}
+function klAdd(){const n=KF.name.trim(),u=KF.url.trim(),h=+KF.hours;if(!/^[a-z0-9][a-z0-9._-]{0,40}$/.test(n)){toast('名字只能小写字母、数字和 . _ -');return}if(!/^https:\/\/[^\s&"'<>]+$/.test(u)){toast('网址要 https:// 开头，不含空格和 &');return}if(!(h>=1&&h<=720)){toast('间隔 1–720 小时');return}klDo('add',{name:n,url:u,hours:h},'已添加 '+n+'，接着点它的「开首次登录」')}
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,devPage,probePage,vpsPage,notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,devPage,probePage,vpsPage,notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage,klPage];
  const d=new Date(Date.now()+8*36e5);
  $('content').innerHTML=`<small>${groups[group(page)]===pages[page]?pages[page]:groups[group(page)]+'　/　'+pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+views[page]();
 }
