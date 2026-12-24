@@ -63,8 +63,8 @@ label{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
 const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置'];
-const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','ntfy','方向与自问','关于本机'];
-const starts=[0,1,3,4,5,6,11,15,17];
+const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机'];
+const starts=[0,1,3,4,5,6,11,16,18];
 const vis=i=>pages.map((_,j)=>j).filter(j=>group(j)===i&&j!==2);
 const quadrants=['重要且紧急','重要不紧急','紧急不重要','不重要不紧急'];
 const qtone=['var(--red)','var(--blue)','var(--orange)','var(--muted)'];
@@ -99,7 +99,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=14&&!nst)loadChan();if(page===15&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
+function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -336,9 +336,9 @@ async function addTask(){
  try{const j=await api('__tasks/add',body);if(j.revision!=null)DATA.revision=j.revision;closeDrawer();await reload();toast('已添加')}catch(e){toast(e.message)}
 }
 async function logout(){try{await fetch('__exit',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}location.href='login'}
-// 消息中心 · 通知通道（2026-12-24）：微信机器人 / ntfy（公众号测试号 12-24 已去掉）。数据经 __notify 由本机中转到东京 AMD 统一推送（notify.py）。
-let nst=null,NRES={},NBUSY='',NLOAD=false;const NF={url:null,topic:null,token:'',newsrc:''};let ND=null;
-const CHN={wx:'微信机器人',ntfy:'ntfy'},CHP={wx:13,ntfy:14},CHK=Object.keys(CHN);
+// 消息中心 · 通知通道（2026-12-24）：微信机器人 / 邮件（5 号线 Gmail → QQ 邮箱，12-24 加）/ ntfy（公众号测试号 12-24 已去掉）。数据经 __notify 由本机中转到东京 AMD 统一推送（notify.py）。
+let nst=null,NRES={},NBUSY='',NLOAD=false;const NF={url:null,topic:null,token:'',newsrc:'',cc:null,ccnew:'',lh:null,ld:null};let ND=null;
+const CHN={wx:'微信机器人',mail:'邮件',ntfy:'ntfy'},CHP={wx:13,mail:14,ntfy:15},CHK=Object.keys(CHN);
 async function loadChan(){NLOAD=true;if(nst)render();try{const r=await fetch('__notify',{cache:'no-store'});if(r.status===401){location.href='login';return}nst=await r.json()}catch(e){nst={ok:false,detail:'连接不上 BotOrd。'}}NLOAD=false;ND=null;render()}
 async function npost(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.status===401){location.href='login';throw Error('登录已失效')}const j=await r.json().catch(()=>({ok:false,detail:'返回格式不对'}));return j}
 function nago(ts){if(!ts)return '—';const s=Math.max(0,Date.now()/1000-ts);const t=s<90?'刚刚':s<5400?Math.round(s/60)+' 分钟前':s<172800?Math.round(s/3600)+' 小时前':Math.round(s/86400)+' 天前';return `${vtime(new Date(ts*1000).toISOString())}（${t}）`}
@@ -348,14 +348,14 @@ function nlast(x){if(!x)return '<small style="color:var(--muted)">暂无记录</
 function nbox(t,sub,c){return `<div style="border:1px solid ${c||'var(--line)'};border-radius:10px;padding:9px 12px;background:#15181b;min-width:120px;max-width:260px"><b style="color:${c||'inherit'}">${t}</b>${sub?`<br><small style="color:var(--muted)">${sub}</small>`:''}</div>`}
 function nchain(hl){
  const c=nst.cfg,arr='<span style="color:var(--muted);font-size:18px;align-self:center">→</span>';
- const srcs=nbox('告警源','Kuma 44 项（经 LLY kuma-wxpush）· 编译调度 ci · 任务/到期/自问提醒 · 补货、NodeSeek、IP 等东京 AMD 本机脚本');
+ const srcs=nbox('告警源','Kuma 44 项（东京 AMD 本机 kuma-wxpush）· llywatch 盯 LLY · 编译调度 ci · 任务/到期/自问提醒 · 补货、NodeSeek、IP 等东京 AMD 本机脚本');
  const hub=nbox('东京 AMD 统一推送','~/notify/notify.py push：按顺序逐个试，成功就停');
  const chs=c.order.filter(k=>CHN[k]).map((k,i)=>{const on=c.enabled[k];const st=nst[k].state;const col=!on?'var(--muted)':st==='ok'?'var(--lime)':st==='bad'?'var(--red)':'var(--orange)';return `<div style="opacity:${on?1:.45}${k===hl?';outline:2px solid var(--lime);border-radius:10px':''}">${nbox((i+1)+'. '+CHN[k],!c.enabled[k]?'已停用':esc(nst[k].state_text),col)}</div>`}).join('<span style="color:var(--muted);align-self:center;font-size:12px">失败↓</span>');
- const ob=nbox('outbox 待补发 '+nst.outbox.pending+' 条','全失败才进；每 5 分钟用微信机器人补发，24 小时内有效');
- return `<div class="panel" style="padding:16px 18px"><h3 style="margin-bottom:10px">消息怎么到手机</h3><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:stretch">${srcs}${arr}${hub}${arr}<div style="display:flex;flex-direction:column;gap:6px">${chs}</div>${arr}${ob}${arr}${nbox('手机','微信 / ntfy App')}</div><p style="margin-top:10px"><small>例外：Kuma 中转在东京 AMD 连不上时直推 LLY 本机 ntfy；东京 AMD 盯 LLY 的 llywatch 自己走「机器人 → ntfy（LLY 健康时）→ outbox」，不受这里的顺序影响。${nst.quiet_now?'<b style="color:var(--orange)">　现在处于静默时段。</b>':''}</small></p></div>`;
+ const ob=nbox('outbox 待补发 '+nst.outbox.pending+' 条','全失败才进；每 5 分钟用微信机器人补发，24 小时内有效');const cc=(c.cc_mail_sources||[]);
+ return `<div class="panel" style="padding:16px 18px"><h3 style="margin-bottom:10px">消息怎么到手机</h3><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:stretch">${srcs}${arr}${hub}${arr}<div style="display:flex;flex-direction:column;gap:6px">${chs}</div>${arr}${ob}${arr}${nbox('手机','微信 / QQ 邮箱 / ntfy App')}</div><p style="margin-top:10px"><small>重要来源抄送：${cc.length?cc.map(esc).join('、'):'（无）'} 的消息不管微信成没成功，都额外发一封邮件（链上已经试过邮件就不重复；邮件通道停用时不抄送）。llywatch（东京 AMD 盯 LLY）也按这里的顺序，LLY ntfy 不健康时跳过 ntfy；ammwatch（LLY 盯东京 AMD）在 LLY 上跑，走 LLY 本机 ntfy + 5 号线邮件，不经东京 AMD。${nst.quiet_now?'<b style="color:var(--orange)">　现在处于静默时段。</b>':''}</small></p></div>`;
 }
 function nstats(){const t=nst.today,bs=Object.entries(nst.by_src||{}).sort((a,b)=>b[1]-a[1]);
- return `<h3 style="margin:18px 0 8px">今天的发送（北京时间，来自 notify.log）</h3>`+table(['通道','成功','失败'],CHK.map(k=>[CHN[k],String(t[k][0]),t[k][1]?`<span style="color:var(--orange)">${t[k][1]}</span>`:'0']).concat([['进 outbox',String(t.outbox),''],['outbox 补发成功',String(t.resend_ok),''],['按商家静音',String(t.muted),'']]))+(bs.length?`<p style="margin-top:6px"><small>送达条数按来源：${bs.map(([k,v])=>esc(k)+' '+v).join(' · ')}</small></p>`:'')}
+ return `<h3 style="margin:18px 0 8px">今天的发送（北京时间，来自 notify.log）</h3>`+table(['通道','成功','失败'],CHK.map(k=>[CHN[k],String(t[k][0]),t[k][1]?`<span style="color:var(--orange)">${t[k][1]}</span>`:'0']).concat([['邮件抄送（重要来源）',String((t.mailcc||[0,0])[0]),(t.mailcc||[0,0])[1]?`<span style="color:var(--orange)">${t.mailcc[1]}</span>`:'0'],['进 outbox',String(t.outbox),''],['outbox 补发成功',String(t.resend_ok),''],['按商家静音',String(t.muted),'']]))+(bs.length?`<p style="margin-top:6px"><small>送达条数按来源：${bs.map(([k,v])=>esc(k)+' '+v).join(' · ')}</small></p>`:'')}
 function nresult(ch){const r=NRES[ch];if(!r)return '';return `<div class="panel" style="padding:12px 16px;margin-top:10px;border-color:${r.ok?'var(--lime)':'var(--red)'}"><b style="color:${r.ok?'var(--lime)':'var(--red)'}">${r.ok?'✓ 已发出':'✗ 没发出'}</b> <small>${esc(r.at||'')}</small><p style="margin-top:6px">${esc(r.hint||r.detail||'')}</p>${r.errcode!=null||r.errmsg?`<p><small style="color:var(--muted)">微信 / 服务返回：${r.errcode!=null?'errcode '+esc(r.errcode)+'　':''}${esc(r.errmsg||'')}${r.stage?'（'+(r.stage==='token'?'获取 access_token 这一步':r.stage==='send'?'发送这一步':'配置检查')+'）':''}</small></p>`:''}</div>`}
 async function ntest(ch){if(NBUSY)return;NBUSY='test';render();try{const j=await npost('__notify/test',{channel:ch});NRES[ch]=j.ok?Object.assign({at:nowMin()},j.result):{ok:false,at:nowMin(),detail:j.detail||'失败'}}catch(e){NRES[ch]={ok:false,at:nowMin(),detail:e.message}}NBUSY='';render();await loadChan()}
 function ndraft(){if(!ND){const c=nst.cfg;ND=JSON.parse(JSON.stringify({order:c.order,enabled:c.enabled,routes:c.routes,quiet:c.quiet}))}return ND}
@@ -368,7 +368,7 @@ function nglobal(){
  const ord=d.order.filter(k=>CHN[k]).map((k,i)=>`<div class="item" style="gap:10px"><b style="width:22px">${i+1}</b><span class="grow">${CHN[k]}</span><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${d.enabled[k]?'checked':''} onchange="ndraft().enabled['${k}']=this.checked">启用</label>${btn('↑',`nmove(${i},-1)`)}${btn('↓',`nmove(${i},1)`)}</div>`).join('');
  const rows=srcs.map(s=>{const r=d.routes[s];return [esc(s),...CHK.map(k=>`<input type="checkbox" aria-label="${esc(s)} ${CHN[k]}" ${!r||r.includes(k)?'checked':''} onchange="nroute('${esc(s)}','${k}',this.checked)">`),r?'<small style="color:var(--orange)">自定义</small>':'<small style="color:var(--muted)">默认（全部）</small>']});
  const qc=CHK.map(k=>`<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${q.channels.includes(k)?'checked':''} onchange="const c=ndraft().quiet.channels;this.checked?c.push('${k}'):c.splice(c.indexOf('${k}'),1)">${CHN[k]}</label>`).join('');
- return `<h3 style="margin:22px 0 8px">兜底顺序与规则（各通道共用，保存后下一条消息起生效）</h3><div class="panel" style="padding:12px 16px"><p><small>东京 AMD 按这个顺序逐个试，前一个成功就不再往下发；全部失败进 outbox 补发。建议：微信机器人 → ntfy。</small></p>${ord}
+ return `<h3 style="margin:22px 0 8px">兜底顺序与规则（各通道共用，保存后下一条消息起生效）</h3><div class="panel" style="padding:12px 16px"><p><small>东京 AMD 按这个顺序逐个试，前一个成功就不再往下发；全部失败进 outbox 补发。建议：微信机器人 → 邮件 → ntfy。</small></p>${ord}
  <details ${Object.keys(d.routes).length||NF.routesOpen?'open':''} ontoggle="NF.routesOpen=this.open" style="margin-top:16px"><summary style="cursor:pointer"><b>按来源选通道</b> <small>（${Object.keys(d.routes).length?Object.keys(d.routes).length+' 条自定义规则':'目前全部按默认'}，点开设置）</small></summary><p style="margin-top:6px"><small>不勾 = 这个来源不走该通道（顺序仍按上面）。可加前缀规则，如 <code>stock:*</code> 表示所有补货监控。</small></p>${table(['来源',...CHK.map(k=>CHN[k]),'规则'],rows,'暂无来源')}<div class="row" style="gap:8px;margin:6px 0"><input placeholder="新规则来源，如 stock:*" value="${esc(NF.newsrc)}" oninput="NF.newsrc=this.value">${btn('添加','if(NF.newsrc.trim()){ndraft().routes[NF.newsrc.trim()]=[\'ntfy\'];NF.newsrc=\'\';render()}')}</div></details>
  <h3 style="margin:16px 0 6px">静默时段（北京时间）</h3><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" ${q.on?'checked':''} onchange="ndraft().quiet.on=this.checked">开启</label><label>开始<input value="${esc(q.start)}" size="5" onchange="ndraft().quiet.start=this.value"></label><label>结束<input value="${esc(q.end)}" size="5" onchange="ndraft().quiet.end=this.value"></label><span><small>静默时只用：</small>${qc}</span><label>不受静默影响的来源（逗号分隔）<input value="${esc((q.except||[]).join(','))}" onchange="ndraft().quiet.except=this.value.split(/[,，\\s]+/).filter(Boolean)" placeholder="如 kuma,ci"></label></div>
  <div class="row" style="gap:8px;margin-top:14px">${btn(NBUSY==='set'?'保存中…':'保存这些设置',"nsave(ndraft())",'primary')}${btn('放弃修改','ND=null;render()')}</div><p style="margin-top:6px"><small>改前自动备份到东京 AMD ~/bak/notify-ui/，写入后读回校验，不一致自动回退。</small></p></div>`;
@@ -377,7 +377,7 @@ function nhead(ch){
  if(!nst)return null;
  if(!nst.ok&&!nst.cfg)return pending(esc(nst.detail||'读取失败')+'　'+btn('重试','nst=null;loadChan()'));
  const on=nst.cfg.enabled[ch];
- return `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${nbadge(on?nst[ch].state:'off',on?nst[ch].state_text:'已停用（兜底链里跳过）')}<span class="grow"></span>${btn(on?'停用此通道':'启用此通道',`ntoggle('${ch}',${!on})`)}${btn(NBUSY==='test'?'发送中…':'发送测试消息',`ntest('${ch}')`,'primary')}${NLOAD?'<small style="color:var(--muted)">刷新中…</small>':btn('刷新','loadChan()')}</div>${nresult(ch)}`;
+ return `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">${nbadge(on?nst[ch].state:'off',on?nst[ch].state_text:'已停用（兜底链里跳过）')}<span class="grow"></span>${btn(on?'停用此通道':'启用此通道',`ntoggle('${ch}',${!on})`)}${btn(NBUSY==='test'?'发送中…':(ch==='mail'?'发测试信':'发送测试消息'),`ntest('${ch}')`,'primary')}${NLOAD?'<small style="color:var(--muted)">刷新中…</small>':btn('刷新','loadChan()')}</div>${nresult(ch)}`;
 }
 function wxPage(){
  const h=nhead('wx');if(h===null)return pending('读取中…（要连东京 AMD，约 5 秒）');if(!nst.cfg)return h;const w=nst.wx,lf=w.last_fail;
@@ -390,6 +390,39 @@ function wxPage(){
   ['最近一次成功',nlast(w.last_ok)],
   ['最近一次失败',nlast(lf)+(lf&&lf.why?`<br><small style="color:var(--orange)">${esc(lf.why)}</small>`:'')]])+guide+
  `<h3 style="margin:18px 0 8px">原理</h3><div class="panel" style="padding:14px 18px"><p>微信机器人 = 东京 AMD 上的 <b>wxbridge</b>（/home/ubuntu/wxbridge，腾讯官方 iLink 机器人协议，接口 ilinkai.weixin.qq.com），在你的微信里是一个机器人对话。</p><p style="margin-top:6px">· 收：wxbridge.service（daemon.py）一直长轮询收你发给机器人的消息，每收到一条就刷新你的 context_token（data/contacts.json）。</p><p style="margin-top:6px">· 发：notify.py 调 <code>ilink.py proactive &lt;你&gt; -</code>，用 bot_token（扫码登录得到，data/session.json）+ 你的 context_token 主动发消息。</p><p style="margin-top:6px">· 失败后：报警经 ntfy 提醒一次（同一原因 1 小时一次）；若后面的通道送达，后台隔 30 秒 / 2 分钟 / 5 分钟再补发机器人（带【微信补发】）。</p><p style="margin-top:6px">· 凭证只在东京 AMD 本机，页面不显示。</p></div>`+nglobal()+nstats();
+}
+// 邮件页（2026-12-24）：东京 AMD notify.py → ~/notify/mail_line5.py → SSH 强制命令 → 5 号线 /opt/mailsend/send.py → Gmail SMTP → QQ 邮箱。
+const MRC=r=>(nst.mail_rc||{})[String(r)]||('退出码 '+r);
+function mpos(n){const o=nst.cfg.order.filter(k=>k!=='mail');o.splice(n,0,'mail');nsave({order:o},'邮件已放到第 '+(n+1)+' 位')}
+function mccToggle(s,on){const l=NF.cc||[...(nst.cfg.cc_mail_sources||[])];NF.cc=on?[...new Set([...l,s])]:l.filter(x=>x!==s);render()}
+async function mccSave(){await nsave({cc_mail_sources:NF.cc||nst.cfg.cc_mail_sources||[]},'抄送来源已保存');NF.cc=null}
+async function mlimSave(){const m=nst.mail,h=+(NF.lh??m.limits?.hour),d=+(NF.ld??m.limits?.day);if(!Number.isInteger(h)||!Number.isInteger(d)||h<1||h>60||d<1||d>400||h>d){toast('每小时 1–60、每天 1–400 的整数，且每小时不大于每天');return}await nsave({mail:{limits:{hour:h,day:d}}});NF.lh=NF.ld=null}
+function mailPage(){
+ const h=nhead('mail');if(h===null)return pending('读取中…（要连东京 AMD 和 5 号线，约 8 秒）');if(!nst.cfg)return h;const m=nst.mail||{},c=nst.cfg,lim=m.limits||{},cr=m.cred||{};
+ const credTxt={valid:'<span style="color:var(--lime)">有效</span>',invalid:'<span style="color:var(--red)">失效（Gmail 拒绝登录，需要重新生成应用专用密码）</span>',missing:'<span style="color:var(--red)">5 号线没配</span>',unknown:'<span style="color:var(--orange)">不确定（连不上 Gmail）</span>'}[cr.state]||'—';
+ const pos=c.order.indexOf('mail');
+ const ev=(m.events||[]).slice().reverse().map(e=>[esc(e.at),e.rc===0?'<span style="color:var(--lime)">已发出</span>':`<span style="color:${e.rc===4?'var(--muted)':'var(--orange)'}">${esc(MRC(e.rc))}</span>`,esc(e.title),esc(e.caller==='lly'?'LLY ammwatch':'东京 AMD'),`<small style="color:var(--muted);overflow-wrap:anywhere">${esc(e.rc===0?'':e.info)}</small>`]);
+ const cc=NF.cc||c.cc_mail_sources||[];const known=[...new Set([...(nst.cc_default||[]),...cc,...(nst.sources||[]).filter(x=>!/^(test|wxtest|outbox|uitest)/.test(x))])];
+ const ccDesc={llywatch:'东京 AMD 盯 LLY（LLY 宕机/恢复）','kuma:host':'Kuma 设备/整机不可达（端口 22、ping、名称含「整机」）',ammwatch:'LLY 盯东京 AMD（AMD 宕机/恢复，在 LLY 上直接发）',kuma:'Kuma 全部检测',dmit:'DMIT 补货/锁单'};
+ const ccRows=known.map(s=>[`<input type="checkbox" aria-label="${esc(s)}" ${cc.includes(s)?'checked':''} onchange="mccToggle('${esc(s)}',this.checked)">`,`<code>${esc(s)}</code>`,`<small>${esc(ccDesc[s]||'')}</small>`]);
+ const am=(nst.lly||{}).ammwatch_mail||{};
+ return h+nchain('mail')+`<h3 style="margin:18px 0 8px">当前状态</h3>`+table(['项目','情况'],[
+  ['5 号线发信端',(m.reach?'<span style="color:var(--lime)">可达</span>':`<span style="color:var(--red)">不可达</span> <small>${esc(m.err||'')}</small>`)+`　<small>${esc(m.line5||'')}</small>`],
+  ['Gmail 应用专用密码',m.reach?credTxt+`　<small>${esc(cr.how||'')} ${esc(cr.at||'')}（密码不显示）</small>`:'—'],
+  ['发件 → 收件（只读）',m.reach?`${esc(m.sender)} → <b>${esc(m.to)}</b>　<small>主题前缀 ${esc(m.prefix||'')}</small>`:'—'],
+  ['今日已发',m.reach?`${esc(m.today)} 封（北京时间今天）`:'—'],
+  ['限流余量',m.reach?`最近 1 小时 ${esc(m.hour)}/${esc(lim.hour)}，余 ${esc(m.left_hour)}；最近 24 小时 ${esc(m.day)}/${esc(lim.day)}，余 ${esc(m.left_day)}；同主题 ${Math.round((lim.merge_sec||600)/60)} 分钟内合并${m.pending?'，待合并 '+esc(m.pending)+' 条':''}`:'—'],
+  ['最近一次成功',m.reach&&m.last_ok?esc(m.last_ok):nlast(m.last_ok_log)],
+  ['最近一次失败',(m.last_err?esc(m.last_err):'<small style="color:var(--muted)">暂无</small>')+(m.last_fail_log?'<br>'+nlast(m.last_fail_log):'')],
+  ['在兜底链中的位置',pos>=0?'第 '+(pos+1)+' 位（共 '+c.order.length+' 位）':'—'],
+  ['LLY ammwatch 抄送',(am.key?'受限钥匙已装':'<span style="color:var(--red)">没装钥匙</span>')+'，'+(am.cc_on?'开':'关')+((am.recent||[]).length?`<br><small style="color:var(--muted)">${(am.recent||[]).map(esc).join('<br>')}</small>`:'')]])+
+ `<h3 style="margin:18px 0 8px">最近发信记录（5 号线）</h3>`+table(['时间','结果','主题','调用方','说明'],ev,'暂无')+
+ `<h3 style="margin:18px 0 8px">设置</h3><div class="panel" style="padding:14px 18px">
+ <p><b>顺序位置</b>　<small>（前一个成功就停；邮件退出码 0 才算成功，合并/限流/认证失败/连不上都转下一个）</small></p><div class="row" style="gap:8px;margin:6px 0 14px">${c.order.map((_,i)=>btn((i===pos?'● ':'')+'第 '+(i+1)+' 位',`mpos(${i})`,i===pos?'primary':'')).join('')}</div>
+ <p><b>重要来源抄送</b>　<small>勾上的来源无论微信是否成功都额外发一封邮件；链上已经是邮件送达就不重复。可加前缀规则，如 <code>stock:*</code>。</small></p>${table(['抄送','来源','说明'],ccRows,'暂无')}<div class="row" style="gap:8px;margin:6px 0"><input placeholder="新来源，如 ci 或 stock:*" value="${esc(NF.ccnew)}" oninput="NF.ccnew=this.value">${btn('添加','if(NF.ccnew.trim()){mccToggle(NF.ccnew.trim(),true);NF.ccnew=\'\'}')}${btn(NBUSY==='set'?'保存中…':'保存抄送来源','mccSave()','primary')}${NF.cc?btn('放弃修改','NF.cc=null;render()'):''}</div>
+ <p style="margin-top:14px"><b>限流</b>　<small>（写回 5 号线 /etc/mailsend/mail.json；Gmail 个人账号每天约 500 封上限）</small></p><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0"><label>每小时最多<input type="number" min="1" max="60" value="${esc(NF.lh??lim.hour??'')}" oninput="NF.lh=this.value" style="width:80px"></label><label>每天最多<input type="number" min="1" max="400" value="${esc(NF.ld??lim.day??'')}" oninput="NF.ld=this.value" style="width:90px"></label>${btn('保存限流','mlimSave()')}</div>
+ <p style="margin-top:10px"><small>收件人、发件账号和应用专用密码不在页面改（收件人写死在 5 号线脚本里，钥匙被盗也只能给这一个邮箱发信）；换密码跟 Hark 说，从密码库同步到 5 号线。</small></p></div>`+
+ `<h3 style="margin:18px 0 8px">原理</h3><div class="panel" style="padding:14px 18px"><p>东京 AMD notify.py 调 <code>~/notify/mail_line5.py</code>，用专用钥匙 ssh 到干杯 5 号线（108.241.87.166，美国 Irvine）。5 号线那把钥匙是<b>强制命令</b>：只能跑 <code>/opt/mailsend/send.py</code>，且只认东京 AMD 的 IP。send.py 用 Gmail 应用专用密码（5 号线 /etc/mailsend/gmail.env，root 600，来自密码库「告警/mail.google.com/xiafan88888@gmail.com」）经 smtp.gmail.com 465（失败再试 587）、固定 IPv4 出口发到 QQ 邮箱。</p><p style="margin-top:6px">· 东京 AMD 自己挂了时：LLY 的 ammwatch 用另一把受限钥匙（只认 LLY IP、只能 send/status/test）直接让 5 号线发信，不经东京 AMD。</p><p style="margin-top:6px">· 连接超时 8 秒、整次最多 30 秒；失败就转下一个通道。应用专用密码失效（Gmail 535）会经 ntfy 提醒，6 小时一次。</p></div>`+nglobal()+nstats();
 }
 async function nntfy(){if(NBUSY)return;const n=nst.ntfy;const url=(NF.url??n.url).trim(),topic=(NF.topic??n.topic).trim();if(topic!==n.topic&&!confirm('换主题后，手机 App 要改订阅新主题，ntfy 的用户权限（deskbox 只读、pusher 只写）也只对 goxf 生效，需要另行授权。确定？'))return;await nsave({ntfy:{url,topic}},'ntfy 地址与主题已保存');NF.url=NF.topic=null}
 async function ntoken(){if(!NF.token.trim()){toast('先填新令牌');return}NBUSY='secret';render();try{const j=await npost('__notify/secret',{channel:'ntfy',token:NF.token.trim()});toast(j.detail||'');if(j.ok)NF.token=''}catch(e){toast(e.message)}NBUSY='';await loadChan()}
@@ -410,13 +443,13 @@ function ntfyPage(){
 }
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,devPage,probePage,vpsPage,notifyPage,historyPage,wxPage,ntfyPage,lifePage,aboutPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,devPage,probePage,vpsPage,notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage];
  const d=new Date(Date.now()+8*36e5);
  $('content').innerHTML=`<small>${groups[group(page)]===pages[page]?pages[page]:groups[group(page)]+'　/　'+pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+views[page]();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#dropdown'))hideMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
 window.addEventListener('hashchange',route);
-$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(16)">我</button>`;
+$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(17)">我</button>`;
 route();
 </script></body></html>
