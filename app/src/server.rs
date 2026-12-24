@@ -19,9 +19,10 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 9] = [
+const GETS: [&str; 10] = [
     "",
     "__agenda",
+    "__notify",
     "classic",
     "__vault/catalog",
     "__devices",
@@ -30,8 +31,11 @@ const GETS: [&str; 9] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 14] = [
+const POSTS: [&str; 17] = [
     "__devices/uses",
+    "__notify/set",
+    "__notify/secret",
+    "__notify/test",
     "__tasks/add",
     "__tasks/state",
     "__tasks/plan",
@@ -239,6 +243,15 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         }
         if route == "__agenda" {
             return Ok((agenda(), false));
+        }
+        if route == "__notify" {
+            return Ok((notify_ctl("status", None), false));
+        }
+        if let Some(action) = route.strip_prefix("__notify/") {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            return Ok((notify_ctl(action, Some(value)), false));
         }
         if route == "__devices/uses" {
             let Some((value, _)) = &input else {
@@ -554,6 +567,37 @@ fn save_uses(value: &serde_json::Value) -> Result<String> {
         let _ = writeln!(f, "{log}");
     }
     Ok(json!({"ok": true, "id": id, "uses": uses}).to_string())
+}
+/// Notification channels (WeChat bot, WeChat test account, ntfy) live on another server. A root
+/// helper on this machine relays to it over ssh; requests go in on stdin, the reply is one JSON
+/// object on stdout. Secrets are write-only there: status never carries a secret, token or password.
+fn notify_ctl(action: &str, input: Option<&serde_json::Value>) -> String {
+    use std::process::{Command, Stdio};
+    let fail = |d: &str| json!({"ok": false, "detail": d}).to_string();
+    if !matches!(action, "status" | "set" | "secret" | "test") {
+        return fail("不支持的操作。");
+    }
+    let bin = std::env::var("BOTORD_NOTIFY_CTL").unwrap_or_else(|_| "/usr/local/sbin/botord-notify".into());
+    let Ok(mut child) = Command::new("sudo")
+        .args(["-n", &bin, action])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return fail("本机没有通知中转程序。");
+    };
+    if let Some(mut stdin) = child.stdin.take() {
+        let body = input.map(|v| v.to_string()).unwrap_or_default();
+        let _ = stdin.write_all(body.as_bytes());
+    }
+    let Ok(out) = child.wait_with_output() else {
+        return fail("通知中转程序没有响应。");
+    };
+    match serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+        Ok(v) if v.is_object() => v.to_string(),
+        _ => fail("通知中转程序返回的内容格式不对。"),
+    }
 }
 pub fn router(app: Arc<Desktop>) -> Router {
     Router::new().fallback(handler).with_state(app)
