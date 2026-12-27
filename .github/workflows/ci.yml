@@ -8,14 +8,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-      - name: cargo test
+      - name: build (AGENTS.md：先按 README 构建工作区)
         run: |
           cargo --config net.offline=false fetch --locked
-          cargo test --workspace --locked --offline --target-dir target -- --include-ignored
+          cargo build --workspace --release --locked --offline --target-dir target
+      - name: cargo test
+        run: cargo test --workspace --locked --offline --target-dir target -- --include-ignored
       - name: self-test
-        run: |
-          cargo build -p botord --locked --offline --target-dir target
-          ./target/debug/botord self-test
+        run: ./target/release/botord self-test
