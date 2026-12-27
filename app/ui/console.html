@@ -54,6 +54,7 @@ h1:focus{outline:0}.views{display:flex;gap:3px;background:var(--panel);padding:4
 @media(max-width:900px){.qhelp{margin:0;width:100%}.qhead,.quad-task{padding:12px;gap:7px}}@media(max-width:720px){.matrix{grid-template-columns:1fr;gap:12px}.qhead{font-size:15px}.quad-task svg{display:none}.views{width:100%}.views button{flex:1}.qhelp{font-size:12px}}
 
 label{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}dialog label input,dialog label select{color:var(--text)}
+textarea{background:#131619;border:1px solid #34393d;color:inherit;border-radius:7px;padding:8px}.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 12px;margin-top:6px;font-size:13px}.kv>small{padding-top:1px}.ovtwo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}.ovtwo>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#15181b}@media(max-width:800px){.ovtwo{grid-template-columns:1fr}}
 </style></head>
 <body><header id="bar"></header><main><div id="content"></div></main>
 <dialog id="modal" aria-labelledby="dt"></dialog><div id="toast" role="status" hidden></div>
@@ -62,11 +63,13 @@ label{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var
 // BotOrd · 七中心工作台。读写与旧界面同一份本机账本，没有的数据显示「暂无」，不放示例数据。
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
-const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置'];
-const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活'];
+const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置','全貌'];
+const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活','机器','线路','监控','域名','账号与凭据','服务商与到期','订阅与节点','待办','备份','定时任务'];
 // 页面编号固定（书签、#p 链接不变）；新页加在末尾，按 GRP 归到所属中心。
-const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5];
-const vis=i=>pages.map((_,j)=>j).filter(j=>group(j)===i&&j!==2);
+const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5,8,8,8,8,8,8,8,8,8,8];
+// 导航里「全貌」排在「控制中心」后；设备/探针/VPS 监控已并入全貌（旧编号自动转过去）。
+const NAVO=[0,8,1,2,3,4,5,6,7];
+const vis=i=>pages.map((_,j)=>j).filter(j=>group(j)===i&&j!==2&&!OVHIDE.includes(j)).sort((a,b)=>ovOrd(a)-ovOrd(b));
 const quadrants=['重要且紧急','重要不紧急','紧急不重要','不重要不紧急'];
 const qtone=['var(--red)','var(--blue)','var(--orange)','var(--muted)'];
 const P=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3','M12 3v18M3 12h18','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','M3 12l6 6L21 5','M8 6l6 6-6 6','M3 6h18v15H3zM7 3v5m10-5v5M3 11h18','M12 3 2 20h20zM12 9v4m0 3v.5'];
@@ -84,7 +87,7 @@ async function api(path,body){
  let res;try{res=await fetch(path,opt)}catch(e){throw Error('连接不上 BotOrd，请确认服务在运行。')}
  if(res.status===401){location.href='login';throw Error('登录已失效')}
  const j=await res.json().catch(()=>({}));
- if(!res.ok||j.ok===false){if(res.status===409)throw Error('其他页面已保存过，正在刷新。');throw Error(j.msg||'保存失败，请检查内容。')}
+ if(!res.ok||j.ok===false){if(res.status===409)throw Error('其他页面已保存过，正在刷新。');throw Error(j.msg||j.detail||'保存失败，请检查内容。')}
  return j;
 }
 async function reload(){const j=await api('__tasks/state');Object.assign(DATA,j);render()}
@@ -100,15 +103,15 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){const i=Number(location.hash.slice(2));page=pages[i]?(i===2?1:i):0;render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
+function route(){let i=Number(location.hash.slice(2));if(OVMOVE[i]){history.replaceState(null,'','#p'+OVMOVE[i]);i=OVMOVE[i]}page=pages[i]?(i===2?1:i):0;if(group(page)===8&&!ov)loadOv();if((page===23||page===19)&&!vault)loadVault();render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
- const b=$('nav').children[i],was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
+ const b=document.querySelector(`#nav [data-center="${i}"]`),was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
  b.setAttribute('aria-expanded','true');const m=$('dropdown');
  m.innerHTML=vis(i).map(j=>`<button ${page===j?'aria-current="page"':''} onclick="jump(${j})">${pages[j]}</button>`).join('');
  m.hidden=false;m.style.left=Math.max(8,Math.min(b.getBoundingClientRect().left,document.documentElement.clientWidth-m.offsetWidth-8))+'px';
 }
-function nav(){$('nav').innerHTML=groups.map((n,i)=>`<button data-center="${i}" class="${group(page)===i?'current':''}" ${vis(i).length===1?`onclick="jump(${vis(i)[0]})"`:`aria-expanded="false" onclick="openCenter(${i})"`}>${n}${vis(i).length===1?'':icon(5)}</button>`).join('')}
+function nav(){$('nav').innerHTML=NAVO.map(i=>[groups[i],i]).map(([n,i])=>`<button data-center="${i}" class="${group(page)===i?'current':''}" ${vis(i).length===1?`onclick="jump(${vis(i)[0]})"`:`aria-expanded="false" onclick="openCenter(${i})"`}>${n}${vis(i).length===1?'':icon(5)}</button>`).join('')}
 function drawer(title,html){$('modal').innerHTML=`<div class="between"><h2 id="dt">${esc(title)}</h2><button aria-label="关闭" onclick="closeDrawer()">✕</button></div>`+html;if(!$('modal').open)$('modal').showModal()}
 function closeDrawer(){if($('modal').open)$('modal').close()}
 function btn(l,code,cls='outline'){return `<button class="${cls}" onclick="${code}">${l}</button>`}
@@ -266,33 +269,7 @@ function cfg(d){const p=d.probe;if(p&&p.cpu_cores)return `${p.cpu_cores} 核 · 
 function live(d){const p=d.probe;if(!p)return '没装探针';if(!p.online)return '探针离线';return `CPU ${Math.round(p.cpu||0)}% · 内存 ${pct(p.ram,p.ram_total)}（${GB(p.ram)}/${GB(p.ram_total)}）· 磁盘 ${pct(p.disk,p.disk_total)}（${GB(p.disk)}/${GB(p.disk_total)}）· 负载 ${p.load??'—'} · ↑${spd(p.net_out)} ↓${spd(p.net_in)} · 本期 ↑${GB(p.net_total_up)} ↓${GB(p.net_total_down)} · 已运行 ${Math.floor((p.uptime||0)/86400)} 天`}
 function monPage(){const m=(devs&&devs.monitors)||[];if(!m.length)return '';return `<h3 style="margin:18px 0 8px">端口监测（${m.length}）</h3><div class="sheet"><table><thead><tr><th>名称</th><th>目标</th><th>状态</th><th>延迟</th><th>最近</th></tr></thead><tbody>${m.map(x=>`<tr><td data-label="名称">${esc(x.name)}</td><td data-label="目标">${esc(x.target||(x.type==='push'?'等脚本来报':'—'))}</td><td data-label="状态">${!x.active?'已暂停':x.up?'<span style="color:var(--green,#3a9a4a)">正常</span>':'<span style="color:var(--red)">异常</span>'}${x.msg?' <small>'+esc(x.msg)+'</small>':''}</td><td data-label="延迟">${x.ping!=null?esc(x.ping)+' ms':'—'}</td><td data-label="最近">${x.at?vtime(x.at):'—'}</td></tr>`).join('')}</tbody></table></div>`}
 function linkPage(url,what,login){return `<div class="panel" style="padding:20px 21px"><p>${what}</p><p style="margin-top:14px"><a href="${esc(url)}" style="display:inline-block;padding:9px 16px;border-radius:8px;background:var(--lime);color:#111;font-weight:600;text-decoration:none" target="_blank" rel="noopener">打开 ${esc(url.replace(/^https:\/\//,'').replace(/\/$/,''))} ↗</a></p><p style="margin-top:12px"><small>${login}</small></p></div>`}
-function probePage(){return linkPage('https://komari-54-255-73-165.sslip.io/','探针主控（Komari）：各台机器的 CPU、内存、磁盘、流量、延迟曲线，和原来慈云上那个页面一样，现在跑在新加坡刘丽英机。','用探针自己的账号登录，和原来一样（密码库「服务器/komari-54-255-73-165.sslip.io」）；登录一次会记住。')}
 function keepPage(){return linkPage('https://keep.botord.com/','书签与资料（KaraKeep）：收网页、笔记、图片，自动抓正文和截图、可全文搜索；本体跑在东京 A1，和密码库一样是 BotOrd 的配套服务。每天 04:40（北京）自动备份到开发机 D:\\备份\\KaraKeep，留 3 份。','用 KaraKeep 自己的账号登录；登录一次会记住。浏览器插件和手机 App 的服务器地址填 https://keep.botord.com。')}
-function vpsPage(){return linkPage('https://vps.fanjj.com/','VPS 监控与挑选页（proxy-vps 项目），跑在东京 Oracle AMD。','用它自己的登录页登录，和原来一样。')}
-function devPage(){
- if(!devs)return pending('读取中…');
- if(!devs.ok)return pending(esc(devs.detail||'设备清单读不到。'));
- const all=devs.devices||[],kinds=[...new Set(all.map(d=>d.kind).filter(Boolean))];
- const st=d=>{const c={'在线':'var(--green,#3a9a4a)','离线':'var(--red)','不检查':'var(--muted)'}[d.state]||'var(--orange)';return `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${c};display:inline-block"></i>${esc(d.state||'未知')}${d.ms!=null?`<small> ${esc(d.ms)} ms</small>`:''}</span>`};
- const on=all.filter(d=>d.state==='在线').length,off=all.filter(d=>d.state==='离线').length;
- const tabs=['',...kinds].map(k=>`<button class="${DF.kind===k?'primary':'outline'}" onclick="dset('kind',${esc(JSON.stringify(k))})">${k?esc(k):'全部'}（${k?all.filter(d=>d.kind===k).length:all.length}）</button>`).join('');
- const SK={name:d=>d.name||'',kind:d=>d.kind||'',prov:d=>d.provider||'',state:d=>({'在线':0,'离线':2,'不检查':3}[d.state]??1)*1e6+(d.ms??99999),ip:d=>(d.ip||'').split('.').map(x=>x.padStart(3,'0')).join('.'),cfg:d=>(d.probe&&d.probe.cpu_cores||0)*1e12+(d.probe&&d.probe.mem_total||0),mcp:d=>d.auto&&d.auto.vault?d.auto.vault.mcp.length:-1,use:d=>(d.uses||[]).length,fee:d=>{const t=(d.auto&&d.auto.expiry&&d.auto.expiry.price)||d.cost||'';const m=String(t).match(/[\d.]+/);return m?+m[0]:-1},due:d=>{const e=d.auto&&d.auto.expiry;if(e&&e.left!=null)return e.left;const m=String(d.expiry||'').match(/\d{4}-\d{2}-\d{2}/);return m?Math.round((Date.parse(m[0])-Date.now())/864e5):1e9}};
- const COLS=[['name','名称','13%'],['kind','类型','6%'],['prov','提供方','6%'],['state','状态','9%'],['ip','IP','10%'],['cfg','配置','11%'],['mcp','MCP（库）','8%'],['use','用途','17%'],['fee','费用','9%'],['due','到期','11%']];
- const sortRows=rs=>{const f=SK[DF.sort];if(!f)return rs;const k=DF.dir==='desc'?-1:1;return [...rs].sort((a,b)=>{const x=f(a),y=f(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh'))*k})};
- const th=([k,l,w])=>`<th style="width:${w};cursor:pointer;user-select:none;white-space:nowrap" onclick="dsort('${k}')" title="点击排序">${l}${DF.sort===k?(DF.dir==='desc'?' ▾':' ▴'):' <small style="opacity:.35">↕</small>'}</th>`;
- const sec=ks=>{const allr=sortRows(all.filter(d=>ks.includes(d.kind))),ps=+DF.ps||10,np=Math.max(1,Math.ceil(allr.length/ps)),pg=Math.min(Math.max(1,+DF.pg||1),np),rows=allr.slice((pg-1)*ps,pg*ps);const pager=`<div class="row" style="margin:10px 0 0;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><small>共 ${allr.length} 台，第 ${pg}/${np} 页</small><button class="outline" ${pg<=1?'disabled':''} onclick="dset('pg',${pg-1})">上一页</button>${Array.from({length:np},(_,i)=>`<button class="${i+1===pg?'primary':'outline'}" onclick="dset('pg',${i+1})">${i+1}</button>`).join('')}<button class="outline" ${pg>=np?'disabled':''} onclick="dset('pg',${pg+1})">下一页</button><select onchange="DF.ps=+this.value;DF.pg=1;render()">${[10,20,50].map(n=>`<option value="${n}"${n===ps?' selected':''}>每页 ${n} 台</option>`).join('')}</select></div>`;return `<div class="sheet" style="margin-top:12px"><table class="dtab" style="table-layout:fixed;width:100%"><thead><tr>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(d=>{const o=DF.open===d.id;return `<tr style="cursor:pointer" onclick="dset('open',${esc(JSON.stringify(o?'':d.id))})"><td data-label="名称"><b>${o?'▾':'▸'} ${esc(d.name)}</b></td><td data-label="类型">${esc(d.kind||'—')}</td><td data-label="提供方">${esc(d.provider||'—')}</td><td data-label="状态">${st(d)}</td><td data-label="IP">${esc(d.ip||'—')}</td><td data-label="配置"><small>${esc(cfg(d))}</small></td><td data-label="MCP（库）">${vlt(d)}</td><td data-label="用途"><small>${esc([...new Set((d.uses||[]).map(u=>usp(u)[0]))].join('、')||'—')}</small></td><td data-label="费用">${fee(d)}</td><td data-label="到期">${due(d)}</td></tr>`+(o?`<tr><td colspan="10" style="background:rgba(127,127,127,.06)"><div style="display:grid;grid-template-columns:110px 1fr;gap:6px 14px;padding:6px 2px;font-size:13px"><b>用途</b><span>${DF.edit===d.id?`<textarea id="ue" rows="${Math.max(4,(d.uses||[]).length+2)}" style="width:100%;font:inherit" placeholder="一行一项：类别｜用途">${esc((d.uses||[]).join('\n'))}</textarea><div class="row" style="gap:8px;margin-top:6px">${btn('保存',`saveUses(${esc(JSON.stringify(d.id))})`,'primary')}${btn('取消',"dset('edit','')")}<small>一行一项，写成「类别｜用途」；保存后立刻生效，留修改记录。</small></div>`:((d.uses||[]).length?d.uses.map(u=>{const [c,t]=usp(u);return '· <b>'+esc(c)+'</b>　'+esc(t)}).join('<br>'):'—')+`<div style="margin-top:6px">${btn('编辑用途',`dset('edit',${esc(JSON.stringify(d.id))})`)}${d.edited?'<small>　已在页面上改过</small>':''}</div>`}</span><b>实时</b><span>${esc(live(d))}${d.probe&&d.probe.time?'　<small>于 '+vtime(d.probe.time)+'</small>':''}</span>${d.probe&&(d.probe.ping||[]).length?'<b>延迟</b><span>'+d.probe.ping.map(x=>esc(x.name)+' '+esc(x.latest)+' ms'+(x.loss?'（丢包 '+esc(x.loss)+'%）':'')).join('　')+'</span>':''}<b>库里 MCP</b><span>${d.auto&&d.auto.vault.mcp.length?d.auto.vault.mcp.map(esc).join('<br>'):'库里没有'}</span>${d.auto&&d.auto.vault.other.length?`<b>库里其他</b><span><details><summary>${d.auto.vault.other.length} 条</summary>${d.auto.vault.other.map(esc).join('<br>')}</details></span>`:''}<b>到期来源</b><span>${d.auto&&d.auto.expiry?esc(d.auto.expiry.name)+'（到期表）':'到期表里没有，显示的是手写'}</span><b>MCP 计划地址</b><span>${esc(d.mcp_new||'—')} <small>（未开通）</small></span><b>位置</b><span>${esc(d.location||'—')}</span><b>系统</b><span>${esc((d.probe&&d.probe.os)?d.probe.os+(d.probe.arch?'（'+d.probe.arch+'）':''):(d.os||'—'))}</span><b>配置</b><span>${esc(d.probe&&d.probe.cpu_name?d.probe.cpu_name+' · '+d.probe.cpu_cores+' 核 · 内存 '+GB(d.probe.mem_total)+' · 交换 '+GB(d.probe.swap_total)+' · 磁盘 '+GB(d.probe.disk_total)+(d.probe.virtualization?' · '+d.probe.virtualization:''):(d.spec||'—'))}</span><b>账号</b><span>${esc(d.account||'—')}</span><b>检查方式</b><span>${esc(d.via||'不检查')}　${esc(d.detail||'')}　${d.checked?'于 '+vtime(d.checked):''}</span><b>备注</b><span style="white-space:pre-wrap">${esc(d.note||'—')}</span></div></td></tr>`:'')}).join('')}</tbody></table>${rows.length?'':'<div class="empty">暂无</div>'}</div>`+(allr.length>ps?pager:'')};
- const views=`<div class="row" style="margin:12px 0 4px;gap:8px">${[['machine','按机器'],['use','按用途']].map(([v,l])=>`<button class="${DF.view===v?'primary':'outline'}" onclick="dset('view','${v}')">${l}</button>`).join('')}</div>`;
- const head=`<p>共 ${all.length} 台，在线 ${on}，离线 ${off}。每 5 分钟检查一次在线（有 MCP 的只做握手，不跑命令；其他只连端口），最近 ${vtime(devs.generated)}；配置和实时占用来自探针，每分钟更新${devs.probe_at?'，最近 '+vtime(devs.probe_at):''}；费用、到期从到期表、MCP 从密码库自动对上（库每 15 分钟同步${devs.vault_at?'，最近 '+esc(devs.vault_at):''}），标「手写」的是到期表里还没有。用途在服务器 /etc/botord/devices.json 里改，格式「类别｜用途」。</p>`;
- if(DF.view==='use'){
-  const by={};all.forEach(d=>(d.uses||[]).forEach(u=>{const [c,t]=usp(u);(by[c]=by[c]||[]).push({t,d})}));
-  const cats=Object.keys(by).sort((a,b)=>new Set(by[b].map(x=>x.d.id)).size-new Set(by[a].map(x=>x.d.id)).size||a.localeCompare(b,'zh'));
-  const ct=`<div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap">${['',...cats].map(c=>`<button class="${(DF.cat||'')===c?'primary':'outline'}" onclick="dset('cat',${esc(JSON.stringify(c))})">${c?esc(c):'全部类别'}${c?'（'+new Set(by[c].map(x=>x.d.id)).size+' 台）':''}</button>`).join('')}</div>`;
-  return head+views+ct+(DF.cat&&by[DF.cat]?[DF.cat]:cats).map(c=>`<h3 style="margin:18px 0 8px">${esc(c)}（${new Set(by[c].map(x=>x.d.id)).size} 台）</h3><div class="sheet"><table><thead><tr><th>用途</th><th>机器</th><th>提供方</th><th>状态</th></tr></thead><tbody>${by[c].map(x=>`<tr><td data-label="用途">${esc(x.t)}</td><td data-label="机器"><b>${esc(x.d.name)}</b></td><td data-label="提供方">${esc(x.d.provider||x.d.kind||'—')}</td><td data-label="状态">${st(x.d)}</td></tr>`).join('')}</tbody></table></div>`).join('');
- }
- return head+views+`<div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap">${tabs}</div>`+sec(DF.kind?[DF.kind]:kinds)+unPage()+monPage();
-}
-async function loadLife(){try{const [d,r]=await Promise.all([api('__life/direction'),api('__life/reflect')]);life={d,r};render()}catch(e){toast(e.message)}}
-const EV={task:'任务提醒',progress:'进度汇报',expiry:'续费到期',reflect:'自问提醒',pr:'PR 动态',ci:'CI 状态'},CH={default:'沿用原通道',wx:'微信机器人',ntfy:'ntfy',sct:'Server酱',off:'关闭'};
 function notifyPage(){
  if(!notify)return pending('读取中…');
  const r=notify.settings.routes;
@@ -466,11 +443,12 @@ function klPage(){
  return head+`<div class="between" style="margin:18px 0 8px"><h3>账号（${A.length}）</h3>${btn('刷新','loadKl()')}</div>`+table(['名字','网址','间隔','最近结果','检测时间(北京)','内存峰值','下次检测','操作'],rows,'还没有账号，下面新增')+add+info;
 }
 function klAdd(){const n=KF.name.trim(),u=KF.url.trim(),h=+KF.hours;if(!/^[a-z0-9][a-z0-9._-]{0,40}$/.test(n)){toast('名字只能小写字母、数字和 . _ -');return}if(!/^https:\/\/[^\s&"'<>]+$/.test(u)){toast('网址要 https:// 开头，不含空格和 &');return}if(!(h>=1&&h<=720)){toast('间隔 1–720 小时');return}klDo('add',{name:n,url:u,hours:h},'已添加 '+n+'，接着点它的「开首次登录」')}
+@@OVERVIEW@@
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,devPage,probePage,vpsPage,notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage,klPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,()=>machinePage(),()=>monPage(),()=>monPage(),notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage,klPage];
  const d=new Date(Date.now()+8*36e5);
- $('content').innerHTML=`<small>${groups[group(page)]===pages[page]?pages[page]:groups[group(page)]+'　/　'+pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+views[page]();
+ $('content').innerHTML=`<small>${groups[group(page)]===pages[page]?pages[page]:groups[group(page)]+'　/　'+pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+(ovViews[page]||views[page])();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#dropdown'))hideMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});

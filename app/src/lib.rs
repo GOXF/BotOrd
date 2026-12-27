@@ -13,6 +13,7 @@ pub mod mcp;
 pub mod notes;
 pub mod notifications;
 pub mod onboarding;
+pub mod overview;
 pub mod plan;
 pub mod reflection;
 pub mod releases;

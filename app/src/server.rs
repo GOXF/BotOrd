@@ -19,8 +19,10 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 11] = [
+const GETS: [&str; 13] = [
     "",
+    "overview",
+    "__overview",
     "__agenda",
     "__notify",
     "__keepalive",
@@ -32,7 +34,9 @@ const GETS: [&str; 11] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 22] = [
+const POSTS: [&str; 24] = [
+    "__overview/edit",
+    "__overview/refresh",
     "__devices/uses",
     "__notify/set",
     "__notify/secret",
@@ -174,7 +178,7 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             if one(h, "authorization").is_some() {
                 tokio::time::sleep(Duration::from_secs(1)).await;
             }
-            return if get && route == Some("") {
+            return if get && matches!(route, Some("" | "overview")) {
                 see_other("login", None)
             } else {
                 reject(StatusCode::UNAUTHORIZED, "登录已失效，请刷新页面重新登录。")
@@ -185,6 +189,10 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             app.sessions.close(cookie);
             return see_other_json(access::clear_cookie(secure));
         }
+    }
+    // 「全貌」 has a short address; the page itself is a hash route of the workbench.
+    if get && route == Some("overview") {
+        return see_other("./#p19", None);
     }
     let (route, input) = if get {
         match route.filter(|s| GETS.contains(s)) {
@@ -246,6 +254,22 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         }
         if route == "__devices" {
             return Ok((devices(), false));
+        }
+        if route == "__overview" {
+            return Ok((overview::read(&devices()), false));
+        }
+        if route == "__overview/edit" || route == "__overview/refresh" {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            if route == "__overview/edit" && !overview::valid_edit(value) {
+                return Err(Error::Invalid);
+            }
+            let action = route.trim_start_matches("__overview/");
+            return Ok((
+                root_helper(&overview::helper_bin(), action, Some(value)),
+                false,
+            ));
         }
         if route == "__agenda" {
             return Ok((agenda(), false));
@@ -413,9 +437,26 @@ fn devices() -> String {
             .take(400)
             .collect()
     };
-    const KEYS: [&str; 18] = [
-        "id", "name", "kind", "provider", "location", "ip", "os", "spec", "cost", "account",
-        "expiry", "note", "via", "state", "detail", "checked", "mcp", "mcp_new",
+    const KEYS: [&str; 19] = [
+        "id",
+        "name",
+        "kind",
+        "provider",
+        "location",
+        "ip",
+        "os",
+        "spec",
+        "cost",
+        "account",
+        "expiry",
+        "note",
+        "via",
+        "state",
+        "detail",
+        "checked",
+        "mcp",
+        "mcp_new",
+        "provider_url",
     ];
     let devices: Vec<serde_json::Value> = raw
         .get("devices")
