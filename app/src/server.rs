@@ -34,9 +34,10 @@ const GETS: [&str; 13] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 24] = [
+const POSTS: [&str; 25] = [
     "__overview/edit",
     "__overview/refresh",
+    "__overview/todo",
     "__devices/uses",
     "__notify/set",
     "__notify/secret",
@@ -190,10 +191,6 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             return see_other_json(access::clear_cookie(secure));
         }
     }
-    // 「全貌」 has a short address; the page itself is a hash route of the workbench.
-    if get && route == Some("overview") {
-        return see_other("./#p19", None);
-    }
     let (route, input) = if get {
         match route.filter(|s| GETS.contains(s)) {
             Some(r) => (r.to_owned(), None),
@@ -258,11 +255,16 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         if route == "__overview" {
             return Ok((overview::read(&devices()), false));
         }
-        if route == "__overview/edit" || route == "__overview/refresh" {
+        if matches!(
+            route.as_str(),
+            "__overview/edit" | "__overview/refresh" | "__overview/todo"
+        ) {
             let Some((value, _)) = &input else {
                 return Err(Error::Invalid);
             };
-            if route == "__overview/edit" && !overview::valid_edit(value) {
+            if (route == "__overview/edit" && !overview::valid_edit(value))
+                || (route == "__overview/todo" && !overview::valid_todo(value))
+            {
                 return Err(Error::Invalid);
             }
             let action = route.trim_start_matches("__overview/");
@@ -301,14 +303,15 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
-        } else if route == "classic" {
+        } else if route == "classic" || route == "overview" {
             desk::read(&mut db, "", now)?
         } else {
             desk::read(&mut db, &route, now)?
         };
         drop(db);
         // The seven-centre workbench is the main page; the original stays at `classic`.
-        if route.is_empty() {
+        // 「全貌」 keeps its short address and the browser keeps `#p20` etc.; no hash means 机器 (#p19).
+        if route.is_empty() || route == "overview" {
             Ok((ui::render(&app.console, &value, now)?, true))
         } else if route == "classic" {
             Ok((ui::render(&app.template, &value, now)?, true))

@@ -19,17 +19,20 @@ pub fn helper_bin() -> String {
 
 /// The inventory copy plus the live device list (`devices` is the 设备 feed as JSON text).
 pub fn read(devices: &str) -> String {
+    read_at(&feed_path(), devices)
+}
+
+fn read_at(path: &std::path::Path, devices: &str) -> String {
     let devs = serde_json::from_str::<Value>(devices).unwrap_or(json!({"ok": false}));
-    let path = feed_path();
     let fail =
         |detail: &str| json!({"ok": true, "inv": {"detail": detail}, "devices": devs}).to_string();
-    let Ok(meta) = std::fs::metadata(&path) else {
+    let Ok(meta) = std::fs::metadata(path) else {
         return fail("本机还没有全貌清单副本。");
     };
     if meta.len() > LIMIT {
         return fail("全貌清单副本过大，没有读取。");
     }
-    let Ok(bytes) = std::fs::read(&path) else {
+    let Ok(bytes) = std::fs::read(path) else {
         return fail("读不到全貌清单副本（权限不足）。");
     };
     match serde_json::from_slice::<Value>(&bytes) {
@@ -63,6 +66,40 @@ pub fn valid_edit(v: &Value) -> bool {
     id_ok && value_ok && o.len() == 3
 }
 
+/// Shape check for 待办 write-back (`botord-overview todo`): add / done / undone / edit.
+/// The root helper checks again (the file must exist, the id must match a line) and backs up first.
+pub fn valid_todo(v: &Value) -> bool {
+    let Some(o) = v.as_object() else { return false };
+    let s = |k: &str| o.get(k).and_then(|x| x.as_str());
+    let text_ok = || {
+        s("text").is_some_and(|t| {
+            !t.trim().is_empty() && t.chars().count() <= 300 && !t.chars().any(char::is_control)
+        })
+    };
+    let id_ok = || {
+        s("id").is_some_and(|id| {
+            (1..=128).contains(&id.len())
+                && id
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"_-:.".contains(&c))
+                && !id.contains("..")
+        })
+    };
+    let file_ok = || {
+        s("file").is_some_and(|f| {
+            (1..=64).contains(&f.len())
+                && f.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+        })
+    };
+    match s("op") {
+        Some("add") => o.len() == 3 && file_ok() && text_ok(),
+        Some("done" | "undone") => o.len() == 2 && id_ok(),
+        Some("edit") => o.len() == 3 && id_ok() && text_ok(),
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,6 +121,62 @@ mod tests {
         assert!(!valid_edit(
             &json!({"id":"a","field":"note","value":"x","more":1})
         ));
+    }
+    #[test]
+    fn todo_shape() {
+        for ok in [
+            json!({"op":"add","file":"demo-proj","text":"补一条待办"}),
+            json!({"op":"done","id":"demo-proj:0a1b2c3d"}),
+            json!({"op":"undone","id":"demo_proj:0a1b2c3d"}),
+            json!({"op":"edit","id":"demo-proj:0a1b2c3d","text":"改过的文字"}),
+            json!({"op":"add","file":"a","text":"字".repeat(300)}),
+        ] {
+            assert!(valid_todo(&ok), "{ok}");
+        }
+        for bad in [
+            json!({"op":"add","file":"../etc","text":"x"}),
+            json!({"op":"add","file":"demo.md","text":"x"}),
+            json!({"op":"add","file":"a".repeat(65),"text":"x"}),
+            json!({"op":"add","file":"demo","text":"字".repeat(301)}),
+            json!({"op":"add","file":"demo","text":"两行\n文字"}),
+            json!({"op":"add","file":"demo","text":"   "}),
+            json!({"op":"add","file":"demo"}),
+            json!({"op":"add","file":"demo","text":"x","id":"demo:1"}),
+            json!({"op":"done","id":"demo:1","text":"x"}),
+            json!({"op":"done","id":"../x"}),
+            json!({"op":"done","id":"a/b"}),
+            json!({"op":"done","id":""}),
+            json!({"op":"edit","id":"demo:1","text":""}),
+            json!({"op":"delete","id":"demo:1"}),
+            json!({"op":1,"id":"demo:1"}),
+            json!(["done"]),
+        ] {
+            assert!(!valid_todo(&bad), "{bad}");
+        }
+    }
+    #[test]
+    fn read_fixture_keeps_new_blocks() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../tests/fixtures/overview-p2.json");
+        let v: Value = serde_json::from_str(&read_at(&path, "{}")).unwrap();
+        let inv = &v["inv"];
+        for key in [
+            "jobs",
+            "push_channels",
+            "ci",
+            "sites",
+            "project_machines",
+            "cloud_accounts",
+            "routing",
+            "provider_links",
+            "ssh_keys",
+            "backups",
+            "machine_extra",
+        ] {
+            assert!(!inv[key].is_null(), "{key}");
+        }
+        assert_eq!(inv["todos"][0]["gh"]["mark"], json!("merged"));
+        assert!(inv["machines"][0]["roles"].is_array());
     }
     #[test]
     fn read_missing_feed() {
