@@ -8,6 +8,7 @@ app/rules/catalog.json
 app/rules/public-files.txt
 app/rules/relations.json
 app/src/acceptance.rs
+app/src/access.rs
 app/src/actions.rs
 app/src/actions.sql
 app/src/agent.rs
@@ -70,6 +71,7 @@ app/tests/desktop.rs
 app/tests/intake.rs
 app/tests/safeguards.rs
 app/tests/workflow.rs
+app/ui/console.html
 app/ui/local.html
 app/ui/materials.html
 app/ui/preview.html
@@ -94,6 +96,7 @@ core/src/lib.rs
 core/src/main.rs
 core/src/routing.rs
 core/src/task.rs
+botord/ACCESS.md
 docs/bridge.md
 docs/ci-min.md
 docs/ci-sandbox.md

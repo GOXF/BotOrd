@@ -1,4 +1,5 @@
 //! The desktop binds an ephemeral loopback port and a fresh, unlogged launch path.
+//! `serve` binds a fixed address for a LAN or a server and requires the access password.
 use crate::*;
 use axum::{
     body::to_bytes,
@@ -18,14 +19,33 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 5] = [
+const GETS: [&str; 13] = [
     "",
+    "overview",
+    "__overview",
+    "__agenda",
+    "__notify",
+    "__keepalive",
+    "classic",
+    "__vault/catalog",
+    "__devices",
     "__tasks/state",
     "__tasks/notifications",
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 13] = [
+const POSTS: [&str; 24] = [
+    "__overview/edit",
+    "__overview/refresh",
+    "__devices/uses",
+    "__notify/set",
+    "__notify/secret",
+    "__notify/test",
+    "__keepalive/login",
+    "__keepalive/stop",
+    "__keepalive/check",
+    "__keepalive/enable",
+    "__keepalive/add",
     "__tasks/add",
     "__tasks/state",
     "__tasks/plan",
@@ -45,9 +65,12 @@ const CSP:&str="default-src 'none'; base-uri 'none'; frame-ancestors 'none'; for
 pub struct Desktop {
     db: Mutex<Connection>,
     template: String,
+    console: String,
     host: String,
     prefix: String,
     shutdown: Notify,
+    access: Option<access::Access>,
+    sessions: access::Sessions,
 }
 fn reply(code: StatusCode, body: String, html: bool) -> Response {
     (
@@ -101,12 +124,76 @@ fn failure(err: Error, read: bool) -> Response {
 async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let h = &parts.headers;
+    // Loopback pins the exact host; a password-protected address answers under any name it is reached by.
+    let host = match &app.access {
+        None => Some(app.host.as_str()).filter(|host| one(h, "host") == Some(host)),
+        Some(_) => one(h, "host").filter(|s| !s.is_empty() && s.len() <= 255),
+    };
     let route = parts
         .uri
         .path_and_query()
         .and_then(|path| path.as_str().strip_prefix(&app.prefix))
-        .filter(|_| one(h, "host") == Some(&app.host));
+        .filter(|_| host.is_some());
     let get = parts.method == Method::GET;
+    let secure = one(h, "x-forwarded-proto") == Some("https");
+    if let Some(access) = &app.access {
+        let now = Timestamp::now().as_second();
+        // Browsers may send `Origin: null` on a form post; then trust their Sec-Fetch-Site.
+        let same_origin = host.is_some_and(|host| {
+            one(h, "origin")
+                .is_some_and(|o| o == format!("http://{host}") || o == format!("https://{host}"))
+        }) || (one(h, "origin").is_none_or(|o| o == "null")
+            && one(h, "sec-fetch-site") == Some("same-origin"));
+        match (route, get) {
+            (Some("login" | "login?e=1"), true) => {
+                return login_reply(
+                    StatusCode::OK,
+                    access::login_page(route == Some("login?e=1")),
+                )
+            }
+            (Some("__login"), false) => {
+                if !same_origin {
+                    return reject(StatusCode::FORBIDDEN, "");
+                }
+                let Ok(Ok(bytes)) =
+                    tokio::time::timeout(Duration::from_secs(8), to_bytes(body, 4096)).await
+                else {
+                    return reject(StatusCode::BAD_REQUEST, "");
+                };
+                let password = access::form_password(&bytes).unwrap_or_default();
+                if !access.check(&password) {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                    return see_other("login?e=1", None);
+                }
+                return match app.sessions.open(now) {
+                    Ok(token) => see_other("./", Some(access::set_cookie(&token, secure))),
+                    Err(err) => failure(err, true),
+                };
+            }
+            _ => {}
+        }
+        let cookie = one(h, "cookie");
+        let signed_in = app.sessions.valid(cookie, now) || access.allows(one(h, "authorization"));
+        if !signed_in {
+            if one(h, "authorization").is_some() {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            return if get && matches!(route, Some("" | "overview")) {
+                see_other("login", None)
+            } else {
+                reject(StatusCode::UNAUTHORIZED, "登录已失效，请刷新页面重新登录。")
+            };
+        }
+        if route == Some("__exit") && !get && same_origin {
+            // On a shared address, 「退出」 signs this browser out and keeps serving.
+            app.sessions.close(cookie);
+            return see_other_json(access::clear_cookie(secure));
+        }
+    }
+    // 「全貌」 has a short address; the page itself is a hash route of the workbench.
+    if get && route == Some("overview") {
+        return see_other("./#p19", None);
+    }
     let (route, input) = if get {
         match route.filter(|s| GETS.contains(s)) {
             Some(r) => (r.to_owned(), None),
@@ -117,7 +204,12 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             return reject(StatusCode::FORBIDDEN, "");
         };
         if parts.method != Method::POST
-            || one(h, "origin") != Some(&format!("http://{}", app.host))
+            || !host.is_some_and(|host| {
+                one(h, "origin").is_some_and(|o| {
+                    o == format!("http://{host}")
+                        || (app.access.is_some() && o == format!("https://{host}"))
+                })
+            })
             || !one(h, "content-type")
                 .and_then(|s| s.split(';').next())
                 .is_some_and(|s| s.trim().eq_ignore_ascii_case("application/json"))
@@ -157,14 +249,68 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
     };
     let result = tokio::task::spawn_blocking(move || -> Result<(String, bool)> {
         let now = Timestamp::now().as_second();
+        if route == "__vault/catalog" {
+            return Ok((vault_catalog(), false));
+        }
+        if route == "__devices" {
+            return Ok((devices(), false));
+        }
+        if route == "__overview" {
+            return Ok((overview::read(&devices()), false));
+        }
+        if route == "__overview/edit" || route == "__overview/refresh" {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            if route == "__overview/edit" && !overview::valid_edit(value) {
+                return Err(Error::Invalid);
+            }
+            let action = route.trim_start_matches("__overview/");
+            return Ok((
+                root_helper(&overview::helper_bin(), action, Some(value)),
+                false,
+            ));
+        }
+        if route == "__agenda" {
+            return Ok((agenda(), false));
+        }
+        if route == "__notify" {
+            return Ok((notify_ctl("status", None), false));
+        }
+        if let Some(action) = route.strip_prefix("__notify/") {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            return Ok((notify_ctl(action, Some(value)), false));
+        }
+        if route == "__keepalive" {
+            return Ok((keepalive_ctl("status", None), false));
+        }
+        if let Some(action) = route.strip_prefix("__keepalive/") {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            return Ok((keepalive_ctl(action, Some(value)), false));
+        }
+        if route == "__devices/uses" {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            return Ok((save_uses(value)?, false));
+        }
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
+        } else if route == "classic" {
+            desk::read(&mut db, "", now)?
         } else {
             desk::read(&mut db, &route, now)?
         };
         drop(db);
+        // The seven-centre workbench is the main page; the original stays at `classic`.
         if route.is_empty() {
+            Ok((ui::render(&app.console, &value, now)?, true))
+        } else if route == "classic" {
             Ok((ui::render(&app.template, &value, now)?, true))
         } else {
             Ok((value.to_string(), false))
@@ -175,6 +321,356 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         Ok(Ok((body, html))) => reply(StatusCode::OK, body, html),
         Ok(Err(err)) => failure(err, get),
         Err(_) => failure(Error::Damaged, get),
+    }
+}
+/// The password-vault catalog written by a root timer on the server: names, collections, notes
+/// (with any vault value already masked), flags and dates. Never carries a password, TOTP or key; fields outside the allow-list are dropped even if the file has them.
+fn vault_catalog() -> String {
+    let path = std::env::var_os("BOTORD_VAULT_CATALOG")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-vault/catalog.json".into());
+    let missing = |detail: &str| json!({"ok": false, "detail": detail}).to_string();
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return missing("本机还没有密码库目录。");
+    };
+    if meta.len() > LIMIT as u64 {
+        return missing("密码库目录文件过大，没有读取。");
+    }
+    let Ok(bytes) = std::fs::read(&path) else {
+        return missing("读不到密码库目录（权限不足）。");
+    };
+    let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return missing("密码库目录格式不对。");
+    };
+    let text = |v: &serde_json::Value, k: &str| -> String {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(200)
+            .collect()
+    };
+    let long = |v: &serde_json::Value, k: &str| -> String {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(6000)
+            .collect()
+    };
+    let list = |v: &serde_json::Value, k: &str| -> Vec<String> {
+        v.get(k)
+            .and_then(|x| x.as_array())
+            .map(|a| {
+                a.iter()
+                    .take(30)
+                    .filter_map(|x| x.as_str())
+                    .map(|x| x.chars().take(200).collect())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let flag = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_bool()).unwrap_or(false);
+    let items: Vec<serde_json::Value> = raw
+        .get("items")
+        .and_then(|x| x.as_array())
+        .map(|a| {
+            a.iter()
+                .take(5000)
+                .map(|i| {
+                    json!({
+                        "name": text(i, "name"),
+                        "collection": text(i, "collection"),
+                        "folder": text(i, "folder"),
+                        "type": text(i, "type"),
+                        "uri": text(i, "uri"),
+                        "uris": list(i, "uris"),
+                        "username": flag(i, "username"),
+                        "user": text(i, "user"),
+                        "password": flag(i, "password"),
+                        "totp": flag(i, "totp"),
+                        "purpose": text(i, "purpose"),
+                        "date": text(i, "date"),
+                        "notes": long(i, "notes"),
+                        "fields": list(i, "fields"),
+                        "attachments": i.get("attachments").and_then(|x| x.as_u64()).unwrap_or(0),
+                        "files": list(i, "files"),
+                        "created": text(i, "created"),
+                        "updated": text(i, "updated"),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    json!({
+        "ok": true,
+        "generated": text(&raw, "generated"),
+        "server": text(&raw, "server"),
+        "items": items,
+    })
+    .to_string()
+}
+/// Devices (servers and local computers) with the status a root timer last checked.
+/// The file holds no keys; fields outside the allow-list are dropped.
+fn devices() -> String {
+    let path = std::env::var_os("BOTORD_DEVICES")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-feed/devices.json".into());
+    let missing = |detail: &str| json!({"ok": false, "detail": detail}).to_string();
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return missing("本机还没有设备清单。");
+    };
+    if meta.len() > LIMIT as u64 {
+        return missing("设备清单文件过大，没有读取。");
+    }
+    let Ok(bytes) = std::fs::read(&path) else {
+        return missing("读不到设备清单（权限不足）。");
+    };
+    let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return missing("设备清单格式不对。");
+    };
+    let text = |v: &serde_json::Value, k: &str| -> String {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .chars()
+            .take(400)
+            .collect()
+    };
+    const KEYS: [&str; 19] = [
+        "id",
+        "name",
+        "kind",
+        "provider",
+        "location",
+        "ip",
+        "os",
+        "spec",
+        "cost",
+        "account",
+        "expiry",
+        "note",
+        "via",
+        "state",
+        "detail",
+        "checked",
+        "mcp",
+        "mcp_new",
+        "provider_url",
+    ];
+    let devices: Vec<serde_json::Value> = raw
+        .get("devices")
+        .and_then(|x| x.as_array())
+        .map(|a| {
+            a.iter()
+                .take(500)
+                .map(|d| {
+                    let mut o = serde_json::Map::new();
+                    for k in KEYS {
+                        o.insert(k.to_owned(), json!(text(d, k)));
+                    }
+                    let uses: Vec<String> = d
+                        .get("uses")
+                        .and_then(|x| x.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .take(30)
+                                .filter_map(|x| x.as_str())
+                                .map(|x| x.chars().take(300).collect())
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    o.insert("uses".to_owned(), json!(uses));
+                    if let Some(ms) = d.get("ms").and_then(|x| x.as_u64()) {
+                        o.insert("ms".to_owned(), json!(ms));
+                    }
+                    serde_json::Value::Object(o)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut devices = devices;
+    let edits = read_uses();
+    let probe = read_probe();
+    let probes = probe
+        .get("devices")
+        .and_then(|x| x.as_object())
+        .cloned()
+        .unwrap_or_default();
+    let metas = probe
+        .get("meta")
+        .and_then(|x| x.as_object())
+        .cloned()
+        .unwrap_or_default();
+    for d in devices.iter_mut() {
+        let id = d
+            .get("id")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_owned();
+        if let Some(uses) = edits.get(&id) {
+            d["uses"] = uses.clone();
+            d["edited"] = json!(true);
+        }
+        if let Some(p) = probes.get(&id) {
+            d["probe"] = p.clone();
+        }
+        if let Some(m) = metas.get(&id) {
+            d["auto"] = m.clone();
+        }
+    }
+    json!({
+        "ok": true,
+        "generated": text(&raw, "generated"),
+        "devices": devices,
+        "probe_at": probe.get("generated").cloned().unwrap_or(json!("")),
+        "monitors": probe.get("monitors").cloned().unwrap_or(json!([])),
+        "vault_at": probe.get("vault_at").cloned().unwrap_or(json!("")),
+        "vault_unmatched": probe.get("vault_unmatched").cloned().unwrap_or(json!([])),
+    })
+    .to_string()
+}
+/// 日历日程: daily routine, timed jobs and upcoming renewals, written each minute by a root timer.
+fn agenda() -> String {
+    let path = std::env::var_os("BOTORD_AGENDA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-feed/agenda.json".into());
+    match std::fs::read(path)
+        .ok()
+        .filter(|b| b.len() <= LIMIT)
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+    {
+        Some(mut v) if v.is_object() => {
+            v["ok"] = json!(true);
+            v.to_string()
+        }
+        _ => json!({"ok": false, "detail": "本机还没有日程数据。"}).to_string(),
+    }
+}
+/// Live probe (Komari) and port-watch (Uptime Kuma) state, written each minute by a root timer.
+fn read_probe() -> serde_json::Value {
+    let path = std::env::var_os("BOTORD_PROBE")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/var/lib/botord-feed/probe.json".into());
+    std::fs::read(path)
+        .ok()
+        .filter(|b| b.len() <= LIMIT)
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or(json!({}))
+}
+/// Uses edited on the 设备 page live in a file the service itself owns; which machine is checked
+/// and how stays in the root-owned inventory, so the page cannot redirect a root check.
+fn uses_path() -> std::path::PathBuf {
+    std::env::var_os("BOTORD_DEVICE_USES")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(|h| std::path::PathBuf::from(h).join(".local/share/BotOrd/device-uses.json"))
+        })
+        .unwrap_or_else(|| "device-uses.json".into())
+}
+fn read_uses() -> serde_json::Map<String, serde_json::Value> {
+    std::fs::read(uses_path())
+        .ok()
+        .filter(|b| b.len() <= LIMIT)
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v.get("uses").and_then(|u| u.as_object()).cloned())
+        .unwrap_or_default()
+}
+fn save_uses(value: &serde_json::Value) -> Result<String> {
+    let id = value.get("id").and_then(|x| x.as_str()).unwrap_or("");
+    require(
+        !id.is_empty()
+            && id.len() <= 64
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'),
+    )?;
+    let list = value
+        .get("uses")
+        .and_then(|x| x.as_array())
+        .ok_or(Error::Invalid)?;
+    require(list.len() <= 30)?;
+    let mut uses = Vec::new();
+    for u in list {
+        let t = u.as_str().ok_or(Error::Invalid)?.trim();
+        require(t.chars().count() <= 300 && !t.chars().any(char::is_control))?;
+        if !t.is_empty() {
+            uses.push(t.to_owned());
+        }
+    }
+    let path = uses_path();
+    let mut all = read_uses();
+    let before = all.get(id).cloned();
+    all.insert(id.to_owned(), json!(uses));
+    let now = Timestamp::now();
+    let body = json!({"note": "BotOrd 设备页编辑的用途（类别｜用途）。检查目标在 /etc/botord/devices.json。", "updated": now.to_string(), "uses": all});
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(&body).map_err(|_| Error::Damaged)?,
+    )?;
+    std::fs::rename(&tmp, &path)?;
+    let log = json!({"at": now.to_string(), "id": id, "before": before, "after": uses});
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path.with_file_name("device-uses.log"))
+    {
+        let _ = writeln!(f, "{log}");
+    }
+    Ok(json!({"ok": true, "id": id, "uses": uses}).to_string())
+}
+/// Notification channels (WeChat bot, WeChat test account, ntfy) live on another server. A root
+/// helper on this machine relays to it over ssh; requests go in on stdin, the reply is one JSON
+/// object on stdout. Secrets are write-only there: status never carries a secret, token or password.
+fn notify_ctl(action: &str, input: Option<&serde_json::Value>) -> String {
+    if !matches!(action, "status" | "set" | "secret" | "test") {
+        return json!({"ok": false, "detail": "不支持的操作。"}).to_string();
+    }
+    let bin = std::env::var("BOTORD_NOTIFY_CTL")
+        .unwrap_or_else(|_| "/usr/local/sbin/botord-notify".into());
+    root_helper(&bin, action, input)
+}
+/// Account keep-alive browsers run on another server. A root helper here reaches it with a key
+/// that can only run a fixed set of keep-alive commands; it never returns a password or token.
+fn keepalive_ctl(action: &str, input: Option<&serde_json::Value>) -> String {
+    if !matches!(
+        action,
+        "status" | "login" | "stop" | "check" | "enable" | "add"
+    ) {
+        return json!({"ok": false, "detail": "不支持的操作。"}).to_string();
+    }
+    let bin = std::env::var("BOTORD_KEEPALIVE_CTL")
+        .unwrap_or_else(|_| "/usr/local/sbin/botord-keepalive".into());
+    root_helper(&bin, action, input)
+}
+/// Runs `sudo -n <bin> <action>` with the request on stdin and expects one JSON object back.
+fn root_helper(bin: &str, action: &str, input: Option<&serde_json::Value>) -> String {
+    use std::process::{Command, Stdio};
+    let fail = |d: &str| json!({"ok": false, "detail": d}).to_string();
+    let Ok(mut child) = Command::new("sudo")
+        .args(["-n", bin, action])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return fail("本机没有中转程序。");
+    };
+    if let Some(mut stdin) = child.stdin.take() {
+        let body = input.map(|v| v.to_string()).unwrap_or_default();
+        let _ = stdin.write_all(body.as_bytes());
+    }
+    let Ok(out) = child.wait_with_output() else {
+        return fail("中转程序没有响应。");
+    };
+    match serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+        Ok(v) if v.is_object() => v.to_string(),
+        _ => fail("中转程序返回的内容格式不对。"),
     }
 }
 pub fn router(app: Arc<Desktop>) -> Router {
@@ -190,9 +686,33 @@ impl Desktop {
         Ok(Arc::new(Self {
             db: Mutex::new(db),
             template: ui::template()?,
+            console: ui::console()?,
             host,
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
             shutdown: Notify::new(),
+            access: None,
+            sessions: access::Sessions::default(),
+        }))
+    }
+    /// A fixed address for a LAN or a server. The path is `/` so it can be bookmarked; the password guards it.
+    pub fn shared(
+        mut db: Connection,
+        host: String,
+        access: access::Access,
+        sessions: access::Sessions,
+    ) -> Result<Arc<Self>> {
+        host.parse::<std::net::SocketAddr>()
+            .map_err(|_| Error::Invalid)?;
+        desk::read(&mut db, "", Timestamp::now().as_second())?;
+        Ok(Arc::new(Self {
+            db: Mutex::new(db),
+            template: ui::template()?,
+            console: ui::console()?,
+            host,
+            prefix: "/".to_owned(),
+            shutdown: Notify::new(),
+            access: Some(access),
+            sessions,
         }))
     }
     pub fn url(&self) -> String {
@@ -227,6 +747,58 @@ fn browse(url: &str) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
+}
+fn login_reply(code: StatusCode, body: String) -> Response {
+    (
+        code,
+        [
+            ("content-type", "text/html; charset=utf-8"),
+            ("cache-control", "no-store"),
+            ("x-content-type-options", "nosniff"),
+            ("referrer-policy", "same-origin"),
+            ("content-security-policy", access::LOGIN_CSP),
+        ],
+        body,
+    )
+        .into_response()
+}
+fn see_other(location: &str, cookie: Option<String>) -> Response {
+    let mut response = (
+        StatusCode::SEE_OTHER,
+        [("location", location), ("cache-control", "no-store")],
+    )
+        .into_response();
+    if let Some(c) = cookie.and_then(|c| c.parse().ok()) {
+        response.headers_mut().insert("set-cookie", c);
+    }
+    response
+}
+fn see_other_json(cookie: String) -> Response {
+    let mut response = reply(StatusCode::OK, json!({"ok":true}).to_string(), false);
+    if let Ok(c) = cookie.parse() {
+        response.headers_mut().insert("set-cookie", c);
+    }
+    response
+}
+/// `botord serve 地址:端口`: fixed address, password required, for a LAN or behind a server's HTTPS proxy.
+pub async fn shared_run(listen: &str) -> Result<()> {
+    let address = listen.parse::<std::net::SocketAddr>().map_err(|_| {
+        Error::Message("地址格式应为 IP:端口，例如 0.0.0.0:8790 或 127.0.0.1:8790。")
+    })?;
+    require(address.port() != 0)?;
+    let path = store::local_path()?;
+    let access = access::Access::load(&access::path(&path)?)?;
+    let db = store::open(&path)?;
+    let listener = TcpListener::bind(address).await?;
+    let host = listener.local_addr()?.to_string();
+    let sessions = access::Sessions::stored(access::sessions_path(&path)?);
+    let app = Desktop::shared(db, host.clone(), access, sessions)?;
+    println!(
+        "BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。",
+        env!("CARGO_PKG_VERSION")
+    );
+    std::io::stdout().flush()?;
+    app.serve(listener).await
 }
 pub async fn run() -> Result<()> {
     let path = store::local_path()?;

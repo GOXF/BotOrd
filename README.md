@@ -47,6 +47,10 @@ cargo build --workspace --release --locked --offline --target-dir target
 
 没有现有账本时，首次打开为空。新账本默认保存在 `%LOCALAPPDATA%\BotOrd\local.db`；没有设置 `LOCALAPPDATA` 时使用 `~/.local/share/BotOrd/local.db`。已有旧账本的用户请保留原目录，不要按新路径手动搬迁。程序不会扫描或导入外部数据。账本是普通 SQLite 文件，不是加密保险箱；不要放入代码仓库或分享。备份前先退出全部本机版窗口，再复制整个数据目录。恢复时先保留现有副本。只监听 127.0.0.1 的临时端口，不要转发地址。外部服务未连接。外链、在线队列和真实推送不启用。个人自问与任务在同一个本机文件中分开存放；七天是页面回看范围，不是自动删除期限。
 
+## 局域网和服务器访问
+
+除了本机的 `local`，`botord serve 地址:端口` 提供固定地址，可收藏，必须先用 `botord passwd` 设置访问密码。局域网用 `0.0.0.0:8790`，服务器用 `127.0.0.1:8790` 加 HTTPS 反向代理。详见[访问方式](botord/ACCESS.md)。
+
 ## 给下一个 AI 接手（只读）
 
 在仓库根目录执行 `.\BotOrd.cmd init BotOrd`，或去掉项目名先看编号。再运行 `.\BotOrd.cmd audit --fp`。命令只显示规则和所选资料的摘要，不能代替阅读，也不会打开任务账本或执行外部项目代码。

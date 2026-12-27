@@ -9,6 +9,9 @@ const AUTO: [&str; 10] = [
 ];
 const LAYOUT: [&str; 5] = ["groups", "names", "order", "gorder", "showdone"];
 const MAPS: [&str; 6] = ["assign", "edits", "due", "remind", "done", "qset"];
+/// Optional layout keys: `qlimit` = tasks shown per quadrant before folding (0 = all).
+const LAYOUT_OPT: [&str; 1] = ["qlimit"];
+const STATE_OPT: [&str; 7] = ["assign", "edits", "due", "remind", "done", "qset", "qlimit"];
 
 pub fn resolve(db: &Connection, k: &str) -> Result<String> {
     let tid = book::resolve(db, PROJECT, &format!("local:{k}"))?.ok_or(Error::Invalid)?;
@@ -42,8 +45,11 @@ fn unique_order(values: &Value, allowed: &BTreeSet<&str>) -> Result<()> {
     Ok(())
 }
 fn validate(s: &Value, ids: &BTreeSet<&str>) -> Result<()> {
-    keys(s, &LAYOUT, &MAPS)?;
+    keys(s, &LAYOUT, &STATE_OPT)?;
     require(s["showdone"].is_boolean())?;
+    if let Some(v) = s.get("qlimit") {
+        range(v, 0, 999)?;
+    }
     for m in MAPS {
         require(object(&s[m])?.keys().all(|k| ids.contains(k.as_str())))?;
     }
@@ -89,7 +95,7 @@ fn head(db: &Connection) -> Result<(i64, String, Value)> {
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     let layout: Value = serde_json::from_str(&layout)?;
-    keys(&layout, &LAYOUT, &[])?;
+    keys(&layout, &LAYOUT, &LAYOUT_OPT)?;
     require(rev >= 0)?;
     Ok((rev, saved, layout))
 }
@@ -242,12 +248,15 @@ fn save(db: &Connection, s: &Value, now: i64) -> Result<Value> {
             reminders::sync(db, &tid, times, now)?;
         }
     }
-    Ok(Value::Object(
-        LAYOUT
-            .into_iter()
-            .map(|k| (k.to_owned(), s[k].clone()))
-            .collect(),
-    ))
+    let mut layout: serde_json::Map<String, Value> = LAYOUT
+        .into_iter()
+        .map(|k| (k.to_owned(), s[k].clone()))
+        .collect();
+    // Pages that do not know `qlimit` (the classic page) keep the saved value.
+    if let Some(q) = s.get("qlimit").or_else(|| before["state"].get("qlimit")) {
+        layout.insert("qlimit".into(), q.clone());
+    }
+    Ok(Value::Object(layout))
 }
 fn history(db: &Connection, data: &Value) -> Result<Value> {
     keys(data, &["id"], &[])?;

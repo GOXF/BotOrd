@@ -1,4 +1,5 @@
 //! Native application and the offline workflow adapters. No interpreter, child core or external service.
+pub mod access;
 pub mod actions;
 pub mod agent;
 pub mod book;
@@ -12,6 +13,7 @@ pub mod mcp;
 pub mod notes;
 pub mod notifications;
 pub mod onboarding;
+pub mod overview;
 pub mod plan;
 pub mod reflection;
 pub mod releases;
