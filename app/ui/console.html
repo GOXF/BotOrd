@@ -64,9 +64,9 @@ textarea{background:#131619;border:1px solid #34393d;color:inherit;border-radius
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
 const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置','全貌'];
-const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活','机器','线路','监控','域名','账号与凭据','服务商与到期','订阅与节点','待办','备份','定时任务'];
+const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活','机器','线路','监控','域名','账号与凭据','服务商与到期','订阅与节点','待办','备份','定时任务','后台任务与推送','站点','项目×机器','CI'];
 // 页面编号固定（书签、#p 链接不变）；新页加在末尾，按 GRP 归到所属中心。
-const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5,8,8,8,8,8,8,8,8,8,8];
+const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5,8,8,8,8,8,8,8,8,8,8,8,8,8,8];
 // 导航里「全貌」排在「控制中心」后；设备/探针/VPS 监控已并入全貌（旧编号自动转过去）。
 const NAVO=[0,8,1,2,3,4,5,6,7];
 const vis=i=>pages.map((_,j)=>j).filter(j=>group(j)===i&&j!==2&&!OVHIDE.includes(j)).sort((a,b)=>ovOrd(a)-ovOrd(b));
@@ -77,7 +77,7 @@ const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 const nowMin=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,16).replace('T',' ');
-let page=0,filter='open',timer,notify=null,life=null,vault=null,devs=null,vq='',busy=false;
+let page=0,filter='open',timer,notify=null,life=null,vault=null,vq='',busy=false;
 const S=()=>DATA.state;
 function tasks(){return (DATA.tasks||[]).map(c=>{const s=S(),id=c.id;return {id,title:s.edits[id]||c.text,proj:c.proj,q:+(s.qset[id]??c.q),due:s.due[id]??c.due??'',done:s.done[id]||'',added:c.added,remind:s.remind[id]||[],sched:(DATA.schedules||{})[id]||[]}})}
 function group(i){return GRP[i]??0}
@@ -87,7 +87,7 @@ async function api(path,body){
  let res;try{res=await fetch(path,opt)}catch(e){throw Error('连接不上 BotOrd，请确认服务在运行。')}
  if(res.status===401){location.href='login';throw Error('登录已失效')}
  const j=await res.json().catch(()=>({}));
- if(!res.ok||j.ok===false){if(res.status===409)throw Error('其他页面已保存过，正在刷新。');throw Error(j.msg||j.detail||'保存失败，请检查内容。')}
+ if(!res.ok||j.ok===false){if(res.status===409)throw Error('其他页面已保存过，正在刷新。');throw Error(j.msg||j.detail||j.error||'保存失败，请检查内容。')}
  return j;
 }
 async function reload(){const j=await api('__tasks/state');Object.assign(DATA,j);render()}
@@ -103,7 +103,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){let i=Number(location.hash.slice(2));if(OVMOVE[i]){history.replaceState(null,'','#p'+OVMOVE[i]);i=OVMOVE[i]}page=pages[i]?(i===2?1:i):0;if(group(page)===8&&!ov)loadOv();if((page===23||page===19)&&!vault)loadVault();render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===8&&!devs)loadDevs();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
+function route(){if(!location.hash&&/\/overview$/.test(location.pathname))history.replaceState(null,'','#p19');let i=Number(location.hash.slice(2));if(OVMOVE[i]){history.replaceState(null,'','#p'+OVMOVE[i]);i=OVMOVE[i]}page=pages[i]?(i===2?1:i):0;if(group(page)===8&&!ov)loadOv();if((page===23||page===19)&&!vault)loadVault();render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=document.querySelector(`#nav [data-center="${i}"]`),was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -252,22 +252,11 @@ ${(i.files||[]).length?`<b>附件</b><span>${i.files.map(esc).join('、')}</span
 <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><input id="vq" placeholder="搜索名字、网址、用户名、备注" value="${esc(VF.q)}" oninput="vset('q',this.value)" style="flex:1;min-width:220px;max-width:380px">${sel('col','集合',uniq('collection'),cnt('collection'))}${sel('fold','文件夹',uniq('folder'),cnt('folder'))}</div>
 <div class="sheet"><table><thead><tr><th>条目名</th><th>集合</th><th>文件夹</th><th>用户名</th><th>说明</th><th>更新</th></tr></thead><tbody>${body}</tbody></table>${rows.length?'':`<div class="empty">${q||VF.col||VF.fold?'没有匹配的条目':'密码库是空的'}</div>`}</div>${pager}`;
 }
-const DF={view:'machine',kind:'',open:'',edit:'',sort:'',dir:'asc',pg:1,ps:10};
 const usp=u=>{const i=String(u).indexOf('｜');return i<0?['其他',String(u)]:[String(u).slice(0,i),String(u).slice(i+1)]};
-async function saveUses(id){const uses=$('ue').value.split('\n').map(x=>x.replace(/\s*\|\s*/,'｜').trim()).filter(Boolean);if(uses.length>30)return toast('最多 30 项');if(uses.some(u=>u.length>300))return toast('每项最多 300 字');try{await api('__devices/uses',{id,uses});DF.edit='';devs=null;await loadDevs();toast('已保存')}catch(e){toast(e.message)}}
-async function loadDevs(){try{devs=await api('__devices');render()}catch(e){toast(e.message)}}
-function dset(k,v){DF[k]=v;if(k==='kind'||k==='view')DF.pg=1;render()}
-function dsort(k){if(DF.sort===k){if(DF.dir==='asc')DF.dir='desc';else{DF.sort='';DF.dir='asc'}}else{DF.sort=k;DF.dir='asc'}DF.pg=1;render()}
 const GB=b=>b?(b>=1e12?(b/1e12).toFixed(1)+' TB':b>=1e9?(b/1e9).toFixed(b>=1e10?0:1)+' GB':(b/1e6).toFixed(0)+' MB'):'—';
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 const spd=b=>b==null?'—':b>=1e6?(b/1e6).toFixed(1)+' MB/s':(b/1e3).toFixed(0)+' KB/s';
-function fee(d){const e=d.auto&&d.auto.expiry;if(e&&e.price&&e.price!=='—')return esc(e.price);return d.cost?esc(d.cost)+' <small style="color:var(--muted)">手写</small>':'—'}
-function due(d){const e=d.auto&&d.auto.expiry;if(e&&e.due){const l=e.left;return esc(e.due.slice(0,10))+(l!=null?` <small style="color:${l<=7?'var(--red)':'var(--muted)'}">${l<0?'已过期 '+(-l)+' 天':l===0?'今天':'还剩 '+l+' 天'}</small>`:'')}return d.expiry?esc(d.expiry)+' <small style="color:var(--muted)">手写</small>':'—'}
-function vlt(d){const v=d.auto&&d.auto.vault;if(!v)return '—';return v.mcp.length?`<span style="color:var(--green,#3a9a4a)">已入库 ${v.mcp.length} 条</span>`:'<span style="color:var(--orange)">库里没有</span>'}
-function unPage(){const u=(devs&&devs.vault_unmatched)||[];if(!u.length)return '';return `<h3 style="margin:18px 0 8px">库里有、设备表没有（${u.length}）</h3><p><small>密码库「服务器/」下这些条目指向的 IP 不在设备表里，可能是旧机器或换了 IP。</small></p><div class="sheet"><table><thead><tr><th>库里条目</th><th>IP</th></tr></thead><tbody>${u.map(x=>`<tr><td data-label="库里条目">${esc(x.name)}</td><td data-label="IP">${esc(x.ip)}</td></tr>`).join('')}</tbody></table></div>`}
-function cfg(d){const p=d.probe;if(p&&p.cpu_cores)return `${p.cpu_cores} 核 · ${GB(p.mem_total)} · ${GB(p.disk_total)}`;return d.spec||'—'}
 function live(d){const p=d.probe;if(!p)return '没装探针';if(!p.online)return '探针离线';return `CPU ${Math.round(p.cpu||0)}% · 内存 ${pct(p.ram,p.ram_total)}（${GB(p.ram)}/${GB(p.ram_total)}）· 磁盘 ${pct(p.disk,p.disk_total)}（${GB(p.disk)}/${GB(p.disk_total)}）· 负载 ${p.load??'—'} · ↑${spd(p.net_out)} ↓${spd(p.net_in)} · 本期 ↑${GB(p.net_total_up)} ↓${GB(p.net_total_down)} · 已运行 ${Math.floor((p.uptime||0)/86400)} 天`}
-function monPage(){const m=(devs&&devs.monitors)||[];if(!m.length)return '';return `<h3 style="margin:18px 0 8px">端口监测（${m.length}）</h3><div class="sheet"><table><thead><tr><th>名称</th><th>目标</th><th>状态</th><th>延迟</th><th>最近</th></tr></thead><tbody>${m.map(x=>`<tr><td data-label="名称">${esc(x.name)}</td><td data-label="目标">${esc(x.target||(x.type==='push'?'等脚本来报':'—'))}</td><td data-label="状态">${!x.active?'已暂停':x.up?'<span style="color:var(--green,#3a9a4a)">正常</span>':'<span style="color:var(--red)">异常</span>'}${x.msg?' <small>'+esc(x.msg)+'</small>':''}</td><td data-label="延迟">${x.ping!=null?esc(x.ping)+' ms':'—'}</td><td data-label="最近">${x.at?vtime(x.at):'—'}</td></tr>`).join('')}</tbody></table></div>`}
 function linkPage(url,what,login){return `<div class="panel" style="padding:20px 21px"><p>${what}</p><p style="margin-top:14px"><a href="${esc(url)}" style="display:inline-block;padding:9px 16px;border-radius:8px;background:var(--lime);color:#111;font-weight:600;text-decoration:none" target="_blank" rel="noopener">打开 ${esc(url.replace(/^https:\/\//,'').replace(/\/$/,''))} ↗</a></p><p style="margin-top:12px"><small>${login}</small></p></div>`}
 function keepPage(){return linkPage('https://keep.botord.com/','书签与资料（KaraKeep）：收网页、笔记、图片，自动抓正文和截图、可全文搜索；本体跑在东京 A1，和密码库一样是 BotOrd 的配套服务。每天 04:40（北京）自动备份到开发机 D:\\备份\\KaraKeep，留 3 份。','用 KaraKeep 自己的账号登录；登录一次会记住。浏览器插件和手机 App 的服务器地址填 https://keep.botord.com。')}
 function notifyPage(){

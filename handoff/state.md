@@ -12,4 +12,8 @@
 - 数据：后端 GET `__overview` 读服务器 root 定时写的脱敏清单副本（`BOTORD_OVERVIEW`，默认 /var/lib/botord-feed/overview.json）+ 现有设备/探针实时数据；只含库条目名，不含任何钥匙。POST `__overview/edit`（用途/备注/到期/服务商后台链接，写回登记表，root 中转写前备份）、`__overview/refresh`（触发重新生成清单）都经 `sudo -n` root 中转（`BOTORD_OVERVIEW_CTL`）。中转与定时单元在服务器上，不在仓库，说明见服务器私密目录。
 - 前端：`app/ui/overview.js`（由 ui::console() 注入 console.html 的 @@OVERVIEW@@）。密码库条目按前缀「MCP/」「SSH/」分栏，不写死旧条目名。
 - 冒烟测试：`tests/ui/overview_smoke.py`（Playwright，按 data-testid）。
-- 待做（第二阶段）：后台任务与推送清单、站点登录条目与用法、项目×机器、带宽/流量配额/重置日/订单号、云账号、分流规则、服务商工单链接、SSH 公钥对应机器、CI 编译机负载、其他机器的定时任务与备份；待办区改为可编辑。
+- 第二阶段（PR #23，hark/overview-p2）：新页 #p29 后台任务与推送（jobs、push_channels 链路与 24h 成败）、#p30 站点、#p31 项目×机器、#p32 CI（编译机忙闲）；云账号与 SSH 公钥并入 #p23，控制台/工单链接并入 #p24，分流并入 #p25；定时任务与备份按机器分组；机器卡加带宽/流量配额/重置日/订单号/角色（machines[] 优先，其次 machine_extra）。全站搜索覆盖新块；缺块/缺字段显示「暂无」。新渲染在 `app/ui/overview2.js`（与 overview.js 一起注入 @@OVERVIEW@@）。
+- 机器卡 MCP 库条目：优先读清单的 `vault_mcp`；没有时按条目名第二段（整段或其中的词，如「开发机 DESKTOP-…」）对机器 id/名字/别名，不看第三段（「经某机中转」之类说明）。
+- 待办可编辑：POST `__overview/todo`（同 edit 的鉴权/同源/JSON 检查，`overview::valid_todo` 形状检查）→ `sudo -n botord-overview todo`；协议 add{file,text} / done|undone{id} / edit{id,text}，text 一行 ≤300 字。回包的 todo（含 edit 后的新 id）就地替换。`todos[].editable===false` 或没有 id 的只读；`gh.mark` 为 merged/stale 时显示标记和 PR 链接。
+- `/overview` 不再 303：直接出工作台，浏览器保留 `#p20` 等锚点，没有锚点时前端补 `#p19`。未登录时仍先去登录页，登录后回首页（登录页 CSP 不允许脚本，锚点不随登录保留）。
+- 合成数据：`tests/fixtures/overview-p2.json`、`overview-empty.json`、`vault-catalog.json`；冒烟 `BOTORD_FIXTURE=p2|empty`（见 tests/ui/overview_smoke.py 文件头）。

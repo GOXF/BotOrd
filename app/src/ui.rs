@@ -101,8 +101,13 @@ pub fn template() -> Result<String> {
 }
 /// The seven-centre workbench, the main page; the original page moves to `classic`. Same ledger, same APIs.
 pub fn console() -> Result<String> {
-    let html = include_str!("../ui/console.html")
-        .replace("@@OVERVIEW@@", include_str!("../ui/overview.js"));
+    let html = include_str!("../ui/console.html").replace(
+        "@@OVERVIEW@@",
+        concat!(
+            include_str!("../ui/overview.js"),
+            include_str!("../ui/overview2.js")
+        ),
+    );
     require(html.matches("@@SNAPSHOT@@").count() == 1 && html.matches("@@").count() == 2)?;
     Ok(html)
 }

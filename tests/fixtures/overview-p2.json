@@ -1,0 +1,549 @@
+{
+ "generated": "2026-12-27 16:00",
+ "copied": "2026-12-27 16:01",
+ "alerts": [
+  "示例：演示机甲 30 天内到期"
+ ],
+ "sources": [
+  {
+   "name": "演示采集",
+   "as_of": "2026-12-27 16:00"
+  }
+ ],
+ "machines": [
+  {
+   "id": "demo-a",
+   "name": "演示机甲",
+   "aliases": [
+    "甲"
+   ],
+   "kind": "服务器",
+   "provider": "示例云",
+   "ips": [
+    "192.0.2.10"
+   ],
+   "online": "在线",
+   "expiry": "2027-01-20",
+   "days_left": 24,
+   "price": "¥10/月",
+   "provider_url": "https://console.example.com/",
+   "domains": [
+    "a.example.com"
+   ],
+   "ssh": {
+    "user": "root",
+    "port": 22,
+    "vault": [
+     "SSH/演示机甲/root"
+    ],
+    "cmd": "ssh root@192.0.2.10"
+   },
+   "bridges": [
+    {
+     "host": "bridge-demo-a.example.net",
+     "ok": true
+    }
+   ],
+   "vault_rel": [
+    "示例云/console.example.com/demo"
+   ],
+   "bandwidth": "1 Gbps",
+   "traffic_quota": "1 TB/月",
+   "reset_day": 5,
+   "order_id": "ORDER-DEMO-0001",
+   "roles": [
+    "生产机",
+    "编译机"
+   ],
+   "vault_mcp": [
+    "MCP/演示机甲"
+   ]
+  },
+  {
+   "id": "demo-b",
+   "name": "演示机乙",
+   "kind": "服务器",
+   "provider": "示例主机",
+   "ips": [
+    "192.0.2.20"
+   ],
+   "online": "掉线"
+  },
+  {
+   "id": "demo-dev",
+   "name": "DESKTOP-DEMO01",
+   "aliases": [
+    "开发机演示",
+    "dev-demo"
+   ],
+   "kind": "本地电脑",
+   "online": "在线"
+  },
+  {
+   "id": "demo-pc",
+   "name": "演示电脑",
+   "kind": "本地电脑",
+   "online": "在线"
+  }
+ ],
+ "machine_extra": {
+  "demo-b": {
+   "bandwidth": "200 Mbps",
+   "traffic_quota": null,
+   "reset_day": "按账单日",
+   "order_id": "ORDER-DEMO-0002",
+   "roles": [
+    "开发机"
+   ]
+  }
+ },
+ "relays": [
+  {
+   "from_machine": "演示机甲",
+   "from_ip": "192.0.2.10",
+   "from_port": 10001,
+   "to_machine": "演示机乙",
+   "to_host": "192.0.2.20",
+   "to_port": 443,
+   "proto": "tcp",
+   "kind": "转发",
+   "service": "演示代理",
+   "active": true
+  }
+ ],
+ "domains": [
+  {
+   "domain": "example.com",
+   "registrar": "示例注册商",
+   "expires": "2027-06-01",
+   "days_left": 156,
+   "dns_host": "示例DNS",
+   "status": "正常",
+   "account": [
+    "示例注册商/example.com/demo"
+   ],
+   "services": [
+    {
+     "host": "a.example.com",
+     "machine": "演示机甲",
+     "use": "演示站",
+     "cert": {
+      "ok": true,
+      "expires": "2027-03-01"
+     }
+    }
+   ],
+   "records": [
+    {
+     "type": "A",
+     "name": "a",
+     "to": "192.0.2.10",
+     "machine": "演示机甲",
+     "proxied": false
+    }
+   ]
+  }
+ ],
+ "temp_domains": [
+  {
+   "host": "192-0-2-10.sslip.io",
+   "ip": "192.0.2.10",
+   "machine": "演示机甲",
+   "use": "临时演示"
+  }
+ ],
+ "subs": {
+  "files": [
+   {
+    "file": "demo.yaml",
+    "title": "演示订阅",
+    "nodes": 2,
+    "used": 1000000000.0,
+    "total": 100000000000.0,
+    "expire": 1798732800
+   }
+  ],
+  "nodes": [
+   {
+    "name": "演示节点1",
+    "type": "vless",
+    "server": "192.0.2.10",
+    "port": 443,
+    "machine": "演示机甲",
+    "files": [
+     "demo.yaml"
+    ]
+   }
+  ]
+ },
+ "providers": [
+  {
+   "provider": "示例云",
+   "state": "已通",
+   "detail": "演示",
+   "url": "https://console.example.com/",
+   "vault": [
+    "示例云/console.example.com/demo"
+   ],
+   "services": {
+    "1001": {
+     "name": "演示套餐",
+     "short": "演示",
+     "price": 10,
+     "due": "2027-01-20",
+     "auto": true
+    }
+   }
+  }
+ ],
+ "links": [
+  {
+   "name": "演示监控",
+   "url": "https://monitor.example.com/"
+  }
+ ],
+ "retired": [
+  "旧演示机（已退役）"
+ ],
+ "timers": [
+  {
+   "machine": "演示机甲",
+   "unit": "demo-backup.timer",
+   "desc": "演示备份",
+   "next": "2027-01-01 04:00",
+   "last": "2026-12-27 04:00",
+   "result": "success",
+   "backup": true,
+   "service": "demo-backup.service",
+   "state": "active"
+  },
+  {
+   "machine": "演示机甲",
+   "unit": "demo-report.timer",
+   "desc": "演示日报",
+   "next": "2026-12-28 08:00",
+   "last": "2026-12-27 08:00",
+   "result": "failed",
+   "backup": false
+  },
+  {
+   "machine": "演示机乙",
+   "unit": "demo-clean.timer",
+   "desc": "演示清理",
+   "next": "2026-12-28 03:00",
+   "last": null,
+   "result": null,
+   "backup": false
+  }
+ ],
+ "backups": [
+  {
+   "what": "演示数据库",
+   "machine": "演示机甲",
+   "freq": "每天 04:00",
+   "dest": "演示机乙:/backup/demo",
+   "last": "2026-12-27 04:00",
+   "ok": true,
+   "detail": "保留 7 份"
+  },
+  {
+   "what": "演示配置",
+   "machine": "演示机乙",
+   "freq": "每周",
+   "dest": "演示对象存储",
+   "last": "2026-12-20 03:00",
+   "ok": false,
+   "detail": "演示失败原因"
+  },
+  {
+   "what": "演示笔记",
+   "machine": null,
+   "freq": null,
+   "dest": null,
+   "last": null,
+   "ok": null,
+   "detail": null
+  }
+ ],
+ "todos": [
+  {
+   "id": "demo-proj:0a1b2c3d",
+   "file": "demo-proj",
+   "section": "待办",
+   "line": 12,
+   "text": "演示待办：合并示例 PR",
+   "done": false,
+   "gh": {
+    "mark": "merged",
+    "pr": 7,
+    "url": "https://github.com/example/demo/pull/7",
+    "note": "示例 PR 已合并"
+   }
+  },
+  {
+   "id": "demo-proj:1b2c3d4e",
+   "file": "demo-proj",
+   "section": "待办",
+   "line": 13,
+   "text": "演示待办：久未动的 PR",
+   "done": false,
+   "gh": {
+    "mark": "stale",
+    "pr": 8,
+    "url": "https://github.com/example/demo/pull/8",
+    "note": "14 天没有动静"
+   }
+  },
+  {
+   "id": "demo-proj:2c3d4e5f",
+   "file": "demo-proj",
+   "section": "待办",
+   "line": 14,
+   "text": "演示待办：已勾",
+   "done": true,
+   "gh": {
+    "mark": null
+   }
+  },
+  {
+   "file": "整理清单",
+   "section": "待办",
+   "line": 3,
+   "text": "演示待办：没有 id 的只读条目",
+   "done": false
+  }
+ ],
+ "jobs": [
+  {
+   "id": "demo-push",
+   "machine": "演示机甲",
+   "name": "演示早报推送",
+   "group": "推送",
+   "schedule": "每天 08:00",
+   "pushes": "手机收到演示早报",
+   "toggle": "systemctl disable --now demo-push.timer",
+   "script": "/opt/demo/push.sh",
+   "unit": "demo-push.timer",
+   "state": "active",
+   "result": "success",
+   "last": "2026-12-27 08:00",
+   "next": "2026-12-28 08:00"
+  },
+  {
+   "id": "demo-watch",
+   "machine": "演示机乙",
+   "name": "演示盯盘",
+   "group": "盯市场",
+   "schedule": "每 5 分钟",
+   "pushes": "价格异动",
+   "toggle": "demo-ctl watch off",
+   "script": null,
+   "unit": "demo-watch.service",
+   "state": "failed",
+   "result": "exit-code",
+   "last": "2026-12-27 15:55",
+   "next": null
+  },
+  {
+   "id": "demo-misc",
+   "name": "演示杂项",
+   "group": null,
+   "state": "inactive"
+  }
+ ],
+ "push_channels": {
+  "as_of": "2026-12-27 16:00",
+  "chain": [
+   "微信",
+   "ntfy",
+   "Server酱",
+   "待发箱"
+  ],
+  "items": [
+   {
+    "name": "微信",
+    "ok_24h": 42,
+    "fail_24h": 0,
+    "last_ok": "2026-12-27 15:58",
+    "last_fail": null
+   },
+   {
+    "name": "ntfy",
+    "ok_24h": 3,
+    "fail_24h": 2,
+    "last_ok": "2026-12-27 12:00",
+    "last_fail": "2026-12-27 13:00"
+   },
+   {
+    "name": "Server酱",
+    "ok_24h": null,
+    "fail_24h": null,
+    "last_ok": null,
+    "last_fail": null
+   }
+  ]
+ },
+ "ci": {
+  "as_of": "2026-12-27 16:00",
+  "runners": [
+   {
+    "name": "demo-runner-1",
+    "machine": "演示机甲",
+    "labels": [
+     "self-hosted",
+     "goxf-any",
+     "linux",
+     "x64"
+    ],
+    "online": true,
+    "busy": true,
+    "load": 1.5,
+    "mem_pct": 63,
+    "disk_pct": 41,
+    "queue": 1
+   },
+   {
+    "name": "demo-runner-2",
+    "machine": "演示电脑",
+    "labels": [
+     "self-hosted",
+     "windows"
+    ],
+    "online": false,
+    "busy": null,
+    "load": null,
+    "mem_pct": null,
+    "disk_pct": null,
+    "queue": null
+   }
+  ]
+ },
+ "sites": [
+  {
+   "url": "https://app.example.com/",
+   "group": "每天用",
+   "use": "演示工作台",
+   "machine": "演示机甲",
+   "vault": "演示/app.example.com/demo",
+   "howto": "用演示账号登录",
+   "status": "200",
+   "checked": "2026-12-27 16:00"
+  },
+  {
+   "url": "https://tool.example.org/",
+   "group": "工具",
+   "use": "演示工具",
+   "machine": "演示机乙",
+   "vault": null,
+   "howto": null,
+   "status": "超时",
+   "checked": "2026-12-27 16:00"
+  },
+  {
+   "url": "https://api.example.net/",
+   "group": "给AI和程序用",
+   "use": "演示接口",
+   "machine": null,
+   "vault": "演示/api.example.net/key",
+   "howto": "程序读取",
+   "status": null,
+   "checked": null
+  },
+  {
+   "url": "http://old.example.com/",
+   "group": "没在用",
+   "use": "旧演示站"
+  }
+ ],
+ "project_machines": [
+  {
+   "project": "DemoProj",
+   "repo": "example/demo",
+   "dev": "演示电脑",
+   "prod": "演示机甲",
+   "build": [
+    "演示机甲",
+    "demo-pc"
+   ],
+   "note": "演示"
+  },
+  {
+   "project": "DemoTool",
+   "repo": null,
+   "dev": null,
+   "prod": "演示机乙",
+   "build": null,
+   "note": null
+  }
+ ],
+ "cloud_accounts": [
+  {
+   "provider": "示例云",
+   "account": "demo@example.com",
+   "vault": "示例云/console.example.com/demo",
+   "region": "演示区",
+   "plan": "免费档",
+   "expiry": "2027-12-31",
+   "credit": "$100",
+   "credit_expiry": "2027-03-31",
+   "note": "演示"
+  },
+  {
+   "provider": "示例主机",
+   "account": null
+  }
+ ],
+ "routing": {
+  "schedule_note": "演示：订阅每小时更新一次",
+  "rules": [
+   {
+    "name": "演示直连",
+    "match": "DOMAIN-SUFFIX,example.cn",
+    "target": "DIRECT",
+    "note": "国内直连"
+   },
+   {
+    "name": "演示代理",
+    "match": "MATCH",
+    "target": "演示节点组",
+    "note": null
+   }
+  ],
+  "subs": [
+   {
+    "name": "演示订阅",
+    "nodes": 2,
+    "quota": "100 GB",
+    "note": "演示"
+   }
+  ]
+ },
+ "provider_links": [
+  {
+   "provider": "示例云",
+   "console": "https://console.example.com/",
+   "ticket": "https://console.example.com/ticket",
+   "docs": "https://docs.example.com/",
+   "vault": "示例云/console.example.com/demo"
+  },
+  {
+   "provider": "示例主机",
+   "console": null,
+   "ticket": null,
+   "docs": null,
+   "vault": null
+  }
+ ],
+ "ssh_keys": [
+  {
+   "name": "demo-key",
+   "type": "ed25519",
+   "fingerprint": "SHA256:DEMOdemoDEMOdemoDEMOdemoDEMOdemoDEMOdemo000",
+   "machines": [
+    "演示机甲",
+    "demo-b"
+   ],
+   "vault": "SSH/演示机甲/root"
+  }
+ ]
+}
