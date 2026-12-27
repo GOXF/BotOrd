@@ -4,7 +4,37 @@
 use serde_json::{json, Value};
 
 const LIMIT: u64 = 4_000_000;
-pub const EDITABLE: [&str; 4] = ["uses", "note", "expiry", "provider_url"];
+/// `due` is the push date (devices.json `due`, from which the expiry reminders are generated);
+/// `expiry` stays as a free-text note.
+pub const EDITABLE: [&str; 5] = ["uses", "note", "expiry", "due", "provider_url"];
+
+/// `YYYY-MM-DD` or `YYYY-MM-DD HH:MM` / `YYYY-MM-DDTHH:MM` (Beijing time); empty clears it.
+pub fn valid_due(s: &str) -> bool {
+    let b = s.as_bytes();
+    let num = |r: std::ops::Range<usize>| -> Option<u32> {
+        let t = s.get(r)?;
+        if t.bytes().all(|c| c.is_ascii_digit()) {
+            t.parse().ok()
+        } else {
+            None
+        }
+    };
+    if s.is_empty() {
+        return true;
+    }
+    if !(b.len() == 10 || b.len() == 16) || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    let date_ok = matches!((num(0..4), num(5..7), num(8..10)),
+        (Some(y), Some(m), Some(d)) if (2000..=2100).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d));
+    if b.len() == 10 {
+        return date_ok;
+    }
+    date_ok
+        && (b[10] == b' ' || b[10] == b'T')
+        && b[13] == b':'
+        && matches!((num(11..13), num(14..16)), (Some(h), Some(m)) if h < 24 && m < 60)
+}
 
 fn feed_path() -> std::path::PathBuf {
     std::env::var_os("BOTORD_OVERVIEW")
@@ -58,6 +88,7 @@ pub fn valid_edit(v: &Value) -> bool {
                 && a.iter()
                     .all(|x| x.as_str().is_some_and(|s| s.chars().count() <= 300))
         }
+        ("due", Some(Value::String(s))) => valid_due(s),
         (f, Some(Value::String(s))) if EDITABLE.contains(&f) && f != "uses" => {
             s.chars().count() <= 600
         }
@@ -118,6 +149,31 @@ mod tests {
             &json!({"id":"../x","field":"note","value":"x"})
         ));
         assert!(!valid_edit(&json!({"id":"a","field":"uses","value":"x"})));
+        for ok in ["2027-01-31", "2027-01-31 18:00", "2027-01-31T18:00", ""] {
+            assert!(
+                valid_edit(&json!({"id":"line5","field":"due","value":ok})),
+                "{ok}"
+            );
+        }
+        for bad in [
+            "2027-1-31",
+            "2027-13-01",
+            "2027-01-32",
+            "2027-01-31 24:00",
+            "2027-01-31 18:60",
+            "2027-01-31 18:00:00",
+            "2027/01/31",
+            "明年一月",
+            "2027-01-31x18:00",
+        ] {
+            assert!(
+                !valid_edit(&json!({"id":"line5","field":"due","value":bad})),
+                "{bad}"
+            );
+        }
+        assert!(!valid_edit(
+            &json!({"id":"line5","field":"due","value":20270131})
+        ));
         assert!(!valid_edit(
             &json!({"id":"a","field":"note","value":"x","more":1})
         ));
@@ -171,12 +227,13 @@ mod tests {
             "provider_links",
             "ssh_keys",
             "backups",
-            "machine_extra",
         ] {
             assert!(!inv[key].is_null(), "{key}");
         }
         assert_eq!(inv["todos"][0]["gh"]["mark"], json!("merged"));
         assert!(inv["machines"][0]["roles"].is_array());
+        assert!(inv.get("machine_extra").is_none());
+        assert!(valid_due(inv["machines"][0]["due"].as_str().unwrap()));
     }
     #[test]
     fn read_missing_feed() {
