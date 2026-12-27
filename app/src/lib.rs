@@ -18,6 +18,7 @@ pub mod plan;
 pub mod reflection;
 pub mod releases;
 pub mod reminders;
+pub mod roles;
 pub mod rules;
 pub mod sched;
 pub mod scheduling;
