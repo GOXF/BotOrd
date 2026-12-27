@@ -105,7 +105,8 @@ pub fn console() -> Result<String> {
         "@@OVERVIEW@@",
         concat!(
             include_str!("../ui/overview.js"),
-            include_str!("../ui/overview2.js")
+            include_str!("../ui/overview2.js"),
+            include_str!("../ui/centers.js")
         ),
     );
     require(html.matches("@@SNAPSHOT@@").count() == 1 && html.matches("@@").count() == 2)?;

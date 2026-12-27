@@ -63,16 +63,17 @@ textarea{background:#131619;border:1px solid #34393d;color:inherit;border-radius
 // BotOrd · 七中心工作台。读写与旧界面同一份本机账本，没有的数据显示「暂无」，不放示例数据。
 const $=id=>document.getElementById(id);
 const DATA=JSON.parse($('local-data').textContent);
-const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置','全貌'];
-const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活','机器','线路','监控','域名','账号与凭据','服务商与到期','订阅与节点','待办','备份','定时任务','后台任务与推送','站点','项目×机器','CI'];
+const groups=['控制中心','任务中心','日历日程','项目中心','AI 协作中心','资源中心','消息中心','系统设置','（已并入各中心）'];
+const pages=['工作总览','任务中心','四象限','日历日程','项目列表','AI 执行者','密码库','书签','设备','探针','VPS 监控','通知订阅','发送记录','微信机器人','邮件','ntfy','方向与自问','关于本机','账号保活','机器','线路','监控','域名','账号与凭据','服务商与到期','订阅与节点','待办','备份','定时任务','后台任务','站点','项目×机器','CI'];
 // 页面编号固定（书签、#p 链接不变）；新页加在末尾，按 GRP 归到所属中心。
-const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5,8,8,8,8,8,8,8,8,8,8,8,8,8,8];
-// 导航里「全貌」排在「控制中心」后；设备/探针/VPS 监控已并入全貌（旧编号自动转过去）。
-const NAVO=[0,8,1,2,3,4,5,6,7];
+// 2026-12-27 全貌并入七中心：机器/线路/订阅与节点/域名/站点/服务商与到期/账号与凭据 → 资源中心；监控/后台任务/定时任务/备份/CI → 控制中心；
+// 待办 → 任务中心（#p26 转 #p1）；项目×机器 → 项目列表（#p31 转 #p4）；密码库与账号与凭据合一（#p6 转 #p23）。顶栏只留七中心 + 系统设置。
+const GRP=[0,1,1,2,3,4,5,5,5,5,5,6,6,6,6,6,7,7,5,5,5,0,5,5,5,5,1,0,0,0,5,3,0];
+const NAVO=[0,1,2,3,4,5,6,7];
 const vis=i=>pages.map((_,j)=>j).filter(j=>group(j)===i&&j!==2&&!OVHIDE.includes(j)).sort((a,b)=>ovOrd(a)-ovOrd(b));
 const quadrants=['重要且紧急','重要不紧急','紧急不重要','不重要不紧急'];
 const qtone=['var(--red)','var(--blue)','var(--orange)','var(--muted)'];
-const P=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3','M12 3v18M3 12h18','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','M3 12l6 6L21 5','M8 6l6 6-6 6','M3 6h18v15H3zM7 3v5m10-5v5M3 11h18','M12 3 2 20h20zM12 9v4m0 3v.5'];
+const P=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3','M12 3v18M3 12h18','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','M3 12l6 6L21 5','M8 6l6 6-6 6','M3 6h18v15H3zM7 3v5m10-5v5M3 11h18','M12 3 2 20h20zM12 9v4m0 3v.5','M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0M21 21l-5.5-5.5'];
 const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${P[n]}"/></svg>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
@@ -103,7 +104,7 @@ function setDue(id,d){const s=S(),c=DATA.tasks.find(t=>t.id===id);if(!d||d===c.d
 function setTitle(id,t){const s=S(),c=DATA.tasks.find(x=>x.id===id);t=t.trim();if(!t||t===c.text)delete s.edits[id];else s.edits[id]=t.slice(0,1000);saveState()}
 function setRemind(id,at){const s=S();if(!at)delete s.remind[id];else s.remind[id]=[at];saveState()}
 function jump(i){hideMenu();closeDrawer();if(location.hash==='#p'+i)route();else location.hash='p'+i}
-function route(){if(!location.hash&&/\/overview$/.test(location.pathname))history.replaceState(null,'','#p19');let i=Number(location.hash.slice(2));if(OVMOVE[i]){history.replaceState(null,'','#p'+OVMOVE[i]);i=OVMOVE[i]}page=pages[i]?(i===2?1:i):0;if(group(page)===8&&!ov)loadOv();if((page===23||page===19)&&!vault)loadVault();render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=13&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
+function route(){if(!location.hash&&/\/overview$/.test(location.pathname))history.replaceState(null,'','#p19');let i=Number(location.hash.slice(2));if(OVMOVE[i]){history.replaceState(null,'','#p'+OVMOVE[i]);i=OVMOVE[i]}page=pages[i]?(i===2?1:i):0;if(OVNEED.has(page)&&!ov)loadOv();if((page===23||page===19)&&!vault)loadVault();render();scrollTo(0,0);if(page>=11&&page<=12&&!notify)loadNotify();if(page>=12&&page<=15&&!nst)loadChan();if(page===16&&!life)loadLife();if(page===6&&!vault)loadVault();if(page===18)loadKl();if(page===3){loadAgenda();if(!life)loadLife()}if(page===4)loadAgenda()}
 function hideMenu(){$('dropdown').hidden=true;document.querySelectorAll('[data-center]').forEach(b=>b.setAttribute('aria-expanded','false'))}
 function openCenter(i){
  const b=document.querySelector(`#nav [data-center="${i}"]`),was=b.getAttribute('aria-expanded')==='true';hideMenu();if(was)return;
@@ -132,13 +133,13 @@ function overview(){
  const m=[['进行中',open.length,'var(--blue)',1],['重要且紧急',q1.length,'var(--red)',2],['已逾期',over.length,'var(--orange)',1],['近 7 天完成',done7.length,'var(--lime)',1]].map(([n,v,c,j])=>`<button class="metric" onclick="jump(${j})"><span class="between">${n}<span class="badge" style="--c:${c}">${icon(4)}</span></span><span class="between" style="margin:0;color:white"><strong>${v}</strong><span class="muted">${icon(5)}</span></span></button>`).join('');
  const todo=[...over,...q1.filter(t=>!over.includes(t)),...open.filter(t=>!over.includes(t)&&t.q!==1)].slice(0,6).map(item).join('');
  const ag=agendaRows().map(([time,title,kind,c,id])=>`<div class="timeline"><time>${time}</time><div class="event" style="--c:${c}"><b>${esc(title)}</b><small>${kind}</small></div></div>`).join('');
- return `<div class="metrics">${m}</div><div class="grid">${panel('需要我处理','任务中心',1,todo)}${panel('今日日程','日历日程',3,ag?'<div style="padding:8px 0">'+ag+'</div>':'')}${panel('AI 正在执行','',0,'<div class="empty">服务器版还没接入 AI 执行队列</div>')}${panel('重要动态','发送记录',12,'<div class="empty">本机版不推送，暂无动态</div>')}</div>`;
+ return `<div class="metrics">${m}</div>${alertsPanel()}<div class="grid">${panel('需要我处理','任务中心',1,todo)}${panel('今日日程','日历日程',3,ag?'<div style="padding:8px 0">'+ag+'</div>':'')}${panel('AI 正在执行','',0,'<div class="empty">服务器版还没接入 AI 执行队列</div>')}${panel('重要动态','发送记录',12,'<div class="empty">本机版不推送，暂无动态</div>')}</div>`;
 }
 function item(t){return `<div class="item">${qtag(t.q)}<div class="grow"><b>${esc(t.title)}</b><small>${esc(t.proj)}　·　到期 ${dueText(t.due)}</small></div>${btn('完成',`setDone('${t.id}',1)`)}${btn('详情',`detail('${t.id}')`,'linky')}</div>`}
 function taskPage(){
  const all=tasks().filter(t=>filter==='all'||(filter==='done'?t.done:!t.done)).sort((a,b)=>a.q-b.q||(a.due||'9').localeCompare(b.due||'9'));
  const head=`<div class="row wrap"><div class="views">${[['open','进行中'],['done','已完成'],['all','全部']].map(([k,l])=>`<button aria-pressed="${filter===k}" onclick="filter='${k}';render()">${l}</button>`).join('')}</div><div class="grow"></div>${btn(icon(2)+'新建任务','createTask()','primary')}</div>`;
- return matrixPage()+'<h3 style="margin:26px 0 10px">任务列表</h3>'+head+table(['任务','项目','象限','到期','状态','操作'],all.map(t=>[esc(t.title)+'<br><small>添加于 '+esc(t.added.slice(0,10))+'</small>',esc(t.proj),qtag(t.q),dueText(t.due),t.done?'<span class="tag" style="--c:var(--lime)">已完成</span>':'<span class="tag" style="--c:var(--blue)">进行中</span>',(t.done?btn('恢复',`setDone('${t.id}',0)`):btn('完成',`setDone('${t.id}',1)`))+' '+btn('详情',`detail('${t.id}')`,'linky')]),filter==='open'?'没有进行中的任务，点「新建任务」开始':'暂无任务');
+ return matrixPage()+'<h3 style="margin:26px 0 10px">任务列表</h3>'+head+table(['任务','项目','象限','到期','状态','操作'],all.map(t=>[esc(t.title)+'<br><small>添加于 '+esc(t.added.slice(0,10))+'</small>',esc(t.proj),qtag(t.q),dueText(t.due),t.done?'<span class="tag" style="--c:var(--lime)">已完成</span>':'<span class="tag" style="--c:var(--blue)">进行中</span>',(t.done?btn('恢复',`setDone('${t.id}',0)`):btn('完成',`setDone('${t.id}',1)`))+' '+btn('详情',`detail('${t.id}')`,'linky')]),filter==='open'?'没有进行中的任务，点「新建任务」开始':'暂无任务')+todoBlock();
 }
 const QX=new Set();
 const qlim=()=>{const v=S().qlimit;return v===undefined||v===null?3:+v};
@@ -156,7 +157,7 @@ function matrixPage(){
 let agenda=null;const AG={tab:'today'};
 const SHI=['子时 · 胆经','丑时 · 肝经','寅时 · 肺经','卯时 · 大肠经','辰时 · 胃经','巳时 · 脾经','午时 · 心经','未时 · 小肠经','申时 · 膀胱经','酉时 · 肾经','戌时 · 心包经','亥时 · 三焦经'];
 const shi=t=>{const m=String(t||'').match(/^(\d\d):(\d\d)/);if(!m)return '';return SHI[Math.floor(((+m[1]+1)%24)/2)]};
-async function loadAgenda(){try{agenda=await api('__agenda');render()}catch(e){toast(e.message)}}
+async function loadAgenda(){try{agenda=await api('__agenda')}catch(e){if(!agenda)agenda={ok:false,detail:e.message};toast(e.message)}render()}
 function schedulePage(){
  if(!agenda)return pending('读取中…');
  if(!agenda.ok)return pending(esc(agenda.detail||'日程数据读不到。'));
@@ -177,10 +178,9 @@ function schedulePage(){
  const nxt=man.find(x=>!x.past&&!x.cur),rq=qs.filter(q=>ans[q.slot]).length;
  const mc=(n,c,big,sub,extra='')=>`<div class="metric"><span class="between">${n}<span class="badge" style="--c:${c}">${icon(3)}</span></span><strong style="display:block;font-size:${big.length>8?'20px':'34px'};line-height:1.3;color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(big)}">${esc(big)}</strong><small class="muted" style="display:block;margin-top:6px">${sub}</small>${extra}</div>`;
  const head=`<div class="metrics">${mc('现在','var(--lime)',hm,esc(shi(hm)))}${mc('正在','var(--blue)',cur?cur.title:'空档',cur?esc(cur.time):(nxt?'下一项 '+esc(st(nxt.time))+' '+esc(nxt.title):'今天没有了'))}${mc('今日进度','var(--orange)',pct+'%',`已过 ${past} / ${man.length} 件`,`<div style="height:5px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--orange)"></i></div>`)}${mc('自动 · 自问','var(--red)',`${aud}/${au.length} · ${rq}/${qs.length}`,'自动任务已跑 · 自问已答　<small>数据 '+esc(agenda.generated.slice(11))+'</small>')}</div>`;
- const tabs=`<div class="views" style="display:inline-flex;margin-bottom:12px">${[['today','今天（'+items.length+'）'],['up','即将到期（'+agenda.upcoming.length+'）'],['bg','后台（'+agenda.background.length+'）'],['rem','任务提醒']].map(([k,l])=>`<button aria-pressed="${AG.tab===k}" onclick="AG.tab='${k}';render()">${l}</button>`).join('')}</div>`;
+ const tabs=`<div class="views" style="display:inline-flex;margin-bottom:12px">${[['today','今天（'+items.length+'）'],['up','即将到期（'+agenda.upcoming.length+'）'],['rem','任务提醒']].map(([k,l])=>`<button aria-pressed="${AG.tab===k}" onclick="AG.tab='${k}';render()">${l}</button>`).join('')}</div> ${btn('后台任务在 控制中心　›','jump(29)','linky')}`;
  const tag=k=>`<span class="tag" style="--c:${KC[k]}">${KN[k]}</span>`;
  if(AG.tab==='up')return head+tabs+table(['日期','还剩','事项','类型','费用'],agenda.upcoming.map(x=>[esc(x.date)+(x.time?' <small>'+esc(x.time)+'</small>':''),x.left<0?'<span style="color:var(--red)">已过 '+(-x.left)+' 天</span>':x.left<=7?'<span style="color:var(--red)">'+x.left+' 天</span>':x.left+' 天',esc(x.title),esc(x.type),esc(x.price||'—')]),'30 天内没有到期的');
- if(AG.tab==='bg')return head+tabs+table(['名称','频率','状态','上次','下次'],agenda.background.map(x=>[esc(x.title),esc(x.time),x.ok?'<span style="color:var(--green,#3a9a4a)">在跑</span>':'<span style="color:var(--red)">没在跑</span>',esc(x.last||'—'),esc(x.next||'—')]),'没有');
  if(AG.tab==='rem')return head+tabs+'<p>任务上设的提醒，在任务详情里设置。</p>'+remindRows();
  let h='',put=false;
  for(const x of items){if(!put&&x.sort>hm&&x.time!=='今天'){h+=`<div style="display:flex;align-items:center;gap:10px;margin:6px 0;color:var(--lime);font-size:12px"><i style="flex:1;height:1px;background:var(--lime)"></i>现在 ${hm}<i style="flex:1;height:1px;background:var(--lime)"></i></div>`;put=true}
@@ -198,24 +198,26 @@ function psort(k){if(PF.sort===k)PF.dir=PF.dir==='asc'?'desc':'asc';else{PF.sort
 function projectPage(){
  if(!agenda)return pending('读取中…');
  const by={};for(const t of tasks()){const p=by[t.proj]||(by[t.proj]={open:0,done:0,over:0});t.done?p.done++:p.open++;if(!t.done&&left(t.due)<0)p.over++}
- const AL={'ai-workflow':'运维'},M=agenda.projects||{},R=agenda.repos||[],z={open:0,done:0,over:0};
+ const AL={'ai-workflow':'运维'},M=agenda.projects||{},R=agenda.repos||[],warn=agenda.ok===false?`<p style="color:var(--orange)">日程与仓库数据读不到（${esc(agenda.detail||'')}），下面只列任务与登记。</p>`:'',z={open:0,done:0,over:0};
  const rows=R.map(r=>({name:r.name,url:r.url,kind:(r.private?'私有':'公开')+(r.fork?' · fork':''),pushed:r.pushed,desc:r.desc,st:by[r.name]||by[AL[r.name]]||z,m:M[r.name]||{}}));
  const used=new Set(R.flatMap(r=>[r.name,AL[r.name]]));
  Object.keys(M).filter(k=>!used.has(k)).forEach(k=>{used.add(k);rows.push({name:k,url:'',kind:'只在设备上',local:1,pushed:'',desc:'',st:by[k]||z,m:M[k]})});
- Object.keys(by).filter(k=>!used.has(k)).forEach(k=>rows.push({name:k,url:'',kind:'只在设备上',local:1,pushed:'',desc:'',st:by[k],m:M[k]||{}}));
+ Object.keys(by).filter(k=>!used.has(k)).forEach(k=>{used.add(k);rows.push({name:k,url:'',kind:'只在设备上',local:1,pushed:'',desc:'',st:by[k],m:M[k]||{}})});
+ pmAll().filter(p=>p.project&&!rows.some(r=>pmFor(r.name)===p)).forEach(p=>rows.push({name:p.project,url:'',kind:'只在登记',local:1,pushed:'',desc:'',st:by[p.project]||z,m:{}}));
+ rows.forEach(r=>r.pm=pmFor(r.name));
  R.forEach((r,i)=>{rows[i].fork=r.fork;rows[i].priv=r.private});
  const gap=r=>!!r.m.backup&&/只有|未见|暂无|未确认|停/.test(r.m.backup);
- const TABS=[['all','全部',()=>1],['task','有任务',r=>r.st.open+r.st.done],['own','自己的仓库',r=>r.url&&!r.fork],['fork','fork',r=>r.fork],['local','只在设备上',r=>r.local],['unreg','未登记',r=>!r.m.where],['gap','备份有缺口',gap]];
+ const TABS=[['all','全部',()=>1],['task','有任务',r=>r.st.open+r.st.done],['own','自己的仓库',r=>r.url&&!r.fork],['fork','fork',r=>r.fork],['local','只在设备上',r=>r.local],['unreg','未登记',r=>!r.m.where&&!r.pm],['gap','备份有缺口',gap]];
  const tf=(TABS.find(t=>t[0]===PF.tab)||TABS[0])[2];
- const q=PF.q.trim().toLowerCase(),f=rows.filter(r=>tf(r)&&(!q||(r.name+r.desc+JSON.stringify(r.m)).toLowerCase().includes(q)));
+ const q=PF.q.trim().toLowerCase(),f=rows.filter(r=>tf(r)&&(!q||(r.name+r.desc+JSON.stringify(r.m)+JSON.stringify(r.pm||{})).toLowerCase().includes(q)));
  const key={name:r=>r.name.toLowerCase(),open:r=>r.st.open,pushed:r=>r.pushed||'',kind:r=>r.kind}[PF.sort],k=PF.dir==='desc'?-1:1;
  f.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*k});
  const ps=20,np=Math.max(1,Math.ceil(f.length/ps)),pg=Math.min(PF.pg,np),show=f.slice((pg-1)*ps,pg*ps);
  const th=(k,l,w)=>k?`<th style="width:${w};cursor:pointer;white-space:nowrap" onclick="psort('${k}')">${l}${PF.sort===k?(PF.dir==='desc'?' ▾':' ▴'):' <small style="opacity:.35">↕</small>'}</th>`:`<th style="width:${w}">${l}</th>`;
  const c=(v,warn)=>v?`<small${warn&&/只有|未|暂无|停/.test(v)?' style="color:var(--orange)"':''}>${esc(v)}</small>`:'<small style="color:var(--muted)">未登记</small>';
- const withT=rows.filter(r=>r.st.open+r.st.done).length,reg=rows.filter(r=>r.m.where).length;
+ const withT=rows.filter(r=>r.st.open+r.st.done).length,reg=rows.filter(r=>r.m.where||r.pm).length;
  const tabs=`<div class="views" style="display:inline-flex;flex-wrap:wrap">${TABS.map(([k,l,fn])=>`<button aria-pressed="${PF.tab===k}" onclick="PF.tab='${k}';PF.pg=1;render()">${l}（${rows.filter(fn).length}）</button>`).join('')}</div>`;
- return `<p>共 ${rows.length} 个项目：GitHub 仓库 ${R.length} 个（每小时同步），只在设备上的 ${rows.filter(r=>r.local).length} 个；有任务的 ${withT} 个，已登记位置的 ${reg} 个。</p><div class="row" style="margin:10px 0;gap:8px;flex-wrap:wrap;align-items:center">${tabs}<input placeholder="搜项目、说明、位置" value="${esc(PF.q)}" oninput="PF.q=this.value;PF.pg=1;render();const e=document.querySelector('#content input');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="min-width:260px"></div><div class="sheet"><table class="dtab" style="table-layout:fixed;width:100%"><thead><tr>${th('name','项目','16%')}${th('kind','类型','8%')}${th('pushed','最近提交','8%')}${th('open','进行中','6%')}${th('','已完成 / 逾期','7%')}${th('','开发 / 运行位置','19%')}${th('','线上部署','18%')}${th('','数据备份','18%')}</tr></thead><tbody>${show.map(r=>`<tr><td data-label="项目"><b>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(r.name)}</a>`:esc(r.name)}</b>${r.desc?'<br><small style="color:var(--muted)">'+esc(r.desc)+'</small>':''}</td><td data-label="类型"><small>${esc(r.kind)}</small></td><td data-label="最近提交"><small>${esc(r.pushed||'—')}</small></td><td data-label="进行中">${r.st.open}</td><td data-label="已完成 / 逾期">${r.st.done} / ${r.st.over}</td><td data-label="开发 / 运行位置">${c(r.m.where)}</td><td data-label="线上部署">${c(r.m.deploy)}</td><td data-label="数据备份">${c(r.m.backup,1)}</td></tr>`).join('')}</tbody></table>${f.length?'':'<div class="empty">没有匹配的项目</div>'}</div>${np>1?`<div class="row" style="margin-top:10px;gap:8px;justify-content:flex-end;align-items:center"><small>第 ${pg}/${np} 页</small><button class="outline" ${pg<=1?'disabled':''} onclick="PF.pg=${pg-1};render()">上一页</button>${Array.from({length:np},(_,i)=>`<button class="${i+1===pg?'primary':'outline'}" onclick="PF.pg=${i+1};render()">${i+1}</button>`).join('')}<button class="outline" ${pg>=np?'disabled':''} onclick="PF.pg=${pg+1};render()">下一页</button></div>`:''}<p style="margin-top:10px"><small>位置与备份记在服务器 /var/lib/agenda/projects.json，未登记的告诉我就补上。</small></p>`;
+ return warn+`<p>共 ${rows.length} 个项目：GitHub 仓库 ${R.length} 个（每小时同步），只在设备上的 ${rows.filter(r=>r.local).length} 个；有任务的 ${withT} 个，已登记位置的 ${reg} 个。</p><div class="row" style="margin:10px 0;gap:8px;flex-wrap:wrap;align-items:center">${tabs}<input placeholder="搜项目、说明、位置" value="${esc(PF.q)}" oninput="PF.q=this.value;PF.pg=1;render();const e=document.querySelector('#content input');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="min-width:260px"></div><div class="sheet" data-testid="project-machines"><table class="dtab" style="table-layout:fixed;width:100%"><thead><tr>${th('name','项目','16%')}${th('kind','类型','8%')}${th('pushed','最近提交','8%')}${th('open','进行中','6%')}${th('','已完成 / 逾期','7%')}${th('','开发 / 生产 / 编译','19%')}${th('','线上部署','18%')}${th('','数据备份','18%')}</tr></thead><tbody>${show.map(r=>`<tr data-ovid="pm:${esc(r.name)}"><td data-label="项目"><b>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(r.name)}</a>`:esc(r.name)}</b>${r.desc?'<br><small style="color:var(--muted)">'+esc(r.desc)+'</small>':''}</td><td data-label="类型"><small>${esc(r.kind)}</small></td><td data-label="最近提交"><small>${esc(r.pushed||'—')}</small></td><td data-label="进行中">${r.st.open}</td><td data-label="已完成 / 逾期">${r.st.done} / ${r.st.over}</td><td data-label="开发 / 生产 / 编译">${pmCell(r.pm,c(r.m.where))}</td><td data-label="线上部署">${c(r.m.deploy)}</td><td data-label="数据备份">${c(r.m.backup,1)}</td></tr>`).join('')}</tbody></table>${f.length?'':`<div class="empty">${rows.length?'没有匹配的项目':'暂无项目'}</div>`}</div>${np>1?`<div class="row" style="margin-top:10px;gap:8px;justify-content:flex-end;align-items:center"><small>第 ${pg}/${np} 页</small><button class="outline" ${pg<=1?'disabled':''} onclick="PF.pg=${pg-1};render()">上一页</button>${Array.from({length:np},(_,i)=>`<button class="${i+1===pg?'primary':'outline'}" onclick="PF.pg=${i+1};render()">${i+1}</button>`).join('')}<button class="outline" ${pg>=np?'disabled':''} onclick="PF.pg=${pg+1};render()">下一页</button></div>`:''}<p style="margin-top:10px"><small>位置与备份记在服务器 /var/lib/agenda/projects.json，未登记的告诉我就补上。</small></p>`;
 }
 function pending(text){return `<div class="panel"><div class="empty" style="padding:40px 0">${text}</div></div>`}
 async function loadNotify(){try{notify=await api('__tasks/notifications');render()}catch(e){toast(e.message)}}
@@ -224,34 +226,6 @@ const VF={q:'',col:'',fold:'',page:0,open:''};
 function vset(k,v){VF[k]=v;if(k!=='page'&&k!=='open')VF.page=0;render();if(k==='q'){const x=$('vq');x.focus();x.setSelectionRange(x.value.length,x.value.length)}}
 function vtime(s){const d=new Date(s);if(!s||isNaN(d))return esc(s||'—');const b=new Date(d.getTime()+8*36e5);return b.toISOString().slice(0,16).replace('T',' ')}
 function vsum(i){return i.purpose||(i.notes||'').split('\n').find(l=>l.trim())||''}
-function vaultPage(){
- if(!vault)return pending('读取中…');
- if(!vault.ok)return pending(esc(vault.detail||'密码库目录读不到。'));
- const all=vault.items||[],q=VF.q.trim().toLowerCase();
- const uniq=k=>[...new Set(all.map(i=>i[k]).filter(Boolean))].sort();
- const hit=all.filter(i=>(!VF.col||i.collection===VF.col)&&(!VF.fold||i.folder===VF.fold)&&(!q||[i.name,i.folder,i.collection,i.uri,i.user,i.notes,(i.files||[]).join(' ')].join(' ').toLowerCase().includes(q)));
- const per=20,pages=Math.max(1,Math.ceil(hit.length/per)),p=Math.min(VF.page,pages-1),rows=hit.slice(p*per,p*per+per);
- const cnt=k=>v=>all.filter(i=>i[k]===v).length;
- const sel=(k,label,opts,c)=>`<select onchange="vset('${k}',this.value)"><option value="">${label}（全部 ${all.length}）</option>${opts.map(o=>`<option value="${esc(o)}" ${VF[k]===o?'selected':''}>${esc(o)}（${c(o)}）</option>`).join('')}</select>`;
- const link=/^https:\/\/[^\s"'<>]+$/.test(vault.server||'')?`<a href="${esc(vault.server)}" target="_blank" rel="noopener">${esc(vault.server)}</a>`:'密码库网页';
- const tag=c=>`<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;background:${c==='AI 可读'?'rgba(80,160,255,.18)':'rgba(120,200,80,.18)'}">${esc(c)}</span>`;
- const detail=i=>`<tr><td colspan="6" style="background:var(--soft,rgba(127,127,127,.06))"><div style="display:grid;grid-template-columns:110px 1fr;gap:6px 14px;padding:6px 2px;font-size:13px">
-<b>集合</b><span>${tag(i.collection)}　文件夹 ${esc(i.folder)}　类型 ${esc(i.type)}</span>
-<b>用户名</b><span>${esc(i.user||'—')}</span>
-<b>密码 / TOTP</b><span>${i.password?'有密码':'无密码'}　${i.totp?'有 TOTP':'无 TOTP'}　（值不在这里显示）</span>
-<b>网址</b><span>${(i.uris||[]).map(esc).join('<br>')||'—'}</span>
-${(i.fields||[]).length?`<b>自定义字段</b><span>${i.fields.map(esc).join('、')}</span>`:''}
-${(i.files||[]).length?`<b>附件</b><span>${i.files.map(esc).join('、')}</span>`:''}
-<b>建立 / 更新</b><span>${vtime(i.created)}　/　${vtime(i.updated)}</span>
-<b>备注</b><span style="white-space:pre-wrap;word-break:break-word">${esc(i.notes||'—')}</span>
-<b>取值</b><span><code>secret ${esc(i.name)}</code></span></div></td></tr>`;
- const body=rows.map(i=>{const o=VF.open===i.name;return `<tr style="cursor:pointer" onclick="vset('open',${esc(JSON.stringify(o?'':i.name))})"><td data-label="条目名"><b>${o?'▾':'▸'} ${esc(i.name)}</b></td><td data-label="集合">${tag(i.collection)}</td><td data-label="文件夹">${esc(i.folder)}</td><td data-label="用户名">${esc(i.user||'—')}</td><td data-label="说明">${esc(vsum(i).slice(0,60))}</td><td data-label="更新">${vtime(i.updated)}</td></tr>`+(o?detail(i):'')}).join('');
- const pb=(l,to,off)=>`<button class="outline" ${off?'disabled':`onclick="vset('page',${to})"`}>${l}</button>`;
- const pager=`<div class="row" style="margin-top:12px;gap:8px;align-items:center">${pb('上一页',p-1,p===0)}<span>第 ${p+1} / ${pages} 页 · 共 ${hit.length} 条</span>${pb('下一页',p+1,p>=pages-1)}</div>`;
- return `<p>密码库 ${link} 的目录，${all.length} 条，生成于 ${esc(vault.generated||'—')}（每 15 分钟刷新）。不显示密码、TOTP 和私钥；备注里出现的库内值已替换为「［已隐藏］」。点一条展开详情。</p>
-<div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><input id="vq" placeholder="搜索名字、网址、用户名、备注" value="${esc(VF.q)}" oninput="vset('q',this.value)" style="flex:1;min-width:220px;max-width:380px">${sel('col','集合',uniq('collection'),cnt('collection'))}${sel('fold','文件夹',uniq('folder'),cnt('folder'))}</div>
-<div class="sheet"><table><thead><tr><th>条目名</th><th>集合</th><th>文件夹</th><th>用户名</th><th>说明</th><th>更新</th></tr></thead><tbody>${body}</tbody></table>${rows.length?'':`<div class="empty">${q||VF.col||VF.fold?'没有匹配的条目':'密码库是空的'}</div>`}</div>${pager}`;
-}
 const usp=u=>{const i=String(u).indexOf('｜');return i<0?['其他',String(u)]:[String(u).slice(0,i),String(u).slice(i+1)]};
 const GB=b=>b?(b>=1e12?(b/1e12).toFixed(1)+' TB':b>=1e9?(b/1e9).toFixed(b>=1e10?0:1)+' GB':(b/1e6).toFixed(0)+' MB'):'—';
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
@@ -262,10 +236,10 @@ function keepPage(){return linkPage('https://keep.botord.com/','书签与资料�
 function notifyPage(){
  if(!notify)return pending('读取中…');
  const r=notify.settings.routes;
- return '<p>只保存偏好；服务器发送服务接入后按这里的设置发送。</p>'+table(['事件','渠道'],Object.keys(EV).map(k=>[EV[k],`<select onchange="saveRoute('${k}',this.value)">${Object.entries(CH).map(([v,l])=>`<option value="${v}" ${r[k]===v?'selected':''}>${l}</option>`).join('')}</select>`]));
+ return '<p>只保存偏好；服务器发送服务接入后按这里的设置发送。</p>'+table(['事件','渠道'],Object.keys(EV).map(k=>[EV[k],`<select onchange="saveRoute('${k}',this.value)">${Object.entries(CH).map(([v,l])=>`<option value="${v}" ${r[k]===v?'selected':''}>${l}</option>`).join('')}</select>`]))+pushJobsBlock();
 }
 async function saveRoute(k,v){const s=JSON.parse(JSON.stringify(notify.settings));s.routes[k]=v;try{await api('__tasks/notifications',s);notify=null;await loadNotify();toast('已保存')}catch(e){toast(e.message)}}
-function historyPage(){if(!notify)return pending('读取中…');return table(['时间','内容'],(notify.history||[]).map(h=>[esc(h.at||h.time||''),esc(h.text||h.title||JSON.stringify(h))]),'暂无发送记录')}
+function historyPage(){return pushBlock()+todayStats()+'<h3 style="margin:22px 0 8px">本机发送记录</h3>'+(notify?table(['时间','内容'],(notify.history||[]).map(h=>[esc(h.at||h.time||''),esc(h.text||h.title||JSON.stringify(h))]),'暂无发送记录'):pending('读取中…'))}
 function lifePage(){
  if(!life)return pending('读取中…');
  const d=life.d.direction||{},q=life.r.questions||[];
@@ -356,7 +330,7 @@ function wxPage(){
   ['主动发消息凭证（context_token）',w.ctx_set?'已缓存，你上次给机器人发消息：'+nago(w.ctx_at):'<span style="color:var(--red)">没有</span>'],
   ['最近一次成功',nlast(w.last_ok)],
   ['最近一次失败',nlast(lf)+(lf&&lf.why?`<br><small style="color:var(--orange)">${esc(lf.why)}</small>`:'')]])+guide+
- `<h3 style="margin:18px 0 8px">原理</h3><div class="panel" style="padding:14px 18px"><p>微信机器人 = 东京 AMD 上的 <b>wxbridge</b>（/home/ubuntu/wxbridge，腾讯官方 iLink 机器人协议，接口 ilinkai.weixin.qq.com），在你的微信里是一个机器人对话。</p><p style="margin-top:6px">· 收：wxbridge.service（daemon.py）一直长轮询收你发给机器人的消息，每收到一条就刷新你的 context_token（data/contacts.json）。</p><p style="margin-top:6px">· 发：notify.py 调 <code>ilink.py proactive &lt;你&gt; -</code>，用 bot_token（扫码登录得到，data/session.json）+ 你的 context_token 主动发消息。</p><p style="margin-top:6px">· 失败后：报警经 ntfy 提醒一次（同一原因 1 小时一次）；若后面的通道送达，后台隔 30 秒 / 2 分钟 / 5 分钟再补发机器人（带【微信补发】）。</p><p style="margin-top:6px">· 凭证只在东京 AMD 本机，页面不显示。</p></div>`+nglobal()+nstats();
+ `<h3 style="margin:18px 0 8px">原理</h3><div class="panel" style="padding:14px 18px"><p>微信机器人 = 东京 AMD 上的 <b>wxbridge</b>（/home/ubuntu/wxbridge，腾讯官方 iLink 机器人协议，接口 ilinkai.weixin.qq.com），在你的微信里是一个机器人对话。</p><p style="margin-top:6px">· 收：wxbridge.service（daemon.py）一直长轮询收你发给机器人的消息，每收到一条就刷新你的 context_token（data/contacts.json）。</p><p style="margin-top:6px">· 发：notify.py 调 <code>ilink.py proactive &lt;你&gt; -</code>，用 bot_token（扫码登录得到，data/session.json）+ 你的 context_token 主动发消息。</p><p style="margin-top:6px">· 失败后：报警经 ntfy 提醒一次（同一原因 1 小时一次）；若后面的通道送达，后台隔 30 秒 / 2 分钟 / 5 分钟再补发机器人（带【微信补发】）。</p><p style="margin-top:6px">· 凭证只在东京 AMD 本机，页面不显示。</p></div>`+nglobal()+statsLink();
 }
 // 邮件页（2026-12-24）：东京 AMD notify.py → ~/notify/mail_line5.py → SSH 强制命令 → 5 号线 /opt/mailsend/send.py → Gmail SMTP → QQ 邮箱。
 const MRC=r=>(nst.mail_rc||{})[String(r)]||('退出码 '+r);
@@ -389,7 +363,7 @@ function mailPage(){
  <p><b>重要来源抄送</b>　<small>勾上的来源无论微信是否成功都额外发一封邮件；链上已经是邮件送达就不重复。可加前缀规则，如 <code>stock:*</code>。</small></p>${table(['抄送','来源','说明'],ccRows,'暂无')}<div class="row" style="gap:8px;margin:6px 0"><input placeholder="新来源，如 ci 或 stock:*" value="${esc(NF.ccnew)}" oninput="NF.ccnew=this.value">${btn('添加','if(NF.ccnew.trim()){mccToggle(NF.ccnew.trim(),true);NF.ccnew=\'\'}')}${btn(NBUSY==='set'?'保存中…':'保存抄送来源','mccSave()','primary')}${NF.cc?btn('放弃修改','NF.cc=null;render()'):''}</div>
  <p style="margin-top:14px"><b>限流</b>　<small>（写回 5 号线 /etc/mailsend/mail.json；Gmail 个人账号每天约 500 封上限）</small></p><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0"><label>每小时最多<input type="number" min="1" max="60" value="${esc(NF.lh??lim.hour??'')}" oninput="NF.lh=this.value" style="width:80px"></label><label>每天最多<input type="number" min="1" max="400" value="${esc(NF.ld??lim.day??'')}" oninput="NF.ld=this.value" style="width:90px"></label>${btn('保存限流','mlimSave()')}</div>
  <p style="margin-top:10px"><small>收件人、发件账号和应用专用密码不在页面改（收件人写死在 5 号线脚本里，钥匙被盗也只能给这一个邮箱发信）；换密码跟 Hark 说，从密码库同步到 5 号线。</small></p></div>`+
- `<h3 style="margin:18px 0 8px">原理</h3><div class="panel" style="padding:14px 18px"><p>东京 AMD notify.py 调 <code>~/notify/mail_line5.py</code>，用专用钥匙 ssh 到干杯 5 号线（108.241.87.166，美国 Irvine）。5 号线那把钥匙是<b>强制命令</b>：只能跑 <code>/opt/mailsend/send.py</code>，且只认东京 AMD 的 IP。send.py 用 Gmail 应用专用密码（5 号线 /etc/mailsend/gmail.env，root 600，来自密码库「服务器/smtp.gmail.com/xiafan88888@gmail.com」）经 smtp.gmail.com 465（失败再试 587）、固定 IPv4 出口发到 QQ 邮箱。</p><p style="margin-top:6px">· 东京 AMD 自己挂了时：LLY 的 ammwatch 用另一把受限钥匙（只认 LLY IP、只能 send/status/test）直接让 5 号线发信，不经东京 AMD。</p><p style="margin-top:6px">· 连接超时 8 秒、整次最多 30 秒；失败就转下一个通道。应用专用密码失效（Gmail 535）会经 ntfy 提醒，6 小时一次。</p></div>`+nglobal()+nstats();
+ `<h3 style="margin:18px 0 8px">原理</h3><div class="panel" style="padding:14px 18px"><p>东京 AMD notify.py 调 <code>~/notify/mail_line5.py</code>，用专用钥匙 ssh 到干杯 5 号线（108.241.87.166，美国 Irvine）。5 号线那把钥匙是<b>强制命令</b>：只能跑 <code>/opt/mailsend/send.py</code>，且只认东京 AMD 的 IP。send.py 用 Gmail 应用专用密码（5 号线 /etc/mailsend/gmail.env，root 600，来自密码库「服务器/smtp.gmail.com/xiafan88888@gmail.com」）经 smtp.gmail.com 465（失败再试 587）、固定 IPv4 出口发到 QQ 邮箱。</p><p style="margin-top:6px">· 东京 AMD 自己挂了时：LLY 的 ammwatch 用另一把受限钥匙（只认 LLY IP、只能 send/status/test）直接让 5 号线发信，不经东京 AMD。</p><p style="margin-top:6px">· 连接超时 8 秒、整次最多 30 秒；失败就转下一个通道。应用专用密码失效（Gmail 535）会经 ntfy 提醒，6 小时一次。</p></div>`+nglobal()+statsLink();
 }
 async function nntfy(){if(NBUSY)return;const n=nst.ntfy;const url=(NF.url??n.url).trim(),topic=(NF.topic??n.topic).trim();if(topic!==n.topic&&!confirm('换主题后，手机 App 要改订阅新主题，ntfy 的用户权限（deskbox 只读、pusher 只写）也只对 goxf 生效，需要另行授权。确定？'))return;await nsave({ntfy:{url,topic}},'ntfy 地址与主题已保存');NF.url=NF.topic=null}
 async function ntoken(){if(!NF.token.trim()){toast('先填新令牌');return}NBUSY='secret';render();try{const j=await npost('__notify/secret',{channel:'ntfy',token:NF.token.trim()});toast(j.detail||'');if(j.ok)NF.token=''}catch(e){toast(e.message)}NBUSY='';await loadChan()}
@@ -406,7 +380,7 @@ function ntfyPage(){
  `<h3 style="margin:18px 0 8px">用户与权限</h3>`+table(['用户','角色','权限'],(l.users||[]).map(u=>[esc(u.name==='*'?'匿名':u.name),esc(u.role),esc(u.access.join('；'))]))+
  `<p style="margin-top:6px"><small>令牌：${(l.tokens||[]).map(t=>esc(t.user)+'（'+esc(t.info)+'）').join('；')||'—'}。令牌值不显示。</small></p>`+
  `<h3 style="margin:18px 0 8px">设置</h3><div class="panel" style="padding:14px 18px"><label style="display:flex;flex-direction:column;gap:4px;margin:6px 0">服务器地址<input value="${esc(NF.url??n.url)}" oninput="NF.url=this.value" style="width:min(520px,100%)"></label><label style="display:flex;flex-direction:column;gap:4px;margin:6px 0">主题<input value="${esc(NF.topic??n.topic)}" oninput="NF.topic=this.value" style="width:min(320px,100%)"></label><div class="row" style="margin:8px 0">${btn('保存地址与主题','nntfy()','primary')}</div><label style="display:flex;flex-direction:column;gap:4px;margin:12px 0 6px">更换推送令牌（只写不读；保存时会用新令牌发一条验证，失败自动回退）<input type="password" autocomplete="new-password" value="${esc(NF.token)}" placeholder="${n.token_set?'已设置（留空不改）':'tk_ 开头'}" oninput="NF.token=this.value" style="width:min(520px,100%)"></label><div class="row">${btn(NBUSY==='secret'?'保存中…':'保存令牌','ntoken()')}</div></div>`+
- `<h3 style="margin:18px 0 8px">原理与订阅</h3><div class="panel" style="padding:14px 18px"><p>东京 AMD notify.py 用 pusher 的令牌（只写）POST 到 <code>${esc(n.url)}/${esc(n.topic)}</code> → LLY Caddy（ntfy.fanjj.com / ntfy-54-255-73-165.sslip.io）→ docker ntfy（127.0.0.1:2586，匿名一律拒绝）→ 订阅了主题的手机 / 电脑。iOS 即时推送经 ntfy.sh 中转（upstream-base-url）。</p><p style="margin-top:6px">手机订阅：ntfy App 添加订阅，服务器填 <b>https://ntfy.fanjj.com</b>，主题 <b>${esc(n.topic)}</b>，用户 <b>deskbox</b>（只读，密码在密码库）。</p><p style="margin-top:6px">谁在用 ntfy：东京 AMD notify.push（兜底一档 + 「微信推送失败」提醒）；LLY kuma-wxpush（东京 AMD 连不上时直推本机）；东京 AMD llywatch（LLY 健康时）。</p></div>`+nglobal()+nstats();
+ `<h3 style="margin:18px 0 8px">原理与订阅</h3><div class="panel" style="padding:14px 18px"><p>东京 AMD notify.py 用 pusher 的令牌（只写）POST 到 <code>${esc(n.url)}/${esc(n.topic)}</code> → LLY Caddy（ntfy.fanjj.com / ntfy-54-255-73-165.sslip.io）→ docker ntfy（127.0.0.1:2586，匿名一律拒绝）→ 订阅了主题的手机 / 电脑。iOS 即时推送经 ntfy.sh 中转（upstream-base-url）。</p><p style="margin-top:6px">手机订阅：ntfy App 添加订阅，服务器填 <b>https://ntfy.fanjj.com</b>，主题 <b>${esc(n.topic)}</b>，用户 <b>deskbox</b>（只读，密码在密码库）。</p><p style="margin-top:6px">谁在用 ntfy：东京 AMD notify.push（兜底一档 + 「微信推送失败」提醒）；LLY kuma-wxpush（东京 AMD 连不上时直推本机）；东京 AMD llywatch（LLY 健康时）。</p></div>`+nglobal()+statsLink();
 }
 // 资源中心 · 账号保活（2026-12-24）：干杯 5 号线 /opt/keepalive，每个账号一个 Chromium 配置，定时开一下看是否仍登录。数据经 __keepalive 由本机 root 中转（受限钥匙，只能跑固定几条 keepalive 命令）。
 let kl=null,KLBUSY='',KLT=null;const KF={name:'',url:'',hours:'24',pick:''};
@@ -435,13 +409,14 @@ function klAdd(){const n=KF.name.trim(),u=KF.url.trim(),h=+KF.hours;if(!/^[a-z0-
 @@OVERVIEW@@
 function render(){
  nav();
- const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),vaultPage,keepPage,()=>machinePage(),()=>monPage(),()=>monPage(),notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage,klPage];
+ const views=[overview,taskPage,matrixPage,schedulePage,projectPage,()=>pending('AI 执行者还没接入服务器版。接入后会在这里显示各执行者的任务和进度。'),credPage,keepPage,()=>machinePage(),()=>monPage(),()=>monPage(),notifyPage,historyPage,wxPage,mailPage,ntfyPage,lifePage,aboutPage,klPage];
  const d=new Date(Date.now()+8*36e5);
  $('content').innerHTML=`<small>${groups[group(page)]===pages[page]?pages[page]:groups[group(page)]+'　/　'+pages[page]}</small><div class="title"><h1 tabindex="-1">${pages[page]}</h1><small>${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日 · 周${'日一二三四五六'[d.getUTCDay()]}</small></div>`+(ovViews[page]||views[page])();
+ searchHits();
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#dropdown'))hideMenu()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu();else if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))){e.preventDefault();openSearch()}});
 window.addEventListener('hashchange',route);
-$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(17)">我</button>`;
+$('bar').innerHTML=`<button class="brand" onclick="jump(0)"><svg viewBox="0 0 34 32" fill="currentColor"><path d="M1 29 4 19h7L8 29zm10 0 5-19h7l-5 19zm10 0 7-28h6l-6 28z"/></svg><b>BotOrd</b><span>· 有序</span></button><nav id="nav" aria-label="工作台"></nav><div id="dropdown" hidden></div><div class="grow"></div><button class="icon" aria-label="全站搜索（Ctrl+K）" title="全站搜索（Ctrl+K）" data-testid="site-search" onclick="openSearch()">${icon(8)}</button><a class="outline" href="classic" style="color:var(--muted);text-decoration:none;font-size:13px;padding:7px 12px;border-radius:7px">切换到旧界面</a><button class="primary" onclick="createTask()">${icon(2)}新建</button><button class="avatar" aria-label="关于与退出" onclick="jump(17)">我</button>`;
 route();
 </script></body></html>

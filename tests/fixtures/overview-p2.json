@@ -24,6 +24,7 @@
    ],
    "online": "在线",
    "expiry": "2027-01-20",
+   "due": "2027-01-20T18:00",
    "days_left": 24,
    "price": "¥10/月",
    "provider_url": "https://console.example.com/",
@@ -67,7 +68,14 @@
    "ips": [
     "192.0.2.20"
    ],
-   "online": "掉线"
+   "online": "掉线",
+   "bandwidth": "200 Mbps",
+   "traffic_quota": null,
+   "reset_day": "按账单日",
+   "order_id": "ORDER-DEMO-0002",
+   "roles": [
+    "开发机"
+   ]
   },
   {
    "id": "demo-dev",
@@ -86,17 +94,6 @@
    "online": "在线"
   }
  ],
- "machine_extra": {
-  "demo-b": {
-   "bandwidth": "200 Mbps",
-   "traffic_quota": null,
-   "reset_day": "按账单日",
-   "order_id": "ORDER-DEMO-0002",
-   "roles": [
-    "开发机"
-   ]
-  }
- },
  "relays": [
   {
    "from_machine": "演示机甲",
