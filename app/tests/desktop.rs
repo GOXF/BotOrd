@@ -350,13 +350,13 @@ fn bad_inputs_are_atomic_and_bounded() -> Result<()> {
 #[test]
 fn preview_dashboard_and_versioned_sheet_are_intact() -> Result<()> {
     let template = ui::preview()?;
+    // The preview carries its own styles too; the embedded theme is the block with the fonts.
     let css = template
-        .split_once("<style>")
-        .unwrap()
-        .1
-        .split_once("</style>")
-        .unwrap()
-        .0;
+        .split("<style>")
+        .skip(1)
+        .filter_map(|s| s.split_once("</style>").map(|x| x.0))
+        .find(|c| c.contains("data:font/woff2;base64,"))
+        .unwrap();
     assert_eq!(sha(css), ui::STYLE_ID);
     assert_eq!(css.matches("data:font/woff2;base64,").count(), 2);
     assert_eq!(template.matches("<section id=\"").count(), 17);
@@ -488,7 +488,9 @@ fn shared_address_requires_the_password() -> Result<()> {
         "{}",
         &new[..new.len().min(300)]
     );
-    assert!(new.contains("AI 协作中心") && !new.contains("href=\"classic\"") && !new.contains("@@"));
+    assert!(
+        new.contains("AI 协作中心") && !new.contains("href=\"classic\"") && !new.contains("@@")
+    );
     let old = get("/classic", &cookie)?;
     assert!(
         old.starts_with("HTTP/1.1 303") && old.contains("location: ./"),
