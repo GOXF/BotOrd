@@ -9,21 +9,14 @@ const results = []
   const browser=await chromium.launch({headless:true,executablePath:process.env.BOTORD_CHROMIUM,
     args:['--disable-background-networking','--disable-sync','--disable-extensions']})
   try {
-    for (const mode of ['local','preview']) for (const width of [1440,390]) {
+    for (const mode of ['preview']) for (const width of [1440,390]) {
       const touch=width<900, url='http://127.0.0.1:34567/links/'
       const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:touch,isMobile:touch,locale:'zh-CN',serviceWorkers:'block'})
       const errors=[],unexpected=[],landings={}
-      let reads=0
       await ctx.route('**/*',route=>{
         const request=route.request(), addr=request.url(), key=addr.slice(url.length)
         if (request.method()==='GET' && addr.startsWith(url)){
           if (!key) return route.fulfill({contentType:'text/html; charset=utf-8',body:fixture[mode]})
-          if (mode==='local' && Object.hasOwn(fixture.response,key)) return route.fulfill({json:fixture.response[key]})
-        }
-        if (mode==='local' && addr===url+'__tasks/history' && request.method()==='POST'
-          && request.headers()['if-match']==='3' && request.postDataJSON().id===fixture.history.id){
-          reads++
-          return route.fulfill({json:{ok:true,revision:3,view:fixture.history}})
         }
         unexpected.push(request.method());return route.abort()
       })
@@ -36,19 +29,10 @@ const results = []
         await page.goto(url+hash)
         await page.evaluate(()=>document.fonts.ready)
         if (tab) await page.locator('.wtab[data-p="'+tab.slice(1,-1)+'"]')[touch?'tap':'click']()
-        if (mode==='local' && hash.endsWith('reflect')) await page.locator('#rq textarea').first().waitFor()
-        if (mode==='local' && hash==='#direction') await page.locator('#dir-edit:enabled').waitFor()
         if (hash==='#workflow' && tab==='[rules]') {
           const activate=loc=>touch?loc.tap():loc.press('Enter')
           const intake=page.locator('#rn-intake')
           await activate(intake.locator(':scope > summary'))
-          if (mode==='local' && !touch) {
-            for (const w of [901,930,958,1001]) {
-              await page.setViewportSize({width:w,height:850})
-              assert(await page.locator('#local-exit').evaluate(el=>el.getBoundingClientRect().right<=innerWidth))
-            }
-            await page.setViewportSize({width,height:850})
-          }
           assert(await page.locator('#rn-opening').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
           // Exercise both permission outcomes without touching the user's clipboard.
           await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
@@ -98,37 +82,6 @@ const results = []
       }
       const misses = Object.keys(landings).filter(name => !fixture.landed(name,landings[name]))
       assert.equal(landings['page:#home'].panel,'t1')
-      if (mode==='local') {
-        await page.goto(url+'#flow')
-        // Close before the opening animation, then reopen before the old close timer fires.
-        await page.evaluate(()=>{
-          document.querySelector('#local-list button').click()
-          document.getElementById('dwx').click()
-        })
-        await page.locator('#dw').waitFor({state:'hidden'})
-        assert.equal(await page.locator('#dwm.open').count(),0)
-        await page.evaluate(()=>{
-          const [a,b]=document.querySelectorAll('#local-list button')
-          b.click();document.getElementById('dwx').click();a.click()
-        })
-        await page.waitForTimeout(300)
-        assert(await page.locator('#dw.open').isVisible())
-        await page.locator('#dwx').click()
-        await page.locator('#dw').waitFor({state:'hidden'})
-        await page.locator('#local-list button').filter({hasText:'08:15'})[touch?'tap':'click']()
-        const task=page.getByRole('link',{name:'查看原任务',exact:true})
-        if (touch) await task.tap()
-        else await task.press('Enter')
-        await page.locator('#dw').waitFor({state:'hidden'})
-        const pane=page.locator(touch?'#tkdb':'#tkp')
-        await pane.locator('h3:focus').waitFor()
-        assert.equal(reads,0)
-        await pane.locator('.lp-history summary')[touch?'tap':'click']()
-        await pane.locator('.lp-history .lp-row').first().waitFor()
-        const text=await pane.locator('.lp-history').innerText()
-        assert(text.includes('第一张卡 → 同一显示名') && !text.includes('第二张卡'))
-        assert.equal(reads,1)
-      }
       const badWidth=Object.keys(landings).filter(k=>landings[k].overflow>1)
       console.log(JSON.stringify({mode,width,total:Object.keys(landings).length,misses,badWidth,errors,unexpected}))
       results.push({misses,badWidth,errors,unexpected})

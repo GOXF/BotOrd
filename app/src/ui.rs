@@ -82,24 +82,7 @@ fn surface(template: &str) -> Result<String> {
         .replace("@@OPENING@@", &escape(OPENING.trim()))
         .replace("@@MATERIALS@@", &materials()?))
 }
-fn notices() -> String {
-    include_str!("../../botord/notifications.html")
-        .replace("@@EVENTS@@",r#"{"task": "任务提醒", "progress": "进度汇报", "expiry": "续费到期", "reflect": "自问提醒", "pr": "PR 动态", "ci": "CI 状态"}"#)
-        .replace("@@CHANNELS@@",r#"{"default": "沿用原通道", "wx": "微信机器人", "ntfy": "ntfy", "sct": "Server酱", "off": "关闭"}"#)
-        .replace("@@REQUEST@@","fetch('__tasks/notifications',cfg ? {method:'POST',headers:{'Content-Type':'application/json'},\n         body:JSON.stringify(cfg)} : {cache:'no-store'})")
-        .replace("@@EXAMPLE@@","null").replace("项目设置","本机偏好")
-        .replace("结束后仅发送仍有效且获准的通知。","本机不推送，不隐藏日程。")
-        .replace("沿用原通道会保留原发送顺序；指定渠道不可用时不转发。","只保存偏好，不接通渠道，不发送。")
-}
-pub fn template() -> Result<String> {
-    let html = surface(include_str!("../ui/local.html"))?
-        .replace("@@LOCAL@@", include_str!("../../botord/local.js"))
-        .replace("@@LOCAL_PLAN@@", include_str!("../../botord/local_plan.js"))
-        .replace("@@NOTICES@@", &notices());
-    require(html.matches("@@SNAPSHOT@@").count() == 1)?;
-    Ok(html)
-}
-/// The seven-centre workbench, the main page; the original page moves to `classic`. Same ledger, same APIs.
+/// The seven-centre workbench, the only page. Same ledger, same APIs.
 pub fn console() -> Result<String> {
     let html = include_str!("../ui/console.html").replace(
         "@@OVERVIEW@@",

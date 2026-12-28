@@ -72,7 +72,6 @@ app/tests/intake.rs
 app/tests/safeguards.rs
 app/tests/workflow.rs
 app/ui/console.html
-app/ui/local.html
 app/ui/materials.html
 app/ui/preview.html
 app/ui/pulse.css
@@ -120,9 +119,6 @@ README.md
 references/items/teamai-cli.md
 references/README.md
 BotOrd.cmd
-botord/local_plan.js
-botord/local.js
-botord/notifications.html
 botord/README.md
 botord/trial.html
 botord/UPGRADE.md
@@ -132,7 +128,6 @@ templates/OPENING-SHORT.md
 templates/OPENING-SKILL-HEAD.md
 templates/OPENING.md
 templates/reply.md
-tests/clock-browser.cjs
 tests/desktop-browser.cjs
 tests/links-browser.cjs
 tests/live-browser.cjs

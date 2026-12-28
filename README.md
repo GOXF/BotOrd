@@ -85,7 +85,6 @@ cargo test --workspace --locked --offline --target-dir target -- --include-ignor
 
 ~~~powershell
 node tests/desktop-browser.cjs
-node tests/clock-browser.cjs
 node tests/links-browser.cjs
 node tests/live-browser.cjs $view
 $trial = Join-Path $env:TEMP ("BotOrd-trial-" + [guid]::NewGuid() + ".html")

@@ -50,7 +50,7 @@ pub fn inventory(root: &Path) -> Result<Value> {
         ("page.ci", "ci", vec!["CI.md"]),
         ("chart.workflow", "flow", vec!["WORKFLOW.md"]),
     ] {
-        inputs.extend(["app/src/ui.rs", "app/ui/local.html"]);
+        inputs.extend(["app/src/ui.rs", "app/ui/preview.html"]);
         add(
             k,
             &format!("workbench#workflow-{section}"),

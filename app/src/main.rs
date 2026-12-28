@@ -8,15 +8,17 @@ fn selftest() -> Result<()> {
         json!({"text":"合成自检","group":"","q":1,"due":"2026-01-04","remind":"2026-01-03T09:45"});
     desk::post(&mut db, "__tasks/add", &task, Some(0), now)?;
     let state = desk::read(&mut db, "__tasks/state", now)?;
-    let page = ui::render(&ui::template()?, &state, now)?;
+    let page = ui::render(&ui::console()?, &state, now)?;
+    let preview = ui::preview()?;
     require(
         state["revision"] == 1
             && list(&state["tasks"])?.len() == 1
             && page.contains("合成自检")
-            && page.matches("<section id=\"").count() == 17
-            && page.matches("data-ref=").count() == 28,
+            && !page.contains("@@")
+            && preview.matches("<section id=\"").count() == 17
+            && preview.matches("data-ref=").count() == 28,
     )?;
-    println!("BotOrd Rust self-test: OK (memory only; 1 task, 17 sections, 28 references)");
+    println!("BotOrd Rust self-test: OK (memory only; 1 task, workbench, 17 preview sections, 28 references)");
     Ok(())
 }
 #[tokio::main]

@@ -252,7 +252,7 @@ fn save(db: &Connection, s: &Value, now: i64) -> Result<Value> {
         .into_iter()
         .map(|k| (k.to_owned(), s[k].clone()))
         .collect();
-    // Pages that do not know `qlimit` (the classic page) keep the saved value.
+    // Callers that do not send `qlimit` keep the saved value.
     if let Some(q) = s.get("qlimit").or_else(|| before["state"].get("qlimit")) {
         layout.insert("qlimit".into(), q.clone());
     }

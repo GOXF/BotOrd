@@ -19,7 +19,7 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 15] = [
+const GETS: [&str; 14] = [
     "",
     "overview",
     "__overview",
@@ -28,7 +28,6 @@ const GETS: [&str; 15] = [
     "__agenda",
     "__notify",
     "__keepalive",
-    "classic",
     "__vault/catalog",
     "__devices",
     "__tasks/state",
@@ -71,7 +70,6 @@ const CSP:&str="default-src 'none'; base-uri 'none'; frame-ancestors 'none'; for
 
 pub struct Desktop {
     db: Mutex<Connection>,
-    template: String,
     console: String,
     host: String,
     prefix: String,
@@ -142,6 +140,10 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         .and_then(|path| path.as_str().strip_prefix(&app.prefix))
         .filter(|_| host.is_some());
     let get = parts.method == Method::GET;
+    // Old bookmarks of the removed page land on the workbench (or its login).
+    if get && route == Some("classic") {
+        return see_other("./", None);
+    }
     let secure = one(h, "x-forwarded-proto") == Some("https");
     if let Some(access) = &app.access {
         let now = Timestamp::now().as_second();
@@ -351,18 +353,16 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         let mut db = app.db.lock().map_err(|_| Error::Damaged)?;
         let value = if let Some((v, rev)) = input {
             desk::post(&mut db, &route, &v, rev, now)?
-        } else if route == "classic" || route == "overview" {
+        } else if route == "overview" {
             desk::read(&mut db, "", now)?
         } else {
             desk::read(&mut db, &route, now)?
         };
         drop(db);
-        // The seven-centre workbench is the main page; the original stays at `classic`.
+        // The seven-centre workbench is the main page; the old page at `classic` was removed (BotRows stage 0).
         // 「全貌」 keeps its short address and the browser keeps `#p20` etc.; no hash means 机器 (#p19).
         if route.is_empty() || route == "overview" {
             Ok((ui::render(&app.console, &value, now)?, true))
-        } else if route == "classic" {
-            Ok((ui::render(&app.template, &value, now)?, true))
         } else {
             Ok((value.to_string(), false))
         }
@@ -736,7 +736,6 @@ impl Desktop {
         desk::read(&mut db, "", Timestamp::now().as_second())?;
         Ok(Arc::new(Self {
             db: Mutex::new(db),
-            template: ui::template()?,
             console: ui::console()?,
             host,
             prefix: format!("/{}/", URL_SAFE_NO_PAD.encode(random::<24>()?)),
@@ -757,7 +756,6 @@ impl Desktop {
         desk::read(&mut db, "", Timestamp::now().as_second())?;
         Ok(Arc::new(Self {
             db: Mutex::new(db),
-            template: ui::template()?,
             console: ui::console()?,
             host,
             prefix: "/".to_owned(),
