@@ -75,6 +75,8 @@ def main():
         check('每 10 分钟' in b, f'单调 timer：每 10 分钟（{b[:80]}）')
         r = row('demo-remote').inner_text()
         check('只读' in r and '改频率' not in r, '没写 ctl 的远端任务只读')
+        ro_row = page.locator('[data-testid=sched-task][data-id=demo-remote][data-readonly="1"]').count()
+        check(ro_row == 1 and page.locator('[data-testid=sched-ro-note]').count() >= 1 and '登记里没写怎么连' not in r, '只读条目灰色「只读：…，改法见说明」，不显示红字报错')
         ro = page.locator('[data-testid=sched-readonly]').inner_text()
         check('资产清单生成' in ro and '每天 09:30 北京' in ro and '服务商网页采集' in ro, '只读区：清单定时 + 内部采集、UTC 换成北京')
         check('重复（登记过' not in ro and 'apt-daily' not in ro, '只读区去掉登记过的与系统定时器')

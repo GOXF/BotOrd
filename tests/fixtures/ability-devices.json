@@ -1,0 +1,12 @@
+{
+  "note": "合成机器登记表（「这台能做什么」冒烟用，全是假数据）。机器编号与 overview-p2.json 一致。",
+  "devices": [
+    {"id": "demo-a", "name": "演示机甲", "kind": "服务器", "location": "示例城甲", "spec": "2GB / 3TB", "due": "2027-12-01",
+     "roles": ["演示工作台", "演示密码库"]},
+    {"id": "demo-b", "name": "演示机乙", "kind": "服务器", "location": "示例城乙", "traffic": "2TB/月",
+     "uses": ["代理节点｜演示节点", "监控与通知｜演示推送"], "ability": {"extra": ["演示自加活"], "hide": [], "assigned": [], "note": ""}},
+    {"id": "demo-dev", "name": "DESKTOP-DEMO01", "kind": "本地电脑", "roles": ["演示开发"]},
+    {"id": "demo-pc", "name": "演示电脑", "kind": "本地电脑"},
+    {"id": "demo-old", "name": "演示旧机", "kind": "服务器", "retired": "已退役（合成）"}
+  ]
+}
