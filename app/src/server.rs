@@ -19,7 +19,7 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 15] = [
+const GETS: [&str; 16] = [
     "",
     "__prefs",
     "overview",
@@ -35,6 +35,7 @@ const GETS: [&str; 15] = [
     "__tasks/notifications",
     "__life/direction",
     "__life/reflect",
+    "__docs/opening",
 ];
 const POSTS: [&str; 30] = [
     "__prefs",
@@ -297,6 +298,9 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         }
         if route == "__devices" {
             return Ok((devices(), false));
+        }
+        if route == "__docs/opening" {
+            return Ok((opening(), false));
         }
         if route == "__overview" {
             return Ok((overview::read(&devices()), false));
@@ -619,6 +623,25 @@ fn devices() -> String {
     })
     .to_string()
 }
+/// 项目协作资料: the hand-over opening (short and full) and the key files, compiled in.
+/// The BotRows pages read it here because the classic page that showed it is gone.
+fn opening() -> String {
+    const FILES: [(&str, &str); 6] = [
+        ("README / onboarding", "入口和接入步骤"),
+        ("GLOBAL-RULES", "所有项目通用规则"),
+        ("WORKFLOW", "日常协作与回退"),
+        ("STANDARD / CI / skills", "项目规范、离线验证和技能导出"),
+        ("templates/OPENING.md", "完整接入步骤"),
+        ("handoff/state.md", "项目交接与待核事项"),
+    ];
+    json!({
+        "ok": true,
+        "short": include_str!("../../templates/OPENING-SHORT.md").trim(),
+        "opening": include_str!("../../templates/OPENING.md").trim(),
+        "files": FILES.map(|(name, what)| json!({"name": name, "what": what})),
+    })
+    .to_string()
+}
 /// 日历日程: daily routine, timed jobs and upcoming renewals, written each minute by a root timer.
 fn agenda() -> String {
     let path = std::env::var_os("BOTORD_AGENDA")
@@ -914,4 +937,17 @@ pub async fn run() -> Result<()> {
         browse(&app.url());
     }
     app.serve(listener).await
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn opening_is_compiled_in() {
+        let v: serde_json::Value = serde_json::from_str(&super::opening()).unwrap();
+        assert_eq!(v["ok"], true);
+        assert!(v["short"].as_str().unwrap().contains("OPENING.md"));
+        assert!(v["opening"].as_str().unwrap().len() > 500);
+        assert_eq!(v["files"].as_array().unwrap().len(), 6);
+        assert!(super::GETS.contains(&"__docs/opening"));
+    }
 }
