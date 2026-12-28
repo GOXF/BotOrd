@@ -1,6 +1,6 @@
 // ── 原「全貌」各页（2026-12-27 起拆进七中心，见 centers.js）。数据：__overview（root 定时写的脱敏清单副本 + 设备/探针实时），只含库条目名，不含任何钥匙。
 // 各中心里的页面顺序；OVHIDE 不进导航，OVMOVE 把旧编号转到新位置（书签不失效）。
-const OVP=[0,21,29,28,27,32,1,4,19,20,25,22,30,24,23,7,18,11,12,13,14,15],OVHIDE=[8,9,10,6,26,31],OVMOVE={8:19,9:21,10:21,6:23,26:1,31:4};
+const OVP=[0,21,29,28,33,27,32,1,4,19,20,25,22,30,24,23,7,18,11,12,13,14,15],OVHIDE=[8,9,10,6,26,31],OVMOVE={8:19,9:21,10:21,6:23,26:1,31:4};
 const OF={q:'',open:'',hits:false,todo:'',done:false,tl:'',alerts:false};
 let ov=null,ovPoll=null;
 const ovOrd=j=>{const k=OVP.indexOf(j);return k<0?1000+j:k};
