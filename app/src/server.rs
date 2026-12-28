@@ -19,8 +19,9 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 14] = [
+const GETS: [&str; 15] = [
     "",
+    "__prefs",
     "overview",
     "__overview",
     "__sched",
@@ -35,7 +36,8 @@ const GETS: [&str; 14] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 29] = [
+const POSTS: [&str; 30] = [
+    "__prefs",
     "__overview/edit",
     "__overview/refresh",
     "__overview/todo",
@@ -76,6 +78,7 @@ pub struct Desktop {
     shutdown: Notify,
     access: Option<access::Access>,
     sessions: access::Sessions,
+    rows: rows::Rows,
 }
 fn reply(code: StatusCode, body: String, html: bool) -> Response {
     (
@@ -189,6 +192,8 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             }
             return if get && matches!(route, Some("" | "overview")) {
                 see_other("login", None)
+            } else if get && route.is_some_and(|r| r == "rows" || r.starts_with("rows/")) {
+                see_other("/login", None)
             } else {
                 reject(StatusCode::UNAUTHORIZED, "登录已失效，请刷新页面重新登录。")
             };
@@ -197,6 +202,33 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             // On a shared address, 「退出」 signs this browser out and keeps serving.
             app.sessions.close(cookie);
             return see_other_json(access::clear_cookie(secure));
+        }
+    }
+    // BotRows web bundle: signed in like every page, its own CSP, 404 while BOTORD_WEB_DIR is unset.
+    if let Some(rest) = route.filter(|_| get).and_then(|r| r.strip_prefix("rows")) {
+        let Some(web) = app.rows.web.clone() else {
+            return reject(StatusCode::NOT_FOUND, "");
+        };
+        if rest.is_empty() || rest.starts_with('?') {
+            return see_other("rows/", None);
+        }
+        if let Some(rel) = rest.strip_prefix('/') {
+            let rel = rel.split(['?', '#']).next().unwrap_or_default().to_owned();
+            return match tokio::task::spawn_blocking(move || rows::file(&web, &rel)).await {
+                Ok(Some((body, kind, cache))) => (
+                    StatusCode::OK,
+                    [
+                        ("content-type", kind),
+                        ("cache-control", cache),
+                        ("x-content-type-options", "nosniff"),
+                        ("referrer-policy", "no-referrer"),
+                        ("content-security-policy", rows::CSP),
+                    ],
+                    body,
+                )
+                    .into_response(),
+                _ => reject(StatusCode::NOT_FOUND, ""),
+            };
         }
     }
     let (route, input) = if get {
@@ -254,6 +286,12 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
     };
     let result = tokio::task::spawn_blocking(move || -> Result<(String, bool)> {
         let now = Timestamp::now().as_second();
+        if route == "__prefs" {
+            return Ok((
+                app.rows.prefs(input.as_ref().map(|(v, _)| v))?.to_string(),
+                false,
+            ));
+        }
         if route == "__vault/catalog" {
             return Ok((vault_catalog(), false));
         }
@@ -728,7 +766,7 @@ pub fn router(app: Arc<Desktop>) -> Router {
     Router::new().fallback(handler).with_state(app)
 }
 impl Desktop {
-    pub fn new(mut db: Connection, host: String) -> Result<Arc<Self>> {
+    pub fn new(mut db: Connection, host: String, rows: rows::Rows) -> Result<Arc<Self>> {
         let address = host
             .parse::<std::net::SocketAddr>()
             .map_err(|_| Error::Invalid)?;
@@ -742,6 +780,7 @@ impl Desktop {
             shutdown: Notify::new(),
             access: None,
             sessions: access::Sessions::default(),
+            rows,
         }))
     }
     /// A fixed address for a LAN or a server. The path is `/` so it can be bookmarked; the password guards it.
@@ -750,6 +789,7 @@ impl Desktop {
         host: String,
         access: access::Access,
         sessions: access::Sessions,
+        rows: rows::Rows,
     ) -> Result<Arc<Self>> {
         host.parse::<std::net::SocketAddr>()
             .map_err(|_| Error::Invalid)?;
@@ -762,6 +802,7 @@ impl Desktop {
             shutdown: Notify::new(),
             access: Some(access),
             sessions,
+            rows,
         }))
     }
     pub fn url(&self) -> String {
@@ -841,7 +882,13 @@ pub async fn shared_run(listen: &str) -> Result<()> {
     let listener = TcpListener::bind(address).await?;
     let host = listener.local_addr()?.to_string();
     let sessions = access::Sessions::stored(access::sessions_path(&path)?);
-    let app = Desktop::shared(db, host.clone(), access, sessions)?;
+    let app = Desktop::shared(
+        db,
+        host.clone(),
+        access,
+        sessions,
+        rows::Rows::from_env(&path)?,
+    )?;
     println!(
         "BotOrd · 有序｜共享访问 v{}\n监听 {host}，访问需要密码。停止请按 Ctrl+C 或停止服务。",
         env!("CARGO_PKG_VERSION")
@@ -853,7 +900,11 @@ pub async fn run() -> Result<()> {
     let path = store::local_path()?;
     let db = store::open(&path)?;
     let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await?;
-    let app = Desktop::new(db, listener.local_addr()?.to_string())?;
+    let app = Desktop::new(
+        db,
+        listener.local_addr()?.to_string(),
+        rows::Rows::from_env(&path)?,
+    )?;
     println!("BotOrd · 有序｜Rust 本机版 v{}\n只在本机保存，不发送通知。退出请点页面右上角「退出」或按 Ctrl+C。", env!("CARGO_PKG_VERSION"));
     println!("页面关闭后可重新打开： {}", app.url());
     std::io::stdout().flush()?;

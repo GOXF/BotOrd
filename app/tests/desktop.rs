@@ -398,6 +398,7 @@ fn shared_address_requires_the_password() -> Result<()> {
         host.clone(),
         access,
         botord::access::Sessions::default(),
+        botord::rows::Rows::new(None, None),
     )?;
     rt.spawn(app.serve(listener));
     let send = |raw: String| -> Result<String> {
@@ -515,5 +516,111 @@ fn shared_address_requires_the_password() -> Result<()> {
     );
     assert!(get("/", &cookie)?.starts_with("HTTP/1.1 303"));
     assert!(get("/login", "")?.starts_with("HTTP/1.1 200"));
+    Ok(())
+}
+
+#[test]
+fn rows_bundle_and_prefs_need_sign_in() -> Result<()> {
+    use std::io::{Read, Write};
+    let dir = Scratch::new()?;
+    let web = dir.0.join("web");
+    fs::create_dir_all(web.join("assets"))?;
+    fs::write(
+        web.join("index.html"),
+        "<!doctype html><div id=root>BotRows</div>",
+    )?;
+    fs::write(web.join("assets/app-1a2b.js"), "console.log(1)")?;
+    fs::write(dir.0.join("secret.txt"), "outside")?;
+    let rt = tokio::runtime::Runtime::new()?;
+    let start = |web: Option<std::path::PathBuf>| -> Result<String> {
+        let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))?;
+        let host = listener.local_addr()?.to_string();
+        let app = server::Desktop::shared(
+            store::memory()?,
+            host.clone(),
+            botord::access::Access::new("correct horse battery")?,
+            botord::access::Sessions::default(),
+            botord::rows::Rows::new(web, Some(dir.0.join("prefs.json"))),
+        )?;
+        rt.spawn(app.serve(listener));
+        Ok(host)
+    };
+    let send = |host: &str, raw: String| -> Result<String> {
+        let mut s = std::net::TcpStream::connect(host)?;
+        s.write_all(raw.as_bytes())?;
+        let mut out = String::new();
+        s.read_to_string(&mut out)?;
+        Ok(out)
+    };
+    let auth = "Authorization: Basic dTpjb3JyZWN0IGhvcnNlIGJhdHRlcnk=\r\n";
+    let get = |host: &str, path: &str, extra: &str| {
+        send(
+            host,
+            format!("GET {path} HTTP/1.1\r\nHost: app.example\r\n{extra}Connection: close\r\n\r\n"),
+        )
+    };
+    let post = |host: &str, body: &str| {
+        send(host, format!(
+            "POST /__prefs HTTP/1.1\r\nHost: app.example\r\nOrigin: https://app.example\r\n{auth}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        ))
+    };
+    // Without BOTORD_WEB_DIR the path does not exist; the workbench is unaffected.
+    let off = start(None)?;
+    assert!(get(&off, "/rows/", auth)?.starts_with("HTTP/1.1 404"));
+    assert!(get(&off, "/", auth)?.starts_with("HTTP/1.1 200"));
+    let on = start(Some(web))?;
+    // Signed out: pages go to the login form, the API refuses.
+    let out = get(&on, "/rows/", "")?;
+    assert!(
+        out.starts_with("HTTP/1.1 303") && out.contains("location: /login"),
+        "{out}"
+    );
+    assert!(get(&on, "/__prefs", "")?.starts_with("HTTP/1.1 401"));
+    assert!(get(&on, "/rows", auth)?.contains("location: rows/"));
+    let page = get(&on, "/rows/", auth)?;
+    assert!(
+        page.starts_with("HTTP/1.1 200") && page.contains("BotRows"),
+        "{page}"
+    );
+    assert!(page.contains("script-src 'self'") && page.contains("cache-control: no-cache"));
+    let js = get(&on, "/rows/assets/app-1a2b.js?v=1", auth)?;
+    assert!(
+        js.contains("text/javascript")
+            && js.contains("immutable")
+            && js.ends_with("console.log(1)")
+    );
+    // App routes fall back to the shell; missing files and escapes do not.
+    assert!(get(&on, "/rows/machines/lly", auth)?.contains("BotRows"));
+    for bad in [
+        "/rows/assets/none.js",
+        "/rows/../secret.txt",
+        "/rows/%2e%2e/secret.txt",
+        "/rows/.env",
+    ] {
+        let out = get(&on, bad, auth)?;
+        assert!(
+            out.starts_with("HTTP/1.1 404") && !out.contains("outside"),
+            "{bad} {out}"
+        );
+    }
+    // Preferences: defaults, save one view, refuse bad shapes, restore defaults; saved beside the ledger.
+    let read = get(&on, "/__prefs", auth)?;
+    assert!(
+        read.contains(r#""views":{}"#) && read.contains(r#""hidden":[]"#),
+        "{read}"
+    );
+    let saved = post(
+        &on,
+        r#"{"view":"machines","columns":["name","cpu"],"hidden":["tech"]}"#,
+    )?;
+    assert!(
+        saved.starts_with("HTTP/1.1 200") && saved.contains(r#""columns":["name","cpu"]"#),
+        "{saved}"
+    );
+    assert!(fs::read_to_string(dir.0.join("prefs.json"))?.contains("machines"));
+    assert!(post(&on, r#"{"view":"machines","columns":["a","a"]}"#)?.starts_with("HTTP/1.1 400"));
+    let reset = post(&on, r#"{"view":"machines","reset":true}"#)?;
+    assert!(reset.contains(r#""views":{}"#), "{reset}");
     Ok(())
 }
