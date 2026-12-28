@@ -19,11 +19,12 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 14] = [
+const GETS: [&str; 15] = [
     "",
     "overview",
     "__overview",
     "__sched",
+    "__machines/ability",
     "__agenda",
     "__notify",
     "__keepalive",
@@ -35,12 +36,14 @@ const GETS: [&str; 14] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 27] = [
+const POSTS: [&str; 29] = [
     "__overview/edit",
     "__overview/refresh",
     "__overview/todo",
     "__sched/set",
     "__sched/undo",
+    "__machines/ability/edit",
+    "__machines/ability/undo",
     "__devices/uses",
     "__notify/set",
     "__notify/secret",
@@ -287,6 +290,27 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
             let (ok, action) = match op {
                 "set" => (sched::valid_set(value), "sched-set"),
                 "undo" => (sched::valid_undo(value), "sched-undo"),
+                _ => (false, ""),
+            };
+            if !ok {
+                return Err(Error::Invalid);
+            }
+            return Ok((
+                root_helper(&overview::helper_bin(), action, Some(value)),
+                false,
+            ));
+        }
+        // 这台能做什么: fixed work, spare capacity, jobs it can take; edits only the registry's `ability` key.
+        if route == "__machines/ability" {
+            return Ok((root_helper(&overview::helper_bin(), "ability", None), false));
+        }
+        if let Some(op) = route.strip_prefix("__machines/ability/") {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            let (ok, action) = match op {
+                "edit" => (ability::valid_edit(value), "ability-edit"),
+                "undo" => (ability::valid_undo(value), "ability-undo"),
                 _ => (false, ""),
             };
             if !ok {

@@ -18,9 +18,18 @@
 - `/overview` 不再 303：直接出工作台，浏览器保留 `#p20` 等锚点，没有锚点时前端补 `#p19`。未登录时仍先去登录页，登录后回首页（登录页 CSP 不允许脚本，锚点不随登录保留）。
 - 合成数据：`tests/fixtures/overview-p2.json`、`overview-empty.json`、`vault-catalog.json`；冒烟 `BOTORD_FIXTURE=p2|empty`（见 tests/ui/overview_smoke.py 文件头）。
 
-## 定时页（2026-12-28 Hark，PR #27，未合并）
+## 定时页（2026-12-28 Hark，PR #27，已上线）
+- 线上：2026-12-28 15:30 北京 merge.py 合并（22441b8），同日部署到 app.botord.com（release 构建、self-test、重启、无头验收通过；实改一条频率再撤销读回正确）。PR #26 一起修了两处显示：登记了但页面不能改的条目（如清单内部的缓存逻辑）不再显示红字报错，改为灰色「只读：…，改法见说明」，点开看改法（中转回包 `readonly/readonly_note/howto`）；timer 有 RandomizedDelaySec 时频率写成「每天 00:00 北京起随机 24 小时内一次」（中转读 `RandomizedDelayUSec`）。
 - 控制中心 #p33「定时」：登记任务表（机器、做什么、当前频率北京人话、下次运行、上次结果、落地位置）+ 只读区（资产清单里的各机定时器/后台任务与清单内部采集，去掉登记过的与系统定时器）+ 修改记录。
 - 只有服务器定时登记表里的任务能改，且只改频率；预设 `interval{minutes}` / `hourly{minute}` / `daily{time}` / `weekly{days[1..7],time}` / `custom{expr}`，时间一律北京。登记表与清单只在服务器，不进仓库。
 - 接口（鉴权同其他接口；POST 需同源 `Origin` + `Content-Type: application/json`）：`GET __sched` → `{ok,tasks[],readonly[],history[],read_at}`；`POST __sched/set {id,freq}`；`POST __sched/undo {id}`（撤销该任务最近一次修改，当前值仍等于那次改后的值才行）。set/undo 回包是整份新数据 + `result{ok,rolled_back,next,detail}`。
 - 读写走与 #24/#26 同一个 root 中转（`sudo -n <中转> sched|sched-set|sched-undo`）：中转再校验、加锁、改前快照、写（systemd 写 drop-in 覆盖并 daemon-reload/restart；cron 只改那一行五个时间字段；Windows 计划任务经桥）、读回（systemd 比对 Timers* + 实读 NextElapse；cron 比对那一行，下次运行按表达式算并注明）、读回不对自动写回快照并标红、每次写审计（谁/何时/旧值/新值/结果）。Rust 侧只做形状校验（`app/src/sched.rs`），前端 `app/ui/sched.js`。
 - 冒烟：`tests/ui/sched_smoke.py`（合成夹具 `tests/fixtures/sched-registry.json`、`sched-inventory.json`、`sched-world.json`；中转要按上面协议回包；给 `BOTORD_SCHED_PVSTATE` 时顺带验读回失败自动回滚）。
+
+## 这台能做什么（2026-12-28 Hark，PR #26，取代原「机器定位/角色」方案）
+- 用户 2026-12-28 15:32 北京：「不是角色，而是他们能做什么……还能用他们干点其他的活吗？属于自由调控那样」。原角色表、定位、按定位分组都去掉。
+- 资源中心 #p19 每张机器卡加五项：固定在跑（登记的 roles/uses + 资源实测在跑的服务，系统服务去掉）、余力（CPU、可用内存、盘、本月流量剩余、到期、机器性质与稳定性、方案里的限制，并注明实测时间）、还能接（按活清单逐项判断：能接的标签，点 ✕ 隐藏；不适合的写原因，可恢复隐藏；带注意事项的另起一行）、已指派（某项活计划放这台，只是记录）、能力备注。页面顶部「指派活到某台」：从清单选或自己写，选机器时提示这台能不能接（不适合也能指派）。卡片下方改动历史可撤回。
+- 只改服务器机器登记表每台的 `ability {extra[], hide[], assigned[], note}` 一个键，其他键不动；不迁移、不安装任何服务。活清单、机器性质与限制在服务器私密配置里（不进仓库），余力读服务器的资源实测。
+- 接口（鉴权同其他接口；POST 需同源 `Origin` + `Content-Type: application/json`）：`GET __machines/ability` → `{ok,machines[{id,name,nature,fixed,capacity,cap_text,can[],cannot[],user}],jobs[],history[],read_at}`；`POST __machines/ability/edit` 一次一个改动 `{id,op:"add"|"remove",field:"extra"|"hide"|"assigned",value}` 或 `{id,op:"note",value}`；`POST __machines/ability/undo {hid}`（这台当前值仍等于那次改后的值才行）。回包是整份新数据 + `changed/backup`。
+- 读写走与 #24/#27 同一个 root 中转（`sudo -n <中转> ability|ability-edit|ability-undo`）：中转再校验、加锁、写前备份、写前确认文件没被别的程序改过（改过就重读重来）、原子替换、记历史。Rust 侧只做形状校验（`app/src/ability.rs`），前端 `app/ui/ability.js`。
+- 冒烟：`tests/ui/ability_smoke.py`（合成夹具 `tests/fixtures/ability-devices.json`、`ability-config.json`、`ability-survey.json` + 全貌夹具 p2）。

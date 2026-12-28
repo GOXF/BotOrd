@@ -1,0 +1,125 @@
+{
+  "_说明": "合成配置（冒烟用）：活清单、机器性质、每台的限制。真实配置只在服务器。",
+  "jobs": [
+    {
+      "id": "download",
+      "name": "大流量下载线路",
+      "need": {
+        "mem_mb": 256,
+        "disk_gb": 20,
+        "traffic_gb": 500
+      },
+      "note": "演示"
+    },
+    {
+      "id": "script",
+      "name": "轻量常驻脚本",
+      "need": {
+        "mem_mb": 150
+      }
+    },
+    {
+      "id": "ci",
+      "name": "编译/CI",
+      "need": {
+        "cpus": 4,
+        "mem_mb": 3000,
+        "disk_gb": 20
+      }
+    },
+    {
+      "id": "backup",
+      "name": "备份落点",
+      "need": {
+        "disk_gb": 30
+      }
+    },
+    {
+      "id": "probe",
+      "name": "监控探针",
+      "need": {
+        "mem_mb": 64
+      }
+    },
+    {
+      "id": "relay",
+      "name": "中转",
+      "need": {
+        "mem_mb": 64,
+        "traffic_gb": 100
+      }
+    },
+    {
+      "id": "db",
+      "name": "数据库",
+      "need": {
+        "mem_total_mb": 3000,
+        "mem_mb": 1500,
+        "disk_gb": 10
+      }
+    }
+  ],
+  "natures": {
+    "paid": {
+      "label": "付费云",
+      "stability": "付费且稳定（演示）"
+    },
+    "home": {
+      "label": "家宽",
+      "stability": "只做落地（演示）",
+      "forbid": {
+        "relay": "家宽不当中转",
+        "download": "家宽流量留给落地"
+      }
+    },
+    "pc": {
+      "label": "自有电脑",
+      "stability": "自有电脑（演示）",
+      "forbid": {
+        "relay": "家里电脑不对外当中转"
+      }
+    }
+  },
+  "machines": {
+    "demo-a": {
+      "nature": "paid",
+      "plan": "演示主控",
+      "freeze": "方案：主控不再加常驻服务",
+      "allow": [
+        "probe"
+      ]
+    },
+    "demo-b": {
+      "nature": "home",
+      "plan": "演示家宽",
+      "caution": {
+        "script": "内存偏紧（演示）"
+      },
+      "forbid": {
+        "db": "1G 内存不上数据库"
+      },
+      "traffic_used": {
+        "gb": 198,
+        "src": "演示"
+      }
+    },
+    "demo-dev": {
+      "nature": "pc",
+      "traffic_unlimited": true,
+      "snapshot": {
+        "src": "资源实测（演示快照）",
+        "cpus": 12,
+        "mem_mib": {
+          "MemTotal": 16384,
+          "MemAvailable": 8192
+        },
+        "disk_free_gb": 300,
+        "disk_total_gb": 500
+      }
+    },
+    "demo-pc": {
+      "nature": "pc",
+      "traffic_unlimited": true
+    }
+  }
+}

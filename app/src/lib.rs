@@ -1,4 +1,5 @@
 //! Native application and the offline workflow adapters. No interpreter, child core or external service.
+pub mod ability;
 pub mod access;
 pub mod actions;
 pub mod agent;
@@ -18,7 +19,6 @@ pub mod plan;
 pub mod reflection;
 pub mod releases;
 pub mod reminders;
-pub mod roles;
 pub mod rules;
 pub mod sched;
 pub mod scheduling;

@@ -1,0 +1,89 @@
+{
+ "at": "合成",
+ "machines": {
+  "演示机甲": {
+   "meta": {
+    "id": "demo-a"
+   },
+   "scan": {
+    "ok": true,
+    "cpus": 2,
+    "kernel": "x x86_64",
+    "mem_mib": {
+     "MemTotal": 1905,
+     "MemAvailable": 999,
+     "SwapTotal": 2047,
+     "SwapFree": 1355
+    },
+    "df": [
+     [
+      "/dev/root",
+      "ext4",
+      "58G",
+      "23G",
+      "35G",
+      "39%",
+      "/"
+     ]
+    ],
+    "loadavg": [
+     "0.70",
+     "0.35",
+     "0.19"
+    ],
+    "uptime": "up 3 days, 2 hours",
+    "services": [
+     "demo-workbench.service",
+     "demo-vault.service",
+     "ssh.service",
+     "systemd-journald.service"
+    ],
+    "docker": [
+     "demo-db|postgres|Up"
+    ],
+    "net_bytes": {
+     "eth0": [
+      10737418240,
+      5368709120
+     ]
+    }
+   }
+  },
+  "演示机乙": {
+   "meta": {
+    "id": "demo-b"
+   },
+   "scan": {
+    "ok": true,
+    "cpus": 2,
+    "kernel": "x x86_64",
+    "mem_mib": {
+     "MemTotal": 952,
+     "MemAvailable": 527,
+     "SwapTotal": 0,
+     "SwapFree": 0
+    },
+    "df": [
+     [
+      "/dev/sda1",
+      "ext4",
+      "20G",
+      "9.9G",
+      "8.9G",
+      "53%",
+      "/"
+     ]
+    ],
+    "loadavg": [
+     "1.06",
+     "1.0",
+     "1.0"
+    ],
+    "services": [
+     "demo-node.service",
+     "cron.service"
+    ]
+   }
+  }
+ }
+}

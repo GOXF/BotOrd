@@ -13,10 +13,15 @@ function scLastChange(t){const c=t.last_change;if(!c)return '';
  return `<br><small>上次页面修改 ${esc(c.at||'')}${c.undo_of?'（撤销）':''}</small>`}
 const scW=(html,w)=>`<div style="white-space:normal;max-width:${w}px;min-width:${Math.min(w,120)}px">${html}</div>`;
 function scRow(t){
+ if(t.readonly)return scRoRow(t);
  const id=esc(JSON.stringify(t.id)),ops=t.editable?`<div class="row wrap" style="gap:6px;margin-top:6px">${btn('改频率',`scEdit(${id})`)}${t.undoable?btn('撤销上次修改',`scUndoAsk(${id})`,'linky'):''}</div>`:'<br><small>只读（登记里没写怎么改）</small>';
  const freq=t.error?scRed(esc(t.error)):`<b style="font-weight:500">${esc(t.human||'—')}</b><br><small><code>${esc(t.expr||'')}</code>${t.persistent?' · 错过会补跑':''}</small>`;
  const nxt=t.error?NONE:t.next?`${esc(t.next)}<br><small>${esc(t.next_src||'')}</small>`:scRed('读不到');
  return [`<span data-testid="sched-task" data-id="${esc(t.id)}">${mlink(String(t.machine||'').replace(/（.*$/,''))}</span>`,scW(`${esc(t.what||'')}<br><small>${esc(t.kind||'')} · ${esc(t.unit||'')}</small>${scLastChange(t)}`,300),scW(freq+ops,280),scW(nxt,150),scW(`<small>上次 ${N(t.last)}</small><br>${scRes(t.result)}`,130),scW(`<small>${N(t.where)}${t.keep!==''&&t.keep!=null?' · 保留 '+esc(t.keep)+(typeof t.keep==='number'?' 天':''):''}</small>`,220)]}
+// 登记了但页面不能改的（如清单内部的缓存逻辑）：灰色「只读：…，改法见说明」，点开看改法；不是报错。
+function scRoRow(t){const g=s=>`<span style="color:var(--muted,#888)">${s}</span>`;
+ const how=t.howto?`<details><summary><small>${esc(t.readonly_note||'只读')}</small></summary><small>${esc(t.howto)}</small></details>`:`<small>${esc(t.readonly_note||'只读')}</small>`;
+ return [`<span data-testid="sched-task" data-id="${esc(t.id)}" data-readonly="1">${mlink(String(t.machine||'').replace(/（.*$/,''))}</span>`,scW(`${esc(t.what||'')}<br><small>${esc(t.kind||'')} · ${esc(t.unit||'')}</small>`,300),scW(g(`<b style="font-weight:500">${esc(t.human||'—')}</b><br><small><code>${esc(t.expr||'')}</code></small>`)+`<div data-testid="sched-ro-note" style="color:var(--muted,#888)">${how}</div>`,280),scW(g('<small>见说明</small>'),150),scW(`<small>上次 ${N(t.last)}</small>`,130),scW(`<small>${N(t.where)}</small>`,220)]}
 const SC_HEAD=['机器','做什么','当前频率（北京）','下次运行（北京）','上次结果','落地位置'];
 const scRo=r=>[scW(`${esc(r.what||'')}<br><small>${esc(r.unit||'')}${r.stale?' · <span style="color:var(--orange)">采集过期</span>':''}</small>`,420),scW(`${esc(r.human||r.schedule||'—')}${r.human&&r.schedule&&r.human!==r.schedule?`<br><small>${esc(r.schedule)}</small>`:''}`,300),N(r.next),N(r.last),scRes(r.result)];
 function schedPage(){
