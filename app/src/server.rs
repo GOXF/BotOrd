@@ -19,10 +19,11 @@ use std::{
 use tokio::{net::TcpListener, sync::Notify};
 
 const LIMIT: usize = 2_000_000;
-const GETS: [&str; 13] = [
+const GETS: [&str; 14] = [
     "",
     "overview",
     "__overview",
+    "__sched",
     "__agenda",
     "__notify",
     "__keepalive",
@@ -34,10 +35,12 @@ const GETS: [&str; 13] = [
     "__life/direction",
     "__life/reflect",
 ];
-const POSTS: [&str; 25] = [
+const POSTS: [&str; 27] = [
     "__overview/edit",
     "__overview/refresh",
     "__overview/todo",
+    "__sched/set",
+    "__sched/undo",
     "__devices/uses",
     "__notify/set",
     "__notify/secret",
@@ -268,6 +271,27 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
                 return Err(Error::Invalid);
             }
             let action = route.trim_start_matches("__overview/");
+            return Ok((
+                root_helper(&overview::helper_bin(), action, Some(value)),
+                false,
+            ));
+        }
+        // 定时页: list, change a registered job's frequency, undo — same root helper as 全貌 edits.
+        if route == "__sched" {
+            return Ok((root_helper(&overview::helper_bin(), "sched", None), false));
+        }
+        if let Some(op) = route.strip_prefix("__sched/") {
+            let Some((value, _)) = &input else {
+                return Err(Error::Invalid);
+            };
+            let (ok, action) = match op {
+                "set" => (sched::valid_set(value), "sched-set"),
+                "undo" => (sched::valid_undo(value), "sched-undo"),
+                _ => (false, ""),
+            };
+            if !ok {
+                return Err(Error::Invalid);
+            }
             return Ok((
                 root_helper(&overview::helper_bin(), action, Some(value)),
                 false,

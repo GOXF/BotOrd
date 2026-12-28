@@ -17,3 +17,10 @@
 - 待办可编辑：POST `__overview/todo`（同 edit 的鉴权/同源/JSON 检查，`overview::valid_todo` 形状检查）→ `sudo -n botord-overview todo`；协议 add{file,text} / done|undone{id} / edit{id,text}，text 一行 ≤300 字。回包的 todo（含 edit 后的新 id）就地替换。`todos[].editable===false` 或没有 id 的只读；`gh.mark` 为 merged/stale 时显示标记和 PR 链接。
 - `/overview` 不再 303：直接出工作台，浏览器保留 `#p20` 等锚点，没有锚点时前端补 `#p19`。未登录时仍先去登录页，登录后回首页（登录页 CSP 不允许脚本，锚点不随登录保留）。
 - 合成数据：`tests/fixtures/overview-p2.json`、`overview-empty.json`、`vault-catalog.json`；冒烟 `BOTORD_FIXTURE=p2|empty`（见 tests/ui/overview_smoke.py 文件头）。
+
+## 定时页（2026-12-28 Hark，PR #27，未合并）
+- 控制中心 #p33「定时」：登记任务表（机器、做什么、当前频率北京人话、下次运行、上次结果、落地位置）+ 只读区（资产清单里的各机定时器/后台任务与清单内部采集，去掉登记过的与系统定时器）+ 修改记录。
+- 只有服务器定时登记表里的任务能改，且只改频率；预设 `interval{minutes}` / `hourly{minute}` / `daily{time}` / `weekly{days[1..7],time}` / `custom{expr}`，时间一律北京。登记表与清单只在服务器，不进仓库。
+- 接口（鉴权同其他接口；POST 需同源 `Origin` + `Content-Type: application/json`）：`GET __sched` → `{ok,tasks[],readonly[],history[],read_at}`；`POST __sched/set {id,freq}`；`POST __sched/undo {id}`（撤销该任务最近一次修改，当前值仍等于那次改后的值才行）。set/undo 回包是整份新数据 + `result{ok,rolled_back,next,detail}`。
+- 读写走与 #24/#26 同一个 root 中转（`sudo -n <中转> sched|sched-set|sched-undo`）：中转再校验、加锁、改前快照、写（systemd 写 drop-in 覆盖并 daemon-reload/restart；cron 只改那一行五个时间字段；Windows 计划任务经桥）、读回（systemd 比对 Timers* + 实读 NextElapse；cron 比对那一行，下次运行按表达式算并注明）、读回不对自动写回快照并标红、每次写审计（谁/何时/旧值/新值/结果）。Rust 侧只做形状校验（`app/src/sched.rs`），前端 `app/ui/sched.js`。
+- 冒烟：`tests/ui/sched_smoke.py`（合成夹具 `tests/fixtures/sched-registry.json`、`sched-inventory.json`、`sched-world.json`；中转要按上面协议回包；给 `BOTORD_SCHED_PVSTATE` 时顺带验读回失败自动回滚）。

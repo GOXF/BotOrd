@@ -1,0 +1,58 @@
+{
+ "generated": "2026-12-28 15:00 北京",
+ "sources": {
+  "服务商网页采集（每小时）": {
+   "ok": true,
+   "detail": "采于 2026-12-28 14:20；已通 2 / 6"
+  },
+  "域名 RDAP/WHOIS（每天）": {
+   "ok": true,
+   "detail": "采于 2026-12-28 13:30；7 个域名"
+  }
+ },
+ "jobs": [
+  {
+   "machine": "演示服务器 A",
+   "unit": "demo-nightly-backup.timer",
+   "name": "重复（登记过，应去掉）",
+   "schedule": "x"
+  },
+  {
+   "machine": "演示服务器 A",
+   "unit": "demo-inventory.timer",
+   "name": "资产清单生成",
+   "group": "其他",
+   "schedule": "日历 *-*-* *:00/10:00；开机后 3min",
+   "next": "2026-12-28 15:10",
+   "last": "2026-12-28 15:00",
+   "result": "success"
+  },
+  {
+   "machine": "演示服务器 A",
+   "unit": "demo-refcheck.timer",
+   "name": "每日检查条目名",
+   "group": "监控",
+   "schedule": "日历 *-*-* 01:30:00 UTC",
+   "next": "2026-12-29 09:30",
+   "last": "2026-12-28 09:30",
+   "result": "success"
+  },
+  {
+   "machine": "演示服务器 B",
+   "unit": "demo-sign.timer",
+   "name": "每日签到（24 小时内随机）",
+   "group": "推送",
+   "schedule": "日历 *-*-* 00:00:00 Asia/Shanghai",
+   "next": "2026-12-29 20:56",
+   "last": "2026-12-28 11:34",
+   "result": "failed"
+  }
+ ],
+ "timers": [
+  {
+   "machine": "演示服务器 B",
+   "unit": "apt-daily.timer",
+   "system": true
+  }
+ ]
+}

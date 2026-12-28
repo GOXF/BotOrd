@@ -1,0 +1,58 @@
+[
+ {
+  "id": "demo-nightly-backup",
+  "机器": "演示服务器 A",
+  "做什么": "整机关键内容打包，推到备份机",
+  "定时方式": "systemd timer",
+  "单元或任务名": "demo-nightly-backup.timer / demo-nightly-backup.service",
+  "当前频率表达式": "OnCalendar=*-*-* 21:40:00 UTC",
+  "北京时间说明": "每天 05:40 北京",
+  "落地位置": "备份机 /backup/<日期>",
+  "保留天数": 7,
+  "ctl": {
+   "type": "systemd",
+   "unit": "demo-nightly-backup.timer",
+   "via": "local"
+  }
+ },
+ {
+  "id": "demo-pull",
+  "机器": "演示服务器 A",
+  "做什么": "把中转目录里的备份交给备份机",
+  "定时方式": "systemd timer",
+  "单元或任务名": "demo-pull.timer / demo-pull.service",
+  "当前频率表达式": "OnBootSec=7min；OnUnitActiveSec=10min",
+  "北京时间说明": "每 10 分钟",
+  "落地位置": "备份机 /backup/pull",
+  "保留天数": 3,
+  "ctl": {
+   "type": "systemd",
+   "unit": "demo-pull.timer",
+   "via": "local"
+  }
+ },
+ {
+  "id": "demo-cron-backup",
+  "机器": "演示服务器 A",
+  "做什么": "配置打包（cron）",
+  "定时方式": "cron",
+  "单元或任务名": "/etc/cron.d/demo-backup",
+  "当前频率表达式": "10 21 * * *（UTC）",
+  "北京时间说明": "每天 05:10 北京",
+  "落地位置": "本机 /srv/backup",
+  "保留天数": 7,
+  "ctl": {
+   "type": "cron",
+   "file": "/etc/cron.d/demo-backup",
+   "via": "local"
+  }
+ },
+ {
+  "id": "demo-remote",
+  "机器": "演示服务器 B",
+  "做什么": "没写 ctl 的远端任务（只读）",
+  "定时方式": "systemd timer",
+  "单元或任务名": "demo-remote.timer",
+  "北京时间说明": "每天 03:00 北京"
+ }
+]

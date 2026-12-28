@@ -1,0 +1,24 @@
+{
+ "timers": {
+  "demo-nightly-backup.timer": {
+   "base_cal": [
+    "*-*-* 21:40:00 UTC"
+   ],
+   "base_mono": {},
+   "drop": null
+  },
+  "demo-pull.timer": {
+   "base_cal": [],
+   "base_mono": {
+    "OnBootSec": 420,
+    "OnUnitActiveSec": 600
+   },
+   "drop": null
+  }
+ },
+ "files": {
+  "/etc/cron.d/demo-backup": "# 演示 cron\n10 21 * * * root /usr/local/bin/demo-backup >> /var/log/demo.log 2>&1\n"
+ },
+ "break_writes": 0,
+ "cron_dead": false
+}

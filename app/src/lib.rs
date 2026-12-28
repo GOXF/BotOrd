@@ -19,6 +19,7 @@ pub mod reflection;
 pub mod releases;
 pub mod reminders;
 pub mod rules;
+pub mod sched;
 pub mod scheduling;
 pub mod server;
 pub mod sources;
