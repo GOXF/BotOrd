@@ -15,7 +15,38 @@ pub const GETS: [(&str, &str); 4] = [
 ];
 
 /// Write routes and the helper action each one runs.
-pub const POSTS: [(&str, &str); 1] = [("__backups/run", "backup-run")];
+pub const POSTS: [(&str, &str); 2] = [
+    ("__backups/run", "backup-run"),
+    ("__subs/node", "subs-node"),
+];
+
+/// Routes that change data a reader may have seen older: they need `If-Match: <rev>`.
+pub fn needs_rev(route: &str) -> bool {
+    route == "__subs/node"
+}
+
+/// The helper's body: the request plus the revision from `If-Match`.
+pub fn with_rev(v: &Value, rev: i64) -> Value {
+    let mut v = v.clone();
+    if let Some(o) = v.as_object_mut() {
+        o.insert("rev".into(), Value::from(rev));
+    }
+    v
+}
+
+/// The helper refused because the files changed since the reader's revision (HTTP 409).
+pub fn is_stale(out: &str) -> bool {
+    serde_json::from_str::<Value>(out)
+        .ok()
+        .is_some_and(|v| v["ok"] == false && v["reason"] == "stale")
+}
+
+/// A node name, or a `文件/分组` path: printable, no control characters, ≤160 chars.
+fn label(v: Option<&Value>) -> bool {
+    v.and_then(Value::as_str).is_some_and(|s| {
+        !s.trim().is_empty() && s.chars().count() <= 160 && !s.chars().any(char::is_control)
+    })
+}
 
 /// The helper action for a route, if it is one of ours.
 pub fn action(route: &str, get: bool) -> Option<&'static str> {
@@ -48,6 +79,22 @@ pub fn valid(route: &str, v: &Value) -> bool {
                     .and_then(Value::as_str)
                     .is_some_and(backup_id_ok)
         }
+        // {node, op:"disable"|"enable"} or {node, op:"move", from:"文件/分组", to:"文件/分组"}
+        "__subs/node" => {
+            label(o.get("node"))
+                && match o.get("op").and_then(Value::as_str) {
+                    Some("disable" | "enable") => o.len() == 2,
+                    Some("move") => {
+                        o.len() == 4
+                            && label(o.get("from"))
+                            && label(o.get("to"))
+                            && [o.get("from"), o.get("to")]
+                                .iter()
+                                .all(|x| x.and_then(Value::as_str).is_some_and(|s| s.contains('/')))
+                    }
+                    _ => false,
+                }
+        }
         _ => false,
     }
 }
@@ -65,7 +112,9 @@ mod tests {
         assert_eq!(action("__backups/run", false), Some("backup-run"));
         assert_eq!(action("__backups/run", true), None);
         assert_eq!(action("__backups", false), None);
-        assert_eq!(action("__subs/node", false), None);
+        assert_eq!(action("__subs/node", false), Some("subs-node"));
+        assert_eq!(action("__subs/node", true), None);
+        assert!(needs_rev("__subs/node") && !needs_rev("__backups/run"));
     }
     #[test]
     fn backup_run_shape() {
@@ -95,5 +144,33 @@ mod tests {
             assert!(!valid("__backups/run", &bad), "{bad}");
         }
         assert!(!valid("__subs/node", &json!({"id":"a:b"})));
+    }
+    #[test]
+    fn subs_node_shape() {
+        for ok in [
+            json!({"node":"东京-直连-Hysteria2 | 50M","op":"disable"}),
+            json!({"node":"东京-直连-Hysteria2 | 50M","op":"enable"}),
+            json!({"node":"a","op":"move","from":"全部节点/下载","to":"全部节点/日本"}),
+        ] {
+            assert!(valid("__subs/node", &ok), "{ok}");
+        }
+        for bad in [
+            json!({"node":"a","op":"delete"}),
+            json!({"node":"","op":"disable"}),
+            json!({"node":"a\nb","op":"disable"}),
+            json!({"node":"a","op":"disable","force":true}),
+            json!({"node":"a","op":"move","from":"下载","to":"全部节点/日本"}),
+            json!({"node":"a","op":"move","from":"全部节点/下载"}),
+            json!({"node":5,"op":"enable"}),
+            json!({"node":"x".repeat(161),"op":"enable"}),
+            json!({"op":"enable"}),
+        ] {
+            assert!(!valid("__subs/node", &bad), "{bad}");
+        }
+        let v = with_rev(&json!({"node":"a","op":"enable"}), 42);
+        assert_eq!(v["rev"], 42);
+        assert!(is_stale(r#"{"ok":false,"reason":"stale","detail":"x"}"#));
+        assert!(!is_stale(r#"{"ok":false,"reason":"unknown_node"}"#));
+        assert!(!is_stale(r#"{"ok":true}"#));
     }
 }

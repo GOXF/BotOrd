@@ -55,6 +55,19 @@ impl Rows {
         }
         Ok(json!({"ok":true,"defaults":default_view(),"views":saved["views"]}))
     }
+    /// `GET __prefs?page=<页名>` (BotRows web/desktop): that page's saved columns/order/hidden,
+    /// missing keys as `[]`; a page never saved answers without them, so the page keeps its own default.
+    pub fn page(&self, page: &str) -> Result<Value> {
+        require(name(page, 40))?;
+        let saved = self.prefs.lock().map_err(|_| Error::Damaged)?;
+        let mut out = json!({"ok":true,"page":page,"defaults":default_view()});
+        if let Some(row) = saved["views"].get(page).and_then(Value::as_object) {
+            for k in ["columns", "order", "hidden"] {
+                out[k] = row.get(k).cloned().unwrap_or_else(|| json!([]));
+            }
+        }
+        Ok(out)
+    }
     fn persist(&self, value: &Value) -> Result<()> {
         let Some(file) = &self.file else {
             return Ok(());
@@ -96,8 +109,55 @@ fn names(v: &Value) -> Result<Value> {
     }
     Ok(v.clone())
 }
+/// The page name of a `GET __prefs?page=<名>` query (percent-decoded), `None` for anything else.
+pub fn page_query(route: &str) -> Option<String> {
+    let q = route.strip_prefix("__prefs?page=")?;
+    let bytes = q.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' => {
+                let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
+                out.push(u8::from_str_radix(hex, 16).ok()?);
+                i += 3;
+            }
+            b'&' | b'#' | b'+' => return None,
+            c => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8(out).ok().filter(|s| name(s, 40))
+}
+/// BotRows sends `page` where the workbench sends `view`; both name the same entry.
+/// `{page, columns:[], order:[], hidden:[]}` (all three empty) is BotRows' 「恢复默认」.
+fn alias(v: &Value) -> Result<Value> {
+    let Some(page) = v.get("page") else {
+        return Ok(v.clone());
+    };
+    require(v.get("view").is_none())?;
+    let mut next = object(v)?.clone();
+    next.remove("page");
+    let empty = |k: &str| {
+        next.get(k)
+            .and_then(Value::as_array)
+            .is_some_and(Vec::is_empty)
+    };
+    if ["columns", "order", "hidden"].iter().all(|k| empty(k)) {
+        return Ok(json!({"view": page, "reset": true}));
+    }
+    next.insert("view".into(), page.clone());
+    Ok(Value::Object(next))
+}
 fn change(views: &mut Value, v: &Value) -> Result<()> {
-    keys(v, &[], &["view", "columns", "order", "hidden", "reset"])?;
+    keys(
+        v,
+        &[],
+        &["view", "page", "columns", "order", "hidden", "reset"],
+    )?;
+    let v = &alias(v)?;
     let views = views.as_object_mut().ok_or(Error::Damaged)?;
     let view = match v.get("view") {
         Some(x) => Some(
@@ -214,5 +274,65 @@ mod tests {
             json!({})
         );
         Ok(())
+    }
+    #[test]
+    fn page_alias_for_botrows() -> Result<()> {
+        let rows = Rows::new(None, None);
+        // never saved: no columns, so the page keeps its default
+        let out = rows.page("lines.groups")?;
+        assert_eq!(out["page"], "lines.groups");
+        assert!(out.get("columns").is_none());
+        let set = json!({"page":"lines.groups","columns":["file","type"],"order":["-missing"],"hidden":[]});
+        rows.prefs(Some(&set))?;
+        let out = rows.page("lines.groups")?;
+        assert_eq!(out["columns"], json!(["file", "type"]));
+        assert_eq!(out["order"], json!(["-missing"]));
+        assert_eq!(out["hidden"], json!([]));
+        // same entry as the workbench's `view`
+        assert!(rows.prefs(None)?["views"]["lines.groups"].is_object());
+        rows.prefs(Some(&json!({"view":"lines.groups","hidden":["tech"]})))?;
+        assert_eq!(rows.page("lines.groups")?["hidden"], json!(["tech"]));
+        assert_eq!(rows.page("lines.groups")?["columns"], json!([]));
+        // all three empty = 恢复默认
+        rows.prefs(Some(
+            &json!({"page":"lines.groups","columns":[],"order":[],"hidden":[]}),
+        ))?;
+        assert!(rows.page("lines.groups")?.get("columns").is_none());
+        for bad in [
+            json!({"page":"a","view":"a","columns":["x"]}),
+            json!({"page":"../a","columns":["x"]}),
+            json!({"page":5,"columns":["x"]}),
+        ] {
+            assert!(rows.prefs(Some(&bad)).is_err(), "{bad}");
+        }
+        assert!(rows.page("../x").is_err());
+        Ok(())
+    }
+    #[test]
+    fn page_query_parse() {
+        assert_eq!(
+            page_query("__prefs?page=machines").as_deref(),
+            Some("machines")
+        );
+        assert_eq!(
+            page_query("__prefs?page=lines.groups").as_deref(),
+            Some("lines.groups")
+        );
+        assert_eq!(
+            page_query("__prefs?page=%E6%9C%BA%E5%99%A8").as_deref(),
+            Some("机器")
+        );
+        for bad in [
+            "__prefs",
+            "__prefs?page=",
+            "__prefs?page=a&b=1",
+            "__prefs?page=..%2Fx",
+            "__prefs?page=%zz",
+            "__prefs?view=a",
+            "__prefsx?page=a",
+            "__prefs?page=a+b",
+        ] {
+            assert_eq!(page_query(bad), None, "{bad}");
+        }
     }
 }
