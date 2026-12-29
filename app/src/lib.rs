@@ -8,6 +8,7 @@ pub mod cli;
 pub mod demo;
 pub mod desk;
 pub mod execution;
+pub mod gap;
 pub mod handoff;
 pub mod health;
 pub mod mcp;

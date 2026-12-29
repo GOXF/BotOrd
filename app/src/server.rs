@@ -233,12 +233,14 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         }
     }
     let (route, input) = if get {
-        match route.filter(|s| GETS.contains(s)) {
+        match route.filter(|s| {
+            GETS.contains(s) || gap::action(s, true).is_some() || rows::page_query(s).is_some()
+        }) {
             Some(r) => (r.to_owned(), None),
             None => return reject(StatusCode::NOT_FOUND, ""),
         }
     } else {
-        let Some(r) = route.filter(|s| POSTS.contains(s)) else {
+        let Some(r) = route.filter(|s| POSTS.contains(s) || gap::action(s, false).is_some()) else {
             return reject(StatusCode::FORBIDDEN, "");
         };
         if parts.method != Method::POST
@@ -287,6 +289,10 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
     };
     let result = tokio::task::spawn_blocking(move || -> Result<(String, bool)> {
         let now = Timestamp::now().as_second();
+        // BotRows reads one page: `GET __prefs?page=<页名>`.
+        if let Some(page) = rows::page_query(&route) {
+            return Ok((app.rows.page(&page)?.to_string(), false));
+        }
         if route == "__prefs" {
             return Ok((
                 app.rows.prefs(input.as_ref().map(|(v, _)| v))?.to_string(),
@@ -304,6 +310,29 @@ async fn handler(State(app): State<Arc<Desktop>>, request: Request) -> Response 
         }
         if route == "__overview" {
             return Ok((overview::read(&devices()), false));
+        }
+        // 资源表缺口: 立即备份, CI 任务明细, 跳转链接, 订阅分组预览 — same root helper as 全貌 edits.
+        if let Some(action) = gap::action(&route, input.is_none()) {
+            let body = input.as_ref().map(|(v, _)| v);
+            if body.is_some_and(|v| !gap::valid(&route, v)) {
+                return Err(Error::Invalid);
+            }
+            // 订阅分组写: If-Match is the revision `__subs/groups` gave; the helper compares it.
+            if gap::needs_rev(&route) {
+                let (Some(v), Some(rev)) = (body, input.as_ref().and_then(|(_, r)| *r)) else {
+                    return Err(Error::Invalid);
+                };
+                let out = root_helper(
+                    &overview::helper_bin(),
+                    action,
+                    Some(&gap::with_rev(v, rev)),
+                );
+                if gap::is_stale(&out) {
+                    return Err(Error::Stale);
+                }
+                return Ok((out, false));
+            }
+            return Ok((root_helper(&overview::helper_bin(), action, body), false));
         }
         if matches!(
             route.as_str(),
@@ -949,5 +978,14 @@ mod tests {
         assert!(v["opening"].as_str().unwrap().len() > 500);
         assert_eq!(v["files"].as_array().unwrap().len(), 6);
         assert!(super::GETS.contains(&"__docs/opening"));
+    }
+    #[test]
+    fn gap_routes_do_not_shadow_existing_ones() {
+        for (r, _) in crate::gap::GETS {
+            assert!(!super::GETS.contains(&r), "{r}");
+        }
+        for (r, _) in crate::gap::POSTS {
+            assert!(!super::POSTS.contains(&r), "{r}");
+        }
     }
 }
