@@ -27,7 +27,7 @@ fn transactional_editor_ids_reopen_and_no_script_injection() -> Result<()> {
     let title = "测试 </script> @@DAY@@ & 引号";
     let key = add(&mut db, title, 0, now)?;
     let first = desk::read(&mut db, "", now)?;
-    let html = ui::render(&ui::template()?, &first, now)?;
+    let html = ui::render(&ui::console()?, &first, now)?;
     assert!(!html.contains(title));
     assert!(html.contains(r"\u003c/script> @@DAY@@"));
     assert_eq!(key.len(), 20);
@@ -348,25 +348,20 @@ fn bad_inputs_are_atomic_and_bounded() -> Result<()> {
     Ok(())
 }
 #[test]
-fn original_dashboard_and_versioned_sheet_are_intact() -> Result<()> {
-    let template = ui::template()?;
+fn preview_dashboard_and_versioned_sheet_are_intact() -> Result<()> {
+    let template = ui::preview()?;
+    // The preview carries its own styles too; the embedded theme is the block with the fonts.
     let css = template
-        .split_once("<style>")
-        .unwrap()
-        .1
-        .split_once("</style>")
-        .unwrap()
-        .0;
+        .split("<style>")
+        .skip(1)
+        .filter_map(|s| s.split_once("</style>").map(|x| x.0))
+        .find(|c| c.contains("data:font/woff2;base64,"))
+        .unwrap();
     assert_eq!(sha(css), ui::STYLE_ID);
     assert_eq!(css.matches("data:font/woff2;base64,").count(), 2);
     assert_eq!(template.matches("<section id=\"").count(), 17);
     assert_eq!(template.matches("class=\"q q").count(), 4);
     assert_eq!(template.matches("data-ref=").count(), 28);
-    assert!(
-        !template.contains("rn-demo")
-            && !template.contains("合成日程")
-            && !template.contains("python -")
-    );
     assert_eq!(
         sha(ui::trial()?),
         "ad33fc59f99180b7132e3181857ee7a8b5b76b74ad19466ce7be03be550dcd8c"
@@ -486,17 +481,20 @@ fn shared_address_requires_the_password() -> Result<()> {
         .expect("session cookie");
     assert!(set.contains("HttpOnly") && set.contains("Secure") && set.contains("SameSite=Strict"));
     let cookie = format!("Cookie: {}\r\n", set.split(';').next().unwrap_or_default());
-    // The seven-centre workbench is the main page; the original sits at `classic`, each linking to the other.
+    // The seven-centre workbench is the only page; the removed `classic` address sends old bookmarks there.
     let new = get("/", &cookie)?;
     assert!(
         new.starts_with("HTTP/1.1 200"),
         "{}",
         &new[..new.len().min(300)]
     );
-    assert!(new.contains("AI 协作中心") && new.contains("href=\"classic\"") && !new.contains("@@"));
+    assert!(
+        new.contains("AI 协作中心") && !new.contains("href=\"classic\"") && !new.contains("@@")
+    );
     let old = get("/classic", &cookie)?;
     assert!(
-        old.starts_with("HTTP/1.1 200") && old.contains("href=\"./\" title=\"切换到七中心新界面\"")
+        old.starts_with("HTTP/1.1 303") && old.contains("location: ./"),
+        "{old}"
     );
     // Scripts may still use HTTP Basic.
     let basic = format!(

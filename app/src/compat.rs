@@ -60,7 +60,6 @@ pub fn audit(root: &Path) -> Result<Value> {
             "app/ui/materials.html",
             include_bytes!("../ui/materials.html"),
         ),
-        ("app/ui/local.html", include_bytes!("../ui/local.html")),
         ("app/ui/preview.html", include_bytes!("../ui/preview.html")),
         (
             "references/items/teamai-cli.md",
@@ -73,15 +72,6 @@ pub fn audit(root: &Path) -> Result<Value> {
         (
             "templates/OPENING-SHORT.md",
             include_bytes!("../../templates/OPENING-SHORT.md"),
-        ),
-        ("botord/local.js", include_bytes!("../../botord/local.js")),
-        (
-            "botord/local_plan.js",
-            include_bytes!("../../botord/local_plan.js"),
-        ),
-        (
-            "botord/notifications.html",
-            include_bytes!("../../botord/notifications.html"),
         ),
         ("app/ui/pulse.css", include_bytes!("../ui/pulse.css")),
         (
