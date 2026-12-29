@@ -126,10 +126,19 @@ jobs:
       - run: chmod +x target/release/botord target/release/botord-core
       - run: ./target/release/botord self-test
 
-  # 汇总（ci-merge）：保留 job 名 test；任何一段失败或取消即失败，bot 自测已过而跳过时报绿
+  # 汇总改白名单（2026-12-29 北京，同 sub2api-hark#49 fd36326）：每段都必须 success，或明确 skipped（门卫跳过 / 条件不满足）才报绿；
+  # 黑名单写法（不含 failure/cancelled 即绿）在 job 没 runner 接被取消等情况下会误报绿。
   test:
     if: always()
     needs: [gate, fmt, clippy, build, unit, ignored, self-test]
     uses: GOXF/ai-workflow/.github/workflows/ci-merge.yml@hark/ci-sched
     with:
-      result: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+      result: >-
+        ${{ needs.gate.result == 'success'
+        && (needs.fmt.result == 'success' || needs.fmt.result == 'skipped')
+        && (needs.clippy.result == 'success' || needs.clippy.result == 'skipped')
+        && (needs.build.result == 'success' || needs.build.result == 'skipped')
+        && (needs.unit.result == 'success' || needs.unit.result == 'skipped')
+        && (needs.ignored.result == 'success' || needs.ignored.result == 'skipped')
+        && (needs.self-test.result == 'success' || needs.self-test.result == 'skipped')
+        && 'success' || 'failure' }}
