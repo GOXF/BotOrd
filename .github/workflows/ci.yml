@@ -5,17 +5,117 @@ on:
     branches: [codex/runnorm-local]
 permissions:
   contents: read
+# 同一 PR / 分支有新推送时取消旧运行
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
 jobs:
-  test:
+  fmt:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: clippy
+      - run: cargo --config net.offline=false fetch --locked
+      - run: cargo clippy --workspace --all-targets --locked --offline --target-dir target -- -D warnings
+
+  build:
+    name: build (release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
       - name: build (AGENTS.md：先按 README 构建工作区)
         run: |
           cargo --config net.offline=false fetch --locked
           cargo build --workspace --release --locked --offline --target-dir target
-      - name: cargo test
-        run: cargo test --workspace --locked --offline --target-dir target -- --include-ignored
-      - name: self-test
-        run: ./target/release/botord self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bin
+          path: |
+            target/release/botord
+            target/release/botord-core
+          retention-days: 3
+          if-no-files-found: error
+
+  unit:
+    name: test (${{ matrix.shard.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: lib+core
+            args: --workspace --lib --bins
+          - name: workflow+adapters+intake
+            args: -p botord --test workflow --test adapters --test intake
+          - name: desktop+safeguards+ci
+            args: -p botord --test desktop --test safeguards --test ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: ${{ matrix.shard.name == 'lib+core' }}
+      - run: cargo --config net.offline=false fetch --locked
+      - run: cargo test ${{ matrix.shard.args }} --locked --offline --target-dir target
+
+  ignored:
+    name: test (ignored, 需 release 核心)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bin
+          path: target/release
+      - run: chmod +x target/release/botord target/release/botord-core
+      - run: cargo --config net.offline=false fetch --locked
+      - run: cargo test --workspace --locked --offline --target-dir target -- --ignored
+
+  self-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bin
+          path: target/release
+      - run: chmod +x target/release/botord target/release/botord-core
+      - run: ./target/release/botord self-test
+
+  # 汇总：保留旧检查名 test，任何一段失败即失败
+  test:
+    if: always()
+    needs: [fmt, clippy, build, unit, ignored, self-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: all jobs passed
+        run: |
+          echo '${{ toJSON(needs) }}' | grep -q '"result": "\(failure\|cancelled\|skipped\)"' && exit 1 || exit 0
