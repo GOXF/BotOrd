@@ -134,3 +134,5 @@ tests/live-browser.cjs
 tests/native-fixture.cjs
 tests/trial-browser.cjs
 WORKFLOW.md
+app/src/rows.rs
+botord/rows-deploy.sh
