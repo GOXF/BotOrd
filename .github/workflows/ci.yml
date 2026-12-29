@@ -1,6 +1,11 @@
+# 2026-12-29 北京（用户 13:58 批 CI 调度方案 Q1–Q11「全按推荐」）：接入 ai-workflow 门卫 ci-gate 与汇总 ci-merge（docs/ci-bot-runner.md）。
+#   公开库：各段照旧在 GitHub 云端（免费）；门卫只多一件事——草稿 PR 上 bot 自测（scripts/ci-local.sh，段落 .github/ci-local.conf）
+#   已由可信账号写成功状态时跳过重复检查；转正式、push 默认分支完整跑。单测仍按测试目标分 3 组（按目标分组比按数量动态切更稳，不接 ci-plan）。
+#   汇总检查保留 job 名 test（显示为 test / ci-done）。
 name: ci
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [codex/runnorm-local]
 permissions:
@@ -14,7 +19,13 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
+  gate:
+    permissions: { contents: read, statuses: read }
+    uses: GOXF/ai-workflow/.github/workflows/ci-gate.yml@hark/ci-bot-gate
+
   fmt:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,6 +33,8 @@ jobs:
       - run: cargo fmt --all -- --check
 
   clippy:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,6 +47,8 @@ jobs:
 
   build:
     name: build (release)
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -56,6 +71,8 @@ jobs:
 
   unit:
     name: test (${{ matrix.shard.name }})
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -109,13 +126,19 @@ jobs:
       - run: chmod +x target/release/botord target/release/botord-core
       - run: ./target/release/botord self-test
 
-  # 汇总：保留旧检查名 test，任何一段失败即失败
+  # 汇总改白名单（2026-12-29 北京，同 sub2api-hark#49 fd36326）：每段都必须 success，或明确 skipped（门卫跳过 / 条件不满足）才报绿；
+  # 黑名单写法（不含 failure/cancelled 即绿）在 job 没 runner 接被取消等情况下会误报绿。
   test:
     if: always()
-    needs: [fmt, clippy, build, unit, ignored, self-test]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: all jobs passed
-        run: |
-          echo '${{ toJSON(needs) }}' | grep -q '"result": "\(failure\|cancelled\|skipped\)"' && exit 1 || exit 0
+    needs: [gate, fmt, clippy, build, unit, ignored, self-test]
+    uses: GOXF/ai-workflow/.github/workflows/ci-merge.yml@hark/ci-sched
+    with:
+      result: >-
+        ${{ needs.gate.result == 'success'
+        && (needs.fmt.result == 'success' || needs.fmt.result == 'skipped')
+        && (needs.clippy.result == 'success' || needs.clippy.result == 'skipped')
+        && (needs.build.result == 'success' || needs.build.result == 'skipped')
+        && (needs.unit.result == 'success' || needs.unit.result == 'skipped')
+        && (needs.ignored.result == 'success' || needs.ignored.result == 'skipped')
+        && (needs.self-test.result == 'success' || needs.self-test.result == 'skipped')
+        && 'success' || 'failure' }}
