@@ -4,6 +4,8 @@
 //! The helper keeps the whitelists (only registered backup units, only https links without key-like
 //! parts, 10-minute limit per backup), so these are shape checks only; the helper checks again.
 //! Contract: the server's `gap-contract-20261229.md` (kept on the server, not in this repo).
+//! 订阅分组 (`__subs/groups`, `__subs/node`) work on the subscription source the server configures
+//! (the machine that actually serves the subscriptions); the helper's reply carries `source`, its display name.
 use serde_json::Value;
 
 /// Read-only routes and the helper action each one runs.
